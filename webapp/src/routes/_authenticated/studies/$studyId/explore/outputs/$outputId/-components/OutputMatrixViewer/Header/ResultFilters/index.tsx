@@ -20,16 +20,15 @@ import * as R from "ramda";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
-import useOutput from "../../../../-hooks/useOutput";
 import useOutputContext from "../../../../-hooks/useOutputFilters";
 import ColumnsFilters from "./ColumnsFilters";
 import VariablesFilters from "./VariablesFilters";
 import { FREQUENCY_OPTIONS, getDataTypeOptions, MONTE_CARLO_MODE_OPTIONS } from "./utils";
 
 function ResultFilters() {
-  const output = useOutput();
   const { t } = useTranslation();
   const {
+    output,
     item,
     monteCarloMode,
     setMonteCarloMode,

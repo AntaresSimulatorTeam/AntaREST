@@ -13,16 +13,12 @@
  */
 
 import { outputQueries } from "@/queries/outputs/queries";
-import type { Output } from "@/services/api/studies/outputs/types";
+import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-function useOutput() {
-  const { studyId, outputId } = useParams({
-    from: "/_authenticated/studies/$studyId/explore/outputs/$outputId/",
-  });
+function useOutput({ studyId, outputId }: OutputParams) {
   const { t } = useTranslation();
 
   const getOutput = useCallback(
@@ -36,10 +32,6 @@ function useOutput() {
     ...outputQueries.list(studyId),
     select: getOutput,
   });
-
-  if (!outputId) {
-    throw new Error(t("route.noParameter", { param: "outputId" }));
-  }
 
   if (!output) {
     throw new Error(t("study.outputs.notFound", { id: outputId }));

@@ -15,7 +15,7 @@
 import { archiveOutput, deleteOutput, unarchiveOutput } from "@/services/api/studies/outputs";
 import { materializeGemsViews } from "@/services/api/studies/outputs/gemsViews";
 import type { GemsViewsState } from "@/services/api/studies/outputs/gemsViews/types";
-import type { OutputParams } from "@/services/api/studies/outputs/types";
+import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
 import { mutationOptions } from "@tanstack/react-query";
 import { outputKeys } from "./keys";
@@ -31,7 +31,7 @@ export const outputMutations = {
         if (taskId !== undefined) {
           const views = client.getQueryData<GemsViewsState>(metadata.queryKey);
 
-          // A repeat response can arrive while the task's completion refetch is in flight.
+          // A refresh can discover this task and start reading its results before the POST returns.
           if (
             views?.status === "READY" ||
             (views?.status === "IN_PROGRESS" && views.taskId === taskId)
@@ -57,7 +57,8 @@ export const outputMutations = {
   delete: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.delete(studyId),
-      mutationFn: async (output: OutputParams, { client }) => {
+      mutationFn: async (outputId: Output["id"], { client }) => {
+        const output = { studyId, outputId };
         await deleteOutput(output);
         client.removeQueries({ queryKey: outputKeys.detail(output) });
       },
@@ -66,13 +67,13 @@ export const outputMutations = {
   archive: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.archive(studyId),
-      mutationFn: archiveOutput,
+      mutationFn: (outputId: Output["id"]) => archiveOutput({ studyId, outputId }),
     });
   },
   unarchive: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.unarchive(studyId),
-      mutationFn: unarchiveOutput,
+      mutationFn: (outputId: Output["id"]) => unarchiveOutput({ studyId, outputId }),
     });
   },
 };

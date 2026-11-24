@@ -59,6 +59,8 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
   loader: async ({ context, params: { studyId } }) => {
     await context.queryClient.ensureQueryData(jobQueries.list(studyId));
   },
+  // A pending confirmation belongs to the study that opened it.
+  remountDeps: ({ params }) => params.studyId,
   component: Outputs,
 });
 
@@ -66,9 +68,9 @@ function Outputs() {
   const { studyId } = Route.useParams();
   const { t } = useTranslation();
   const { confirm, openDialog } = useDialog();
-  const archiveOutput = useArchiveOutput();
-  const unarchiveOutput = useUnarchiveOutput();
-  const deleteOutput = useDeleteOutput();
+  const archiveOutput = useArchiveOutput(studyId);
+  const unarchiveOutput = useUnarchiveOutput(studyId);
+  const deleteOutput = useDeleteOutput(studyId);
 
   const {
     data: { jobsByOutputId, runningJobs },
@@ -99,11 +101,11 @@ function Outputs() {
   ////////////////////////////////////////////////////////////////
 
   const handleArchive = (output: Output) => {
-    archiveOutput.mutate({ studyId, outputId: output.id });
+    archiveOutput.mutate(output.id);
   };
 
   const handleUnarchive = (output: Output) => {
-    unarchiveOutput.mutate({ studyId, outputId: output.id });
+    unarchiveOutput.mutate(output.id);
   };
 
   const handleDelete = async (output: Output) => {
@@ -114,7 +116,7 @@ function Outputs() {
     });
 
     if (isConfirmed) {
-      deleteOutput.mutate({ studyId, outputId: output.id });
+      deleteOutput.mutate(output.id);
     }
   };
 

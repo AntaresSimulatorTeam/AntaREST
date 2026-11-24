@@ -25,7 +25,6 @@ import {
 } from "@mui/material";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useUpdateEffect } from "react-use";
 import SearchFE from "./fieldEditors/SearchFE";
 import SearchMultipleFE from "./fieldEditors/SearchMultipleFE";
 
@@ -63,6 +62,7 @@ function ListPanel<TItem extends ListPanelItem>({
   const [searchValues, setSearchValues] = useState<string[]>([]);
   // Used when `multipleSearch` is true to keep track of the current input value
   const [inputSearchValue, setInputSearchValue] = useState("");
+  const [previousMultipleSearch, setPreviousMultipleSearch] = useState(multipleSearch);
   const { t } = useTranslation();
   const hasActions = !!onAdd || !!actions;
 
@@ -77,11 +77,12 @@ function ListPanel<TItem extends ListPanelItem>({
     return list.filter((item) => isSearchMatching(searches, item.label));
   }, [multipleSearch, searchValues, inputSearchValue, disableSearch, list]);
 
-  // Reset search values when switching between single and multiple search modes
-  useUpdateEffect(() => {
+  // A hidden panel can reactivate its effects. Clear the filter only when its search mode changes.
+  if (previousMultipleSearch !== multipleSearch) {
+    setPreviousMultipleSearch(multipleSearch);
     setSearchValues([]);
     setInputSearchValue("");
-  }, [multipleSearch]);
+  }
 
   ////////////////////////////////////////////////////////////////
   // JSX

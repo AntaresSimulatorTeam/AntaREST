@@ -14,30 +14,27 @@
 
 import StringFE from "@/components/fieldEditors/StringFE";
 import usePromise from "@/hooks/usePromise";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import { getVariablesList } from "@/services/api/studies/outputs/variableViews";
 import { Autocomplete } from "@mui/material";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutput from "../../../../-hooks/useOutput";
 import useOutputContext from "../../../../-hooks/useOutputFilters";
 import { isAreaOrDistrict } from "../../../../-utils";
 import { isClusterDataType } from "../../utils";
 import { getClusters, getVariables } from "./utils";
 
 function VariablesFilters() {
-  const study = useStudy();
-  const output = useOutput();
   const { t } = useTranslation();
-  const { item, dataType, variable, setVariable, clusterId, setClusterId } = useOutputContext();
+  const { studyId, output, item, dataType, variable, setVariable, clusterId, setClusterId } =
+    useOutputContext();
   const showClusterField = isAreaOrDistrict(item) && isClusterDataType(dataType);
 
   const { data: variablesList } = usePromise(
-    () => getVariablesList({ studyId: study.id, outputId: output.id }),
+    () => getVariablesList({ studyId, outputId: output.id }),
     {
       resetDataOnReload: true,
-      deps: [study.id, output.id],
+      deps: [studyId, output.id],
     },
   );
 
