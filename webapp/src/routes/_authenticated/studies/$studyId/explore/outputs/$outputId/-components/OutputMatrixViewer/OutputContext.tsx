@@ -14,10 +14,10 @@
 
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
 import { createContext } from "react";
-import type { DataType, Frequency, Item, MonteCarloMode } from "../../-utils";
+import type { DataType, Frequency, Item, LegacyOutputProps, MonteCarloMode } from "../../-utils";
 import type { ColumnsFiltersData } from "./utils";
 
-export interface OutputContextValue {
+export interface OutputContextValue extends LegacyOutputProps {
   item: Item;
   isMatrixDataLoaded: boolean;
   setIsMatrixDataLoaded: React.Dispatch<React.SetStateAction<boolean>>;

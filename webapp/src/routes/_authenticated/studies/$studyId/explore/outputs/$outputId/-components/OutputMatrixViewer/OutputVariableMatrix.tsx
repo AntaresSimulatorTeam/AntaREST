@@ -21,7 +21,6 @@ import UsePromiseCond, { mergeResponses } from "@/components/utils/UsePromiseCon
 import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import usePromise from "@/hooks/usePromise";
 import useTasksMonitor from "@/hooks/useTasksMonitor";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import {
   getOutputMatrixIndex,
   getVariableViewData,
@@ -37,17 +36,23 @@ import { isAxiosError } from "axios";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutput from "../../-hooks/useOutput";
 import useOutputContext from "../../-hooks/useOutputFilters";
 import { isLink } from "../../-utils";
 import { buildVariableViewParams, DATE_GRID_COLUMN, isClusterDataType } from "./utils";
 
 function OutputVariableMatrix() {
   const { t } = useTranslation();
-  const study = useStudy();
-  const output = useOutput();
-  const { item, dataType, frequency, variable, clusterId, setIsMatrixDataLoaded, matrixGridRef } =
-    useOutputContext();
+  const {
+    studyId,
+    output,
+    item,
+    dataType,
+    frequency,
+    variable,
+    clusterId,
+    setIsMatrixDataLoaded,
+    matrixGridRef,
+  } = useOutputContext();
   const [isMaterializing, setIsMaterializing] = useState(false);
   const [materializeTaskId, setMaterializeTaskId] = useState<string | undefined>(undefined);
   const enqueueErrorSnackbar = useEnqueueErrorSnackbar();
@@ -70,7 +75,7 @@ function OutputVariableMatrix() {
       }
 
       return getVariableViewData({
-        studyId: study.id,
+        studyId,
         outputId: output.id,
         params: buildVariableViewParams({ item, dataType, frequency, clusterId, variable }),
       });
@@ -81,16 +86,16 @@ function OutputVariableMatrix() {
       },
       resetDataOnReload: true,
       resetErrorOnReload: true,
-      deps: [study.id, output.id, dataType, clusterId, item, variable, frequency],
+      deps: [studyId, output.id, dataType, clusterId, item, variable, frequency],
     },
   );
 
   const matrixIndexResponse = usePromise(
-    () => getOutputMatrixIndex({ studyId: study.id, outputId: output.id, frequency }),
+    () => getOutputMatrixIndex({ studyId, outputId: output.id, frequency }),
     {
       resetDataOnReload: true,
       resetErrorOnReload: true,
-      deps: [study.id, output.id, frequency],
+      deps: [studyId, output.id, frequency],
     },
   );
 
@@ -135,7 +140,7 @@ function OutputVariableMatrix() {
 
     try {
       const taskId = await materializeVariableView({
-        studyId: study.id,
+        studyId,
         outputId: output.id,
         params,
       });
@@ -177,7 +182,7 @@ function OutputVariableMatrix() {
           <FilterableMatrixGrid
             ref={matrixGridRef}
             filterPersistence={{
-              studyId: study.id,
+              studyId,
               key: JSON.stringify([
                 "outputs",
                 output.id,

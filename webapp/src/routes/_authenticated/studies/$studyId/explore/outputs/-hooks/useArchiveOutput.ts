@@ -17,26 +17,21 @@ import { outputKeys } from "@/queries/outputs/keys";
 import { outputMutations } from "@/queries/outputs/mutations";
 import { outputQueries } from "@/queries/outputs/queries";
 import { createOptimisticListItem } from "@/queries/utils";
+import type { Study } from "@/services/api/studies/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { waitForOutputArchiveTask } from "../-utils";
 
-function useArchiveOutput() {
-  const { studyId } = useParams({
-    from: "/_authenticated/studies/$studyId/explore/outputs/",
-  });
+function useArchiveOutput(studyId: Study["id"]) {
   const queryClient = useQueryClient();
   const enqueueErrorSnackbar = useEnqueueErrorSnackbar();
   const { t } = useTranslation();
 
   const { queryKey: queryListKey } = outputQueries.list(studyId);
 
-  const mutation = useMutation({
+  return useMutation({
     ...outputMutations.archive(studyId),
-    onMutate: async (variables) => {
-      const { outputId } = variables;
-
+    onMutate: async (outputId) => {
       await queryClient.cancelQueries({ queryKey: queryListKey });
 
       const prevOutputs = queryClient.getQueryData(queryListKey);
@@ -54,22 +49,19 @@ function useArchiveOutput() {
 
       return { outputToArchive };
     },
-    onSuccess: async (taskId, output, onMutateResult) => {
+    onSuccess: async (taskId, outputId, onMutateResult) => {
       const { outputToArchive } = onMutateResult || {};
 
       await waitForOutputArchiveTask(queryClient, taskId);
-      queryClient.removeQueries({ queryKey: outputKeys.detail(output) });
+      queryClient.removeQueries({ queryKey: outputKeys.detail({ studyId, outputId }) });
 
       if (outputToArchive) {
         queryClient.setQueryData(queryListKey, (old = []) =>
-          old.map((item) =>
-            item.id === output.outputId ? { ...outputToArchive, archived: true } : item,
-          ),
+          old.map((item) => (item.id === outputId ? { ...outputToArchive, archived: true } : item)),
         );
       }
     },
-    onError: (error, variables, onMutateResult) => {
-      const { outputId } = variables;
+    onError: (error, outputId, onMutateResult) => {
       const { outputToArchive } = onMutateResult || {};
 
       if (outputToArchive) {
@@ -88,8 +80,6 @@ function useArchiveOutput() {
       );
     },
   });
-
-  return mutation;
 }
 
 export default useArchiveOutput;

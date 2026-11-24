@@ -15,40 +15,34 @@
 import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import { outputMutations } from "@/queries/outputs/mutations";
 import { outputQueries } from "@/queries/outputs/queries";
+import type { Study } from "@/services/api/studies/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-function useDeleteOutput() {
-  const { studyId } = useParams({
-    from: "/_authenticated/studies/$studyId/explore/outputs/",
-  });
+function useDeleteOutput(studyId: Study["id"]) {
   const queryClient = useQueryClient();
   const enqueueErrorSnackbar = useEnqueueErrorSnackbar();
   const { t } = useTranslation();
 
   const { queryKey: queryListKey } = outputQueries.list(studyId);
 
-  const mutation = useMutation({
+  return useMutation({
     ...outputMutations.delete(studyId),
-    onMutate: async (variables) => {
-      const { outputId: outputToDeleteId } = variables;
-
+    onMutate: async (outputId) => {
       await queryClient.cancelQueries({ queryKey: queryListKey });
 
       const prevOutputs = queryClient.getQueryData(queryListKey);
-      const outputToDelete = prevOutputs?.find((output) => output.id === outputToDeleteId);
+      const outputToDelete = prevOutputs?.find((output) => output.id === outputId);
 
       if (outputToDelete) {
         queryClient.setQueryData(queryListKey, (old) => {
-          return old?.filter((output) => output.id !== outputToDeleteId);
+          return old?.filter((output) => output.id !== outputId);
         });
       }
 
       return { outputToDelete };
     },
-    onError: (error, variables, onMutateResult) => {
-      const { outputId } = variables;
+    onError: (error, outputId, onMutateResult) => {
       const { outputToDelete } = onMutateResult || {};
 
       if (outputToDelete) {
@@ -66,8 +60,6 @@ function useDeleteOutput() {
       );
     },
   });
-
-  return mutation;
 }
 
 export default useDeleteOutput;

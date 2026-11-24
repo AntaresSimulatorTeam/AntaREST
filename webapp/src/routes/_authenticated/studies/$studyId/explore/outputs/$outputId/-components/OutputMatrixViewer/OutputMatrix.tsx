@@ -24,7 +24,6 @@ import EmptyView from "@/components/page/EmptyView";
 import UsePromiseCond, { mergeResponses } from "@/components/utils/UsePromiseCond";
 import usePromise from "@/hooks/usePromise";
 import useThemeColorScheme from "@/hooks/useThemeColorScheme";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import { getStudyMatrixIndex } from "@/services/api/matrix";
 import { getStudyData } from "@/services/api/study";
 import type { MatrixIndex } from "@/types/types";
@@ -35,19 +34,25 @@ import GridOffIcon from "@mui/icons-material/GridOff";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutput from "../../-hooks/useOutput";
 import useOutputContext from "../../-hooks/useOutputFilters";
 import { createOutputDataPath, isLink } from "../../-utils";
 import { DATE_GRID_COLUMN, isValidColumnStatistic } from "./utils";
 
 function OutputMatrix() {
   const { t } = useTranslation();
-  const study = useStudy();
-  const output = useOutput();
   const { isDarkMode } = useThemeColorScheme();
 
-  const { item, dataType, frequency, year, columnsFilters, setIsMatrixDataLoaded, matrixGridRef } =
-    useOutputContext();
+  const {
+    studyId,
+    output,
+    item,
+    dataType,
+    frequency,
+    year,
+    columnsFilters,
+    setIsMatrixDataLoaded,
+    matrixGridRef,
+  } = useOutputContext();
 
   const path = createOutputDataPath({
     output,
@@ -63,7 +68,7 @@ function OutputMatrix() {
 
   const matrixResultResponse = usePromise(
     async () => {
-      const data = await getStudyData<ResultMatrixDTO | string>(study.id, path);
+      const data = await getStudyData<ResultMatrixDTO | string>(studyId, path);
       return sanitizeJsonResponse<ResultMatrixDTO>(data);
     },
     {
@@ -72,16 +77,16 @@ function OutputMatrix() {
       },
       resetDataOnReload: true,
       resetErrorOnReload: true,
-      deps: [study.id, path],
+      deps: [studyId, path],
     },
   );
 
   const matrixIndexResponse = usePromise<MatrixIndex | undefined>(
-    () => getStudyMatrixIndex(study.id, path),
+    () => getStudyMatrixIndex(studyId, path),
     {
       resetDataOnReload: true,
       resetErrorOnReload: true,
-      deps: [study.id, path],
+      deps: [studyId, path],
     },
   );
 
@@ -165,7 +170,7 @@ function OutputMatrix() {
           <FilterableMatrixGrid
             ref={matrixGridRef}
             filterPersistence={{
-              studyId: study.id,
+              studyId,
               key: JSON.stringify([
                 "outputs",
                 output.id,
