@@ -15,9 +15,11 @@ The Tasks page lists background jobs and tasks launched from the app.
 
 Preconditions: doctor all `OK`.
 
-- **Open.** `page.goto("/tasks")`, screenshot; the sidebar `Tasks` item is highlighted and the page renders without console errors.
-- **List.** After triggering a task (e.g. a study copy via the study page menu), the entry appears here; cross-check with `curl localhost:8080/v1/tasks`.
+- **Open.** `page.goto("/tasks")`, screenshot; the sidebar `Tasks` item is highlighted and the table renders with headers `Jobs`, `Type`, `Cluster`, `Date`, `User`, `Action`.
+- **List.** Trigger a copy task (e.g. open `STA-mini` and click `Copy to database`, which starts a `COPY` task immediately with no dialog), then navigate to `/tasks` right away (within 60 s). A `Copy` row (`Study STA-mini (<id>) copy`) appears; cross-check with `curl localhost:8080/v1/tasks` (`type: "COPY"`).
 
 ## Gotchas
 
-- Not yet driven end to end beyond opening the page; the local launcher has no Antares binary (`path/to/700`), so `Launch` jobs will fail. Use copy/export tasks instead for non-empty lists.
+- Completed tasks older than **1 minute** are filtered out client-side on `/tasks` even though `GET /v1/tasks` still returns them; navigate to `/tasks` immediately after triggering a fast copy.
+- Study/output **Export** tasks are excluded from the `/v1/tasks` view on `/tasks` and appear instead as `Download` rows from `GET /v1/downloads` (which persist until expiration, without the 1-minute cutoff).
+- The local launcher has no Antares binary (`path/to/700`), so `Launch` jobs will fail. Use copy or export instead for non-empty lists.

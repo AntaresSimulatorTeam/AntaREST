@@ -63,10 +63,10 @@ cd "$REPO"
 setsid uv run python antarest/main.py -c "$VERIFY_DIR/application.yaml" --auto-upgrade-db --no-front \
   > "$VERIFY_DIR/backend.out" 2>&1 &
 BACK_PID=$!
-(cd webapp && setsid npm run dev > "$VERIFY_DIR/front.out" 2>&1 &
- echo $! > "$VERIFY_DIR/front.launcher.pid")
+setsid npm --prefix "$REPO/webapp" run dev > "$VERIFY_DIR/front.out" 2>&1 &
+FRONT_PID=$!
 echo "back=$BACK_PID" > "$VERIFY_DIR/pids"
-echo "front=$(cat "$VERIFY_DIR/front.launcher.pid")" >> "$VERIFY_DIR/pids"
+echo "front=$FRONT_PID" >> "$VERIFY_DIR/pids"
 
 # Ready = API healthy AND Vite serving AND the seeded study is indexed (migrations + scan done).
 for i in $(seq 1 90); do
