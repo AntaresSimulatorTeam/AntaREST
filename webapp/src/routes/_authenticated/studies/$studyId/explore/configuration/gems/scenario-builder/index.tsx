@@ -12,132 +12,159 @@
  * This file is part of the Antares project.
  */
 
-import DataGridForm, { type GridSubmitHandlerPlus } from "@/components/DataGridForm";
+import DataGridForm from "@/components/DataGridForm";
+import type { DataGridFormSubmitData, RowAppendedParams } from "@/components/DataGridForm/types";
+import DataGridSkeleton from "@/components/DataGridSkeleton";
 import ViewWrapper from "@/components/page/ViewWrapper";
+import useDialog from "@/hooks/useDialog";
 import {
-  createScenario,
-  deleteScenario,
+  createScenarioGroup,
+  deleteScenarioGroup,
   getScenarioBuilder,
-  updateScenario,
+  updateScenarioGroup,
 } from "@/services/api/studies/gems/scenarioBuilder";
-import type { ScenarioBuilder } from "@/services/api/studies/gems/scenarioBuilder/types";
-import { buildKey } from "@/utils/reactUtils";
-import { GridCellKind, type Item, type NumberCell } from "@glideapps/glide-data-grid";
+import { scenarioGroupNameSchema } from "@/services/api/studies/gems/scenarioBuilder/schemas";
+import AddCircleIcon from "@mui/icons-material/AddCircle";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import * as R from "ramda";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import z from "zod";
 import useStudy from "../../../../-hooks/useStudy";
-import {
-  adaptScenarioBuilderToGridForm,
-  adaptScenarioFormToScenarioDto,
-  type ScenarioBuilderGridForm,
-} from "./-utils";
+import { getGeneralFormFields } from "../../general/-utils";
+import { FORBIDDEN_NAMES } from "./-constants";
+import type { ScenarioGroupForm, ScenarioGroupsForm } from "./-types";
+import { adaptScenarioGroupFormToDto, adaptScenarioGroupsDtoToForm } from "./-utils";
 
 export const Route = createFileRoute(
   "/_authenticated/studies/$studyId/explore/configuration/gems/scenario-builder/",
 )({
   loader: async ({ params: { studyId } }) => {
-    const scenarioBuilder = await getScenarioBuilder({ studyId });
-    return adaptScenarioBuilderToGridForm(scenarioBuilder);
+    const [scenarioBuilder, { nbYears }] = await Promise.all([
+      getScenarioBuilder({ studyId }),
+      getGeneralFormFields(studyId),
+    ]);
+
+    return {
+      defaultData: adaptScenarioGroupsDtoToForm(scenarioBuilder.scenarioGroups),
+      mcScenarioCount: nbYears,
+    };
   },
   staleTime: 0, // Force refetch on each visit
   component: ScenarioBuilder,
+  pendingComponent: () => (
+    <ViewWrapper>
+      <DataGridSkeleton />
+    </ViewWrapper>
+  ),
 });
 
 function ScenarioBuilder() {
-  const { t } = useTranslation();
-  const defaultData = Route.useLoaderData();
+  const { defaultData, mcScenarioCount } = Route.useLoaderData();
   const isLoading = Route.useMatch({ select: (match) => match.isFetching !== false });
+  const updatedAt = Route.useMatch({ select: (match) => match.updatedAt });
   const study = useStudy();
-
-  // createScenario({
-  //   studyId: study.id,
-  //   scenarioName: "test1",
-  //   value: [{ scenario: 9, timeSeriesIndex: 8 }],
-  // });
+  const { prompt } = useDialog();
+  const { t } = useTranslation();
 
   const columns = useMemo(() => {
-    const maxYearIndex = Math.max(
-      0, // Ensures at least one year column, even without data
-      ...Object.values(defaultData).flatMap((scenario) => Object.keys(scenario).map(Number)),
-    );
-
-    return Array.from({ length: maxYearIndex + 1 }, (_, yearIndex) => ({
-      id: yearIndex.toString(),
-      title: `${t("global.year")} ${yearIndex + 1}`,
+    return Array.from({ length: mcScenarioCount }, (_, mcScenario) => ({
+      id: mcScenario.toString(),
+      title: t("study.configuration.gems.tab.scenarioBuilder.column", {
+        number: mcScenario + 1,
+      }),
     }));
-  }, [defaultData, t]);
-
-  ////////////////////////////////////////////////////////////////
-  // Cells
-  ////////////////////////////////////////////////////////////////
-
-  const getCellContent = useCallback((_: Item, cellData: number | "") => {
-    if (typeof cellData === "number") {
-      return {
-        kind: GridCellKind.Number,
-        data: cellData,
-        displayData: cellData.toString(),
-        allowOverlay: true,
-      } satisfies NumberCell;
-    }
-
-    // Empty string should display "rand" but allow numeric input
-    return {
-      kind: GridCellKind.Number,
-      data: undefined,
-      displayData: "",
-      allowOverlay: true,
-    } satisfies NumberCell;
-  }, []);
+  }, [mcScenarioCount, t]);
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
+  const handleRowAppended = async ({ appendRow, data }: RowAppendedParams<ScenarioGroupsForm>) => {
+    const value = await prompt({
+      title: t("study.configuration.gems.tab.scenarioBuilder.dialog.add.title"),
+      titleIcon: AddCircleIcon,
+      field: {
+        label: t("study.configuration.gems.tab.scenarioBuilder.scenarioGroup"),
+        // Spaces are not allowed
+        setValueAs: (v) => v.trim(),
+        validate: (v) => {
+          if (Object.hasOwn(data, v)) {
+            return t("form.field.alreadyExists");
+          }
+
+          if (FORBIDDEN_NAMES.includes(v)) {
+            return t("form.field.notAllowedValue");
+          }
+
+          const result = scenarioGroupNameSchema.safeParse(v);
+          if (result.success) {
+            return true;
+          }
+
+          return z.prettifyError(result.error);
+        },
+      },
+    });
+
+    if (!value) {
+      return;
+    }
+
+    const newRow = R.range(0, mcScenarioCount).reduce((acc, mcScenario) => {
+      // Default value same as the API
+      acc[mcScenario.toString()] = mcScenario;
+      return acc;
+    }, {} as ScenarioGroupForm);
+
+    return appendRow(value, newRow);
+  };
+
   const handleSubmit = async ({
     changes,
     markAsSaved,
-  }: GridSubmitHandlerPlus<ScenarioBuilderGridForm>) => {
+  }: DataGridFormSubmitData<ScenarioGroupsForm>) => {
     const { added, updated, deleted } = changes;
     const studyId = study.id;
 
     // Each row is marked as saved as soon as its request succeeds, so if another
-    // request fails, it won't be included again in the next submit's changes.
+    // request fails, it won't be included again in the next submit's changes
+    const save = (scenarioGroupName: string, request: Promise<unknown>) =>
+      request.then(() => markAsSaved(scenarioGroupName));
 
-    const addPromises = Object.entries(added).flatMap(([scenarioName, newScenario]) =>
-      newScenario
-        ? createScenario({
-            studyId,
-            scenarioName,
-            value: adaptScenarioFormToScenarioDto(newScenario),
-          }).then(() => markAsSaved(scenarioName))
-        : [],
-    );
-
-    const updatePromises = Object.entries(updated).flatMap(([scenarioName, dirtyScenario]) =>
-      dirtyScenario
-        ? updateScenario({
-            studyId,
-            scenarioName,
-            value: adaptScenarioFormToScenarioDto(dirtyScenario),
-          }).then(() => markAsSaved(scenarioName))
-        : [],
-    );
-
-    const deletePromises = deleted.map((scenarioName) =>
-      deleteScenario({ studyId, scenarioName: String(scenarioName) }).then(() =>
-        markAsSaved(scenarioName),
+    const requests = [
+      ...Object.entries(added).flatMap(([scenarioGroupName, scenarioGroup]) =>
+        scenarioGroup
+          ? save(
+              scenarioGroupName,
+              createScenarioGroup({
+                studyId,
+                scenarioGroupName,
+                value: adaptScenarioGroupFormToDto(scenarioGroup),
+              }),
+            )
+          : [],
       ),
-    );
+      ...Object.entries(updated).flatMap(([scenarioGroupName, scenarioGroup]) =>
+        scenarioGroup
+          ? save(
+              scenarioGroupName,
+              updateScenarioGroup({
+                studyId,
+                scenarioGroupName,
+                value: adaptScenarioGroupFormToDto(scenarioGroup),
+              }),
+            )
+          : [],
+      ),
+      ...deleted.map((scenarioGroupName) =>
+        save(scenarioGroupName, deleteScenarioGroup({ studyId, scenarioGroupName })),
+      ),
+    ];
 
     // Wait for all requests (even if some fail), then rethrow the first error
     // so the form displays it
-    const results = await Promise.allSettled([
-      ...addPromises,
-      ...updatePromises,
-      ...deletePromises,
-    ]);
+    const results = await Promise.allSettled(requests);
 
     const failure = results.find(
       (result): result is PromiseRejectedResult => result.status === "rejected",
@@ -155,10 +182,15 @@ function ScenarioBuilder() {
   return (
     <ViewWrapper>
       <DataGridForm
-        key={buildKey(isLoading)}
+        key={updatedAt}
         defaultData={defaultData}
         columns={columns}
-        getCellContent={getCellContent}
+        onRowAppended={handleRowAppended}
+        trailingRowOptions={{
+          hint: t("dataGrid.newRow"),
+          sticky: true,
+          targetColumn: 0,
+        }}
         onSubmit={handleSubmit}
         isLoading={isLoading}
         allowRowDeletion

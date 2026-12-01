@@ -55,12 +55,26 @@ export interface DataGridFormSubmitData<TData extends Data = Data>
   markAsSaved: (rowName: string) => void;
 }
 
+export interface RowAppendedParams<TData extends Data> {
+  /**
+   * Appends a new row to the data grid.
+   *
+   * @param rowId - The ID of the new row.
+   * @param rowData - The data for the new row.
+   * @returns The index of the newly appended row.
+   */
+  appendRow: (rowId: string, rowData: TData[string]) => number;
+  data: TData;
+}
+
 export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue = unknown> {
   defaultData: TData;
   columns: ReadonlyArray<GridColumn & { id: keyof TData[string] }>;
   rowMarkers?: DataGridProps["rowMarkers"];
   allowedFillDirections?: DataGridProps["allowedFillDirections"];
-  onRowAppended?: DataGridProps["onRowAppended"];
+  onRowAppended?: (
+    params: RowAppendedParams<TData>,
+  ) => ReturnType<NonNullable<DataGridProps["onRowAppended"]>>;
   trailingRowOptions?: DataGridProps["trailingRowOptions"];
   enableColumnResize?: boolean;
   getCellContent?: (

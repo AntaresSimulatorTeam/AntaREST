@@ -14,8 +14,11 @@
 
 import BasicDialog from "@/components/dialogs/BasicDialog";
 import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
+import StringFE from "@/components/fieldEditors/StringFE";
 import useOrderedState from "@/hooks/useOrderedState";
 import { Fragment, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import FormDialog from "../FormDialog";
 import DialogContext from "./DialogContext";
 import type { DialogProviderValue, SetDialogOptions } from "./types";
 
@@ -37,11 +40,16 @@ function getDialog(options: SetDialogOptions, key: string) {
     return <ConfirmationDialog key={key} {...getDialogProps(options)} />;
   }
 
+  if (options.type === "prompt") {
+    return <FormDialog key={key} {...getDialogProps(options)} />;
+  }
+
   return <BasicDialog key={key} {...getDialogProps(options)} />;
 }
 
 function DialogProvider({ children }: DialogProviderProps) {
   const { addItem, removeItem, mapItems } = useOrderedState<SetDialogOptions>();
+  const { t } = useTranslation();
 
   ////////////////////////////////////////////////////////////////
   // API
@@ -93,12 +101,56 @@ function DialogProvider({ children }: DialogProviderProps) {
     [addItem, removeItem],
   );
 
+  const prompt = useCallback<DialogProviderValue["prompt"]>(
+    (options) => {
+      const { field, ...rest } = options;
+
+      const fieldOptions = {
+        trimOnSubmit: true,
+        ...(typeof field === "string" ? { label: field } : field),
+      };
+
+      return new Promise<string | null>((resolve) => {
+        const id = addItem({
+          ...rest,
+          type: "prompt",
+          config: {
+            defaultValues: { field: fieldOptions.defaultValue ?? "" },
+          },
+          onSubmit: ({ values: { field } }) => {
+            removeItem(id);
+            resolve(fieldOptions.trimOnSubmit ? field.trim() : field);
+          },
+          onCancel: () => {
+            removeItem(id);
+            resolve(null);
+          },
+          children: ({ control }) => (
+            <StringFE
+              label={fieldOptions.label}
+              name="field"
+              control={control}
+              rules={{
+                setValueAs: fieldOptions.setValueAs,
+                validate: fieldOptions.validate,
+              }}
+              fullWidth
+            />
+          ),
+          submitButtonText: t("global.validate"),
+          submitButtonIcon: null,
+        });
+      });
+    },
+    [addItem, removeItem, t],
+  );
+
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   return (
-    <DialogContext.Provider value={{ openDialog, confirm }}>
+    <DialogContext.Provider value={{ openDialog, confirm, prompt }}>
       {children}
       {mapItems(getDialog)}
     </DialogContext.Provider>

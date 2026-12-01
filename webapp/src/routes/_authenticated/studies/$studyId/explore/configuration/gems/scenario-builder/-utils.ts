@@ -12,28 +12,39 @@
  * This file is part of the Antares project.
  */
 
-import type { Scenario, ScenarioBuilder } from "@/services/api/studies/gems/scenarioBuilder/types";
+import type {
+  ScenarioBuilder,
+  ScenarioGroup,
+} from "@/services/api/studies/gems/scenarioBuilder/types";
 import * as R from "ramda";
+import type { ScenarioGroupForm, ScenarioGroupsForm } from "./-types";
 
-export function adaptScenarioBuilderToGridForm(scenarioBuilder: ScenarioBuilder) {
-  const { scenarios } = scenarioBuilder;
-
-  return R.mapObjIndexed((scenario) => {
-    return scenario.reduce(
-      (acc, value) => {
-        acc[value.scenario.toString()] = value.timeSeriesIndex;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
-  }, scenarios);
+function adaptScenarioGroupDtoToForm(scenarioGroup: ScenarioGroup): ScenarioGroupForm {
+  return scenarioGroup.reduce((acc, value) => {
+    acc[value.mcScenario.toString()] = value.timeSeriesIndex;
+    return acc;
+  }, {} as ScenarioGroupForm);
 }
 
-export function adaptScenarioFormToScenarioDto(scenarioForm: Record<string, number>): Scenario {
-  return Object.entries(scenarioForm).map(([scenario, timeSeriesIndex]) => ({
-    scenario: Number(scenario),
-    timeSeriesIndex,
-  }));
+export function adaptScenarioGroupsDtoToForm(
+  scenarioGroups: ScenarioBuilder["scenarioGroups"],
+): ScenarioGroupsForm {
+  return R.mapObjIndexed(adaptScenarioGroupDtoToForm, scenarioGroups);
 }
 
-export type ScenarioBuilderGridForm = ReturnType<typeof adaptScenarioBuilderToGridForm>;
+export function adaptScenarioGroupFormToDto(
+  scenarioGroupForm: Partial<ScenarioGroupForm>,
+): ScenarioGroup {
+  return Object.entries(scenarioGroupForm)
+    .map(([mcScenario, timeSeriesIndex]) => {
+      if (timeSeriesIndex === undefined) {
+        return null;
+      }
+
+      return {
+        mcScenario: Number(mcScenario),
+        timeSeriesIndex,
+      };
+    })
+    .filter(Boolean);
+}

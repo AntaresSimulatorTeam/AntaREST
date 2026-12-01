@@ -47,7 +47,7 @@ export async function updateScenarioGroup({
   value,
 }: UpdateScenarioGroupParams) {
   const url = format(URL, { studyId });
-  const { data } = await client.put(url, scenarioGroupSchema.parse(value), {
+  const { data } = await client.put(url, value, {
     params: { scenario_group: scenarioGroupName },
   });
   return scenarioGroupSchema.parse(data);

@@ -56,6 +56,8 @@ function DataGridForm<TData extends Data>({
   onSubmitSuccessful,
   onDataChange,
   onStateChange,
+  onRowAppended,
+  trailingRowOptions,
   sx,
   id,
   extraActions,
@@ -134,9 +136,14 @@ function DataGridForm<TData extends Data>({
       rowMarkersFromProps || {
         kind: "clickable-string",
         getTitle: (index) => rowNames[index],
-        width: getColumnWidth({ title: "", id: "" }, () => rowNames),
+        width: getColumnWidth({ title: "", id: "" }, () => [
+          ...rowNames,
+          // Also measure the trailing row hint, displayed in this column.
+          // `##` stands for the add icon drawn before the hint, so its width is included.
+          trailingRowOptions?.hint ? `### ${trailingRowOptions.hint}` : "",
+        ]),
       },
-    [rowMarkersFromProps, rowNames],
+    [rowMarkersFromProps, rowNames, trailingRowOptions?.hint],
   );
 
   ////////////////////////////////////////////////////////////////
@@ -270,6 +277,20 @@ function DataGridForm<TData extends Data>({
     });
   };
 
+  const appendRow = (rowId: string, rowData: TData[string]) => {
+    if (Object.hasOwn(data, rowId)) {
+      throw new Error(`Row "${rowId}" already exists`);
+    }
+
+    const newData = { ...data, [rowId]: rowData };
+
+    setData(newData);
+
+    // Integer-like keys (e.g. "123") are always listed first in an object,
+    // so the new row is not necessarily the last one
+    return Object.keys(newData).indexOf(rowId);
+  };
+
   /**
    * Deletes the given rows.
    *
@@ -378,6 +399,8 @@ function DataGridForm<TData extends Data>({
     return true;
   };
 
+  const handleRowAppended = onRowAppended ? () => onRowAppended({ appendRow, data }) : undefined;
+
   const handleGridSelectionChange = (newSelection: GridSelection) => {
     setSelectedRows(newSelection.rows);
   };
@@ -466,6 +489,8 @@ function DataGridForm<TData extends Data>({
         onCellsEdited={handleCellsEdited}
         onGridSelectionChange={handleGridSelectionChange}
         onDelete={handleDelete}
+        onRowAppended={handleRowAppended}
+        trailingRowOptions={trailingRowOptions}
         rowMarkers={rowMarkers}
         isLoading={isLoading}
         readOnly={readOnly || isSubmitting}

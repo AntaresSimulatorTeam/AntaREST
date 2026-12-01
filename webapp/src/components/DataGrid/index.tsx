@@ -36,7 +36,7 @@ import * as R from "ramda";
 import { useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { usePrevious, useUpdateEffect } from "react-use";
 import DataGridSkeleton from "../DataGridSkeleton";
-import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "../Matrix/styles";
+import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "./themes";
 
 interface StringRowMarkerOptions {
   kind: "string" | "clickable-string";
@@ -343,8 +343,7 @@ function DataGrid({
 
   // Glide only shows the trailing row when `onRowAppended` is set, and some callers use it
   // to display content (e.g. totals): keep it visible but inert when editing is disabled
-  const handleRowAppended: DataEditorProps["onRowAppended"] =
-    onRowAppended && (canEdit ? onRowAppended : voidFn);
+  const handleRowAppended = onRowAppended && (canEdit ? onRowAppended : voidFn);
 
   ////////////////////////////////////////////////////////////////
   // Resize
