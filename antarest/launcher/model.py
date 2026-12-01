@@ -68,6 +68,10 @@ class XpansionParametersDTO(AntaresBaseModel, extra="forbid"):
     def check_coherence(self) -> "XpansionParametersDTO":
         if self.sensitivity_mode and self.adequacy_criterion:
             raise ValueError("Cannot launch a sensitivity analysis and an adequacy criterion one at the same time")
+
+        if self.output_id is not None and self.sensitivity_mode is False:
+            raise ValueError("Cannot give an output_id without a sensitivity analysis")
+
         return self
 
 
