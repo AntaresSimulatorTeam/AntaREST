@@ -139,6 +139,7 @@ function DialogProvider({ children }: DialogProviderProps) {
           ),
           submitButtonText: t("global.validate"),
           submitButtonIcon: null,
+          allowSubmitOnPristine: true,
         });
       });
     },

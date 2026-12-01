@@ -14,7 +14,10 @@
 
 import z from "zod";
 
-export const scenarioGroupNameSchema = z.string().regex(/^[a-z0-9_]+$/);
+export const scenarioGroupNameSchema = z
+  .string()
+  .max(255)
+  .regex(/^[a-z0-9_]+$/);
 
 const scenarioSchema = z.object({
   mcScenario: z.number().int().nonnegative(),

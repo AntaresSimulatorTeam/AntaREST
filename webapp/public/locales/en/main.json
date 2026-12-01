@@ -581,6 +581,8 @@
   "study.configuration.gems.tab.scenarioBuilder.scenarioGroup": "Scenario group",
   "study.configuration.gems.tab.scenarioBuilder.column": "MC Scenario {{number}}",
   "study.configuration.gems.tab.scenarioBuilder.dialog.add.title": "Add scenario group",
+  "study.configuration.gems.tab.scenarioBuilder.dialog.delete.confirm_one": "You are about to delete the scenario group {{names}}.\n\nThe components associated with it will no longer have a scenario group. This cannot be undone: undoing this change or recreating a group with the same name won't associate them again.\n\nDo you want to continue?",
+  "study.configuration.gems.tab.scenarioBuilder.dialog.delete.confirm_other": "You are about to delete {{count}} scenario groups: {{names, list}}.\n\nThe components associated with them will no longer have a scenario group. This cannot be undone: undoing this change or recreating a group with the same name won't associate them again.\n\nDo you want to continue?",  
   "study.modeling.properties": "Properties",
   "study.modeling.properties.energyCost": "Energy cost (€/MWh)",
   "study.modeling.properties.unsupplied": "Unsupplied",

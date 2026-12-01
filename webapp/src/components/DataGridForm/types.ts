@@ -17,6 +17,7 @@ import type { SubmitHandlerPlus } from "@/components/Form/types";
 import type { DataEditorProps, GridColumn, Item } from "@glideapps/glide-data-grid";
 import type { ButtonProps, SxProps, Theme } from "@mui/material";
 import type { Actions } from "use-undo";
+import type { ConfirmationOptions } from "../dialogs/DialogProvider/types";
 
 export type Data = Record<string, Record<string, string | boolean | number>>;
 
@@ -59,11 +60,18 @@ export interface RowAppendedParams<TData extends Data> {
   /**
    * Appends a new row to the data grid.
    *
-   * @param rowId - The ID of the new row.
+   * @param rowName - The name of the new row.
    * @param rowData - The data for the new row.
    * @returns The index of the newly appended row.
    */
-  appendRow: (rowId: string, rowData: TData[string]) => number;
+  appendRow: (rowName: string, rowData: TData[string]) => number;
+  data: TData;
+}
+
+export interface TransformCellValueParams<TData extends Data> {
+  newValue: unknown;
+  previousValue: unknown;
+  location: Item;
   data: TData;
 }
 
@@ -86,16 +94,16 @@ export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue 
    *
    * Called for each edited cell (typing, paste, fill or delete).
    *
-   * @param location - The edited cell, as `[col, row]`.
-   * @param newValue - The value entered in the cell.
-   * @param data - The data before the edit. When several cells are edited at once
+   * @param params - Parameters.
+   * @param params.newValue - The value entered in the cell.
+   * @param params.previousValue - The previous value of the cell.
+   * @param params.location - The edited cell, as `[col, row]`.
+   * @param params.data - The data before the edit. When several cells are edited at once
    * (paste or fill), it doesn't include the new values of the other edited cells.
    * @returns The value to store instead, or `undefined` to store the entered value as is.
    */
   transformCellValue?: (
-    location: Item,
-    newValue: unknown,
-    data: TData,
+    params: TransformCellValueParams<TData>,
   ) => TData[string][keyof TData[string]] | undefined;
   onSubmit: (
     data: DataGridFormSubmitData<TData>,
@@ -118,4 +126,12 @@ export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue 
   isLoading?: boolean;
   readOnly?: boolean;
   allowRowDeletion?: boolean;
+  /**
+   * Builds the confirmation asked before submitting row deletions
+   * (not called if no row is deleted).
+   *
+   * @param deletedRowNames - IDs of the rows deleted since the last save.
+   * @returns The message, or the options of the confirmation dialog.
+   */
+  getRowDeletionConfirmation?: (rowsToDelete: string[]) => ConfirmationOptions | string;
 }

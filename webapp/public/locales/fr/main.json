@@ -581,6 +581,8 @@
   "study.configuration.gems.tab.scenarioBuilder.scenarioGroup": "Groupe de scénarios",
   "study.configuration.gems.tab.scenarioBuilder.column": "MC Scénario {{number}}",
   "study.configuration.gems.tab.scenarioBuilder.dialog.add.title": "Ajouter un groupe de scénarios",
+  "study.configuration.gems.tab.scenarioBuilder.dialog.delete.confirm_one": "Vous allez supprimer le groupe de scénarios {{names}}.\n\nLes composants qui y sont associés n'auront plus de groupe de scénarios. Cette action est irréversible : annuler cette modification ou recréer un groupe du même nom ne les réassociera pas.\n\nVoulez-vous continuer ?",
+  "study.configuration.gems.tab.scenarioBuilder.dialog.delete.confirm_other": "Vous allez supprimer {{count}} groupes de scénarios : {{names, list}}.\n\nLes composants qui y sont associés n'auront plus de groupe de scénarios. Cette action est irréversible : annuler cette modification ou recréer un groupe du même nom ne les réassociera pas.\n\nVoulez-vous continuer ?",  
   "study.modeling.properties": "Propriétés",
   "study.modeling.properties.energyCost": "Coût de l'énergie (€/MWh)",
   "study.modeling.properties.unsupplied": "Non distribuée",

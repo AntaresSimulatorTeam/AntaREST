@@ -24,12 +24,14 @@ import {
   updateScenarioGroup,
 } from "@/services/api/studies/gems/scenarioBuilder";
 import { scenarioGroupNameSchema } from "@/services/api/studies/gems/scenarioBuilder/schemas";
+import { GridCellKind, type Item, type NumberCell } from "@glideapps/glide-data-grid";
 import AddCircleIcon from "@mui/icons-material/AddCircle";
+import { DialogContentText } from "@mui/material";
 import { createFileRoute } from "@tanstack/react-router";
 import * as R from "ramda";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import z from "zod";
+import zod from "zod";
 import useStudy from "../../../../-hooks/useStudy";
 import { getGeneralFormFields } from "../../general/-utils";
 import { FORBIDDEN_NAMES } from "./-constants";
@@ -70,11 +72,40 @@ function ScenarioBuilder() {
   const columns = useMemo(() => {
     return Array.from({ length: mcScenarioCount }, (_, mcScenario) => ({
       id: mcScenario.toString(),
+      width: 110,
       title: t("study.configuration.gems.tab.scenarioBuilder.column", {
         number: mcScenario + 1,
       }),
     }));
   }, [mcScenarioCount, t]);
+
+  ////////////////////////////////////////////////////////////////
+  // Content
+  ////////////////////////////////////////////////////////////////
+
+  /**
+   * Returns a number cell restricted to non-negative integers (required for scenario mappings).
+   *
+   * Note: `allowNegative` and `fixedDecimals` only restrict typing. Pasted values aren't filtered
+   * (e.g. "-1" or "1.5" are accepted), so they are reported on save rather than silently replaced
+   * (e.g. with `transformCellValue`).
+   *
+   * @param _ - The cell location (unused).
+   * @param cellData - The value of the cell.
+   * @returns A number GridCell.
+   */
+  const getCellContent = useCallback((_: Item, cellData: number) => {
+    return {
+      kind: GridCellKind.Number,
+      data: cellData,
+      displayData: cellData.toString(),
+      allowOverlay: true,
+      contentAlign: "right",
+      thousandSeparator: " ",
+      allowNegative: false,
+      fixedDecimals: 0,
+    } satisfies NumberCell;
+  }, []);
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
@@ -89,6 +120,10 @@ function ScenarioBuilder() {
         // Spaces are not allowed
         setValueAs: (v) => v.trim(),
         validate: (v) => {
+          if (!v) {
+            return t("form.field.required");
+          }
+
           if (Object.hasOwn(data, v)) {
             return t("form.field.alreadyExists");
           }
@@ -102,7 +137,7 @@ function ScenarioBuilder() {
             return true;
           }
 
-          return z.prettifyError(result.error);
+          return zod.prettifyError(result.error);
         },
       },
     });
@@ -126,52 +161,41 @@ function ScenarioBuilder() {
   }: DataGridFormSubmitData<ScenarioGroupsForm>) => {
     const { added, updated, deleted } = changes;
     const studyId = study.id;
+    const errors: unknown[] = [];
 
-    // Each row is marked as saved as soon as its request succeeds, so if another
-    // request fails, it won't be included again in the next submit's changes
-    const save = (scenarioGroupName: string, request: Promise<unknown>) =>
-      request.then(() => markAsSaved(scenarioGroupName));
+    // Each row is marked as saved as soon as its request succeeds, so if a later request fails,
+    // it won't be included again in the next submit's changes. Errors don't stop the other rows.
+    const save = async (scenarioGroupName: string, request: Promise<unknown>) => {
+      try {
+        await request;
+        markAsSaved(scenarioGroupName);
+      } catch (error) {
+        errors.push(error);
+      }
+    };
 
-    const requests = [
-      ...Object.entries(added).flatMap(([scenarioGroupName, scenarioGroup]) =>
-        scenarioGroup
-          ? save(
-              scenarioGroupName,
-              createScenarioGroup({
-                studyId,
-                scenarioGroupName,
-                value: adaptScenarioGroupFormToDto(scenarioGroup),
-              }),
-            )
-          : [],
-      ),
-      ...Object.entries(updated).flatMap(([scenarioGroupName, scenarioGroup]) =>
-        scenarioGroup
-          ? save(
-              scenarioGroupName,
-              updateScenarioGroup({
-                studyId,
-                scenarioGroupName,
-                value: adaptScenarioGroupFormToDto(scenarioGroup),
-              }),
-            )
-          : [],
-      ),
-      ...deleted.map((scenarioGroupName) =>
-        save(scenarioGroupName, deleteScenarioGroup({ studyId, scenarioGroupName })),
-      ),
-    ];
+    // Requests run one at a time (`await` in the loops): concurrent writes on a variant can
+    // corrupt its command history with SQLite (the default database), which ignores `FOR UPDATE`
+    for (const [scenarioGroupName, scenarioGroup] of Object.entries(added)) {
+      if (scenarioGroup) {
+        const value = adaptScenarioGroupFormToDto(scenarioGroup);
+        await save(scenarioGroupName, createScenarioGroup({ studyId, scenarioGroupName, value }));
+      }
+    }
 
-    // Wait for all requests (even if some fail), then rethrow the first error
-    // so the form displays it
-    const results = await Promise.allSettled(requests);
+    for (const [scenarioGroupName, scenarioGroup] of Object.entries(updated)) {
+      if (scenarioGroup) {
+        const value = adaptScenarioGroupFormToDto(scenarioGroup);
+        await save(scenarioGroupName, updateScenarioGroup({ studyId, scenarioGroupName, value }));
+      }
+    }
 
-    const failure = results.find(
-      (result): result is PromiseRejectedResult => result.status === "rejected",
-    );
+    for (const scenarioGroupName of deleted) {
+      await save(scenarioGroupName, deleteScenarioGroup({ studyId, scenarioGroupName }));
+    }
 
-    if (failure) {
-      throw failure.reason;
+    if (errors.length > 0) {
+      throw errors[0];
     }
   };
 
@@ -185,6 +209,7 @@ function ScenarioBuilder() {
         key={updatedAt}
         defaultData={defaultData}
         columns={columns}
+        getCellContent={getCellContent}
         onRowAppended={handleRowAppended}
         trailingRowOptions={{
           hint: t("dataGrid.newRow"),
@@ -192,6 +217,16 @@ function ScenarioBuilder() {
           targetColumn: 0,
         }}
         onSubmit={handleSubmit}
+        getRowDeletionConfirmation={(rowsToDelete) => ({
+          content: (
+            <DialogContentText sx={{ whiteSpace: "pre-line" }}>
+              {t("study.configuration.gems.tab.scenarioBuilder.dialog.delete.confirm", {
+                count: rowsToDelete.length,
+                names: rowsToDelete,
+              })}
+            </DialogContentText>
+          ),
+        })}
         isLoading={isLoading}
         allowRowDeletion
       />

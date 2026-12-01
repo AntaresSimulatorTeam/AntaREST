@@ -23,7 +23,7 @@ interface OpenDialogOptions extends Omit<BasicDialogProps, "open" | "children" |
 
 type OpenDialogRender = (props: { onClose: VoidFunction }) => React.ReactElement;
 
-interface ConfirmationOptions
+export interface ConfirmationOptions
   extends Omit<
     ConfirmationDialogProps,
     "open" | "onConfirm" | "onCancel" | "onClose" | "children" | "content"

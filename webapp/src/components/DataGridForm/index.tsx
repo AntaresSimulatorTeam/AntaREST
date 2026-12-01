@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import useDialog from "@/hooks/useDialog";
 import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import useFormBlocker from "@/hooks/useFormBlocker";
 import { getColumnWidth } from "@/utils/dataGridUtils";
@@ -69,6 +70,7 @@ function DataGridForm<TData extends Data>({
   isLoading = false,
   readOnly = false,
   allowRowDeletion = false,
+  getRowDeletionConfirmation,
   ...dataGridProps
 }: DataGridFormProps<TData>) {
   const { t } = useTranslation();
@@ -78,6 +80,7 @@ function DataGridForm<TData extends Data>({
   const [savedData, setSavedData] = useState(defaultData);
   const [error, setError] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState(CompactSelection.empty());
+  const { confirm } = useDialog();
   const errorId = useId();
 
   const [{ present: data }, { set: setData, undo, redo, canUndo: hasUndo, canRedo: hasRedo }] =
@@ -118,6 +121,9 @@ function DataGridForm<TData extends Data>({
 
   useEffect(() => setRef(apiRef, { data, setData, formState }), [apiRef, data, setData, formState]);
 
+  // TODO: measure only `defaultData`, once on mount, instead of on every `data` change.
+  // Currently each edit measures every value of every column without a `width`, which is slow
+  // with many rows or columns, and `Math.max(...values)` can exceed the call stack size on huge columns.
   const columnsWithAdjustedSize = useMemo(
     () =>
       columns.map((column) => ({
@@ -277,18 +283,18 @@ function DataGridForm<TData extends Data>({
     });
   };
 
-  const appendRow = (rowId: string, rowData: TData[string]) => {
-    if (Object.hasOwn(data, rowId)) {
-      throw new Error(`Row "${rowId}" already exists`);
+  const appendRow = (rowName: string, rowData: TData[string]) => {
+    if (Object.hasOwn(data, rowName)) {
+      throw new Error(`Row "${rowName}" already exists`);
     }
 
-    const newData = { ...data, [rowId]: rowData };
+    const newData = { ...data, [rowName]: rowData };
 
     setData(newData);
 
     // Integer-like keys (e.g. "123") are always listed first in an object,
     // so the new row is not necessarily the last one
-    return Object.keys(newData).indexOf(rowId);
+    return Object.keys(newData).indexOf(rowName);
   };
 
   /**
@@ -297,6 +303,10 @@ function DataGridForm<TData extends Data>({
    * @param rowIndexes - Indexes of the rows to delete.
    */
   const deleteRows = (rowIndexes: number[]) => {
+    if (rowIndexes.length === 0) {
+      return;
+    }
+
     setData(
       produce(data, (draft) => {
         for (const rowIndex of rowIndexes) {
@@ -381,7 +391,13 @@ function DataGridForm<TData extends Data>({
       // If transformCellValue callback is provided, it can transform the new value
       // before it's stored. Return `undefined` to use default handling, or return a custom
       // value to override the cell's new data.
-      const customValue = transformCellValue?.(location, newValue, data);
+      const customValue = transformCellValue?.({
+        newValue,
+        previousValue: data[rowName][columnName],
+        location,
+        data,
+      });
+
       const cellValue = customValue ?? (isValidCellValue(newValue) ? newValue : undefined);
 
       if (cellValue !== undefined) {
@@ -436,10 +452,25 @@ function DataGridForm<TData extends Data>({
       return;
     }
 
+    const changes = getChanges();
+
+    // Ask for confirmation before deleting rows if a confirmation function is provided
+    if (getRowDeletionConfirmation && changes.deleted.length > 0) {
+      const config = getRowDeletionConfirmation(changes.deleted);
+
+      const isConfirmed = await confirm({
+        alert: "warning",
+        titleIcon: DeleteIcon,
+        ...(typeof config === "string" ? { content: config } : config),
+      });
+
+      if (!isConfirmed) {
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setError(null);
-
-    const changes = getChanges();
 
     const dataArg: DataGridFormSubmitData<TData> = {
       values: data,
