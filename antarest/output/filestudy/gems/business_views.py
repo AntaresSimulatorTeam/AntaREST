@@ -28,7 +28,7 @@ from antarest.output.filestudy.gems.common import (
     SCENARIO_ID_COL,
     SCENARIO_STAT_COL,
     VIEW_DATE_COL,
-    list_business_views_files,
+    get_business_views_file,
 )
 from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
@@ -102,12 +102,7 @@ def _find_view_file(
     if all(location.id != metric_location for location in view.metrics_location):
         raise GemsViewMatrixNotFound(f"Location '{metric_location}' not found in view '{view_id}'")
 
-    files = list_business_views_files(output_dir, view_id, aggregation.id)
-    if not files:
-        raise GemsViewMatrixNotFound(
-            f"No file for the aggregation pattern '{aggregation.id}' of view '{view_id}' in output '{output_id}'"
-        )
-    return files[-1]
+    return get_business_views_file(output_dir, view_id, aggregation.id)
 
 
 def _read_view_matrix(

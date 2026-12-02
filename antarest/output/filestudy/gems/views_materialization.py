@@ -22,7 +22,7 @@ from antarest.core.exceptions import InvalidGemsViewData
 from antarest.output.filestudy.gems.common import (
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
-    list_business_views_files,
+    get_business_views_file,
     list_view_config_files,
 )
 from antarest.output.model.gems_views import (
@@ -58,19 +58,19 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     """
     locations: dict[str, set[str]] = {}
     for aggregation in view_config.aggregations_patterns:
-        for parquet_path in list_business_views_files(output_dir, view_config.id, aggregation.id):
-            # Lazy scan: only the `metric_location` and `metric_id` columns are actually read from the file
-            df = (
-                pl.scan_parquet(parquet_path, glob=False)
-                .select(METRIC_LOCATION_COL, METRIC_ID_COL)
-                .group_by(METRIC_LOCATION_COL)
-                .agg(pl.col(METRIC_ID_COL).unique().sort())
-                .collect(engine="streaming")
-            )
-            for metric_location, metric_ids in df.iter_rows():
-                locations.setdefault(metric_location, set()).update(metric_ids)
+        parquet_path = get_business_views_file(output_dir, view_config.id, aggregation.id)
+        # Lazy scan: only the `metric_location` and `metric_id` columns are actually read from the file
+        df = (
+            pl.scan_parquet(parquet_path, glob=False)
+            .select(METRIC_LOCATION_COL, METRIC_ID_COL)
+            .group_by(METRIC_LOCATION_COL)
+            .agg(pl.col(METRIC_ID_COL).unique().sort())
+            .collect(engine="streaming")
+        )
+        for metric_location, metric_ids in df.iter_rows():
+            locations.setdefault(metric_location, set()).update(metric_ids)
 
-    return [GemsMetricLocation(id=location) for location in sorted(locations)]
+    return [GemsMetricLocation(id=location, metric_ids=list(locations[location])) for location in sorted(locations)]
 
 
 def extract_gems_views(output_dir: Path) -> list[GemsTaxonomyViews]:
