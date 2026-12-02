@@ -50,8 +50,8 @@ from antarest.launcher.model import LogType
 from antarest.matrixstore.in_memory import InMemorySimpleMatrixService
 from antarest.output.filestudy.aggregation import AggregatorManager
 from antarest.output.filestudy.download import build_matrix_aggregation_result
-from antarest.output.filestudy.gems.view_matrix import get_view_matrix
-from antarest.output.filestudy.gems.views import extract_gems_views
+from antarest.output.filestudy.gems.business_views import get_view_matrix
+from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.filestudy.matrixfiles import get_start_column, parse_output_file_as_pandas_dataframe
 from antarest.output.filestudy.metadata import parse_output_config
 from antarest.output.filestudy.model import (

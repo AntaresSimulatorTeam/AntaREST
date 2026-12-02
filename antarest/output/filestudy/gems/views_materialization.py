@@ -19,7 +19,7 @@ from pathlib import Path
 import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData
-from antarest.output.filestudy.gems.view_files import METRIC_LOCATION_COL, list_view_config_files, list_view_files
+from antarest.output.filestudy.gems.common import METRIC_LOCATION_COL, list_business_views_files, list_view_config_files
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
     GemsMetricLocation,
@@ -53,7 +53,7 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     """
     locations: set[str] = set()
     for aggregation in view_config.aggregations_patterns:
-        for parquet_path in list_view_files(output_dir, view_config.id, aggregation.id):
+        for parquet_path in list_business_views_files(output_dir, view_config.id, aggregation.id):
             # Lazy scan: only the `metric_location` column is actually read from the file
             df = (
                 pl.scan_parquet(parquet_path, glob=False)

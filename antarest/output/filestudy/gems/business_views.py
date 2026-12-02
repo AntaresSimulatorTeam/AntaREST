@@ -20,7 +20,7 @@ import numpy as np
 import polars as pl
 
 from antarest.core.exceptions import GemsViewMatrixNotFound, GemsViewNotFound, InvalidGemsViewData
-from antarest.output.filestudy.gems.view_files import (
+from antarest.output.filestudy.gems.common import (
     BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
@@ -28,7 +28,7 @@ from antarest.output.filestudy.gems.view_files import (
     SCENARIO_ID_COL,
     SCENARIO_STAT_COL,
     VIEW_DATE_COL,
-    list_view_files,
+    list_business_views_files,
 )
 from antarest.output.model.gems_views import (
     GemsTaxonomyViews,
@@ -101,7 +101,7 @@ def _find_view_file(
     if all(location.id != metric_location for location in view.metrics_location):
         raise GemsViewMatrixNotFound(f"Location '{metric_location}' not found in view '{view_id}'")
 
-    files = list_view_files(output_dir, view_id, aggregation.id)
+    files = list_business_views_files(output_dir, view_id, aggregation.id)
     if not files:
         raise GemsViewMatrixNotFound(
             f"No file for the aggregation pattern '{aggregation.id}' of view '{view_id}' in output '{output_id}'"
