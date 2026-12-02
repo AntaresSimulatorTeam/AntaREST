@@ -37,7 +37,7 @@ def list_view_config_files(output_dir: Path) -> list[Path]:
     return sorted((output_dir / GEMS_VIEWS_DIR / "input").glob("view_config_*.yml"))
 
 
-def list_view_files(output_dir: Path, view_id: str, aggregation_id: str) -> list[Path]:
+def list_business_views_files(output_dir: Path, view_id: str, aggregation_id: str) -> list[Path]:
     """
     Returns the files of an aggregation pattern of a view, the latest last.
     """

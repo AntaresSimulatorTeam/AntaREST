@@ -17,7 +17,11 @@ import polars as pl
 import pytest
 from pydantic import ValidationError
 
-from antarest.output.filestudy.gems_views import extract_gems_views, parse_gems_view_configs, read_metric_locations
+from antarest.output.filestudy.gems.views_materialization import (
+    extract_gems_views,
+    parse_gems_view_configs,
+    read_metric_locations,
+)
 from antarest.output.model.gems_views import GemsMetricLocation
 from antarest.study.business.model.gems.view import GemsTimeGranularity, GemsViewConfig
 
