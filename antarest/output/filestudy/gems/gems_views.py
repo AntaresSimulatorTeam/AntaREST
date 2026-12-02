@@ -19,7 +19,7 @@ from pathlib import Path
 import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData
-from antarest.output.filestudy.gems_view_files import METRIC_LOCATION_COL, list_view_config_files, list_view_files
+from antarest.output.filestudy.gems.gems_view_files import METRIC_LOCATION_COL, list_view_config_files, list_view_files
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
     GemsMetricLocation,

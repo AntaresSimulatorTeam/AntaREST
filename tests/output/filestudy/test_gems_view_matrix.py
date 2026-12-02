@@ -20,8 +20,8 @@ import polars as pl
 import pytest
 
 from antarest.core.exceptions import GemsViewMatrixNotFound, GemsViewNotFound, InvalidGemsViewData
-from antarest.output.filestudy.gems_view_matrix import get_view_matrix
-from antarest.output.filestudy.gems_views import extract_gems_views
+from antarest.output.filestudy.gems.gems_view_matrix import get_view_matrix
+from antarest.output.filestudy.gems.gems_views import extract_gems_views
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
     GemsMetricLocation,
