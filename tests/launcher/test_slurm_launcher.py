@@ -328,6 +328,9 @@ def test_extra_parameters(launcher_config: SlurmConfig) -> None:
     ):
         XpansionParametersDTO(adequacy_criterion=True, sensitivity_mode=True)
 
+    with pytest.raises(ValueError, match="Cannot give an output_id without a sensitivity analysis"):
+        XpansionParametersDTO(output_id="output_id")
+
 
 def test_oversubscribe(launcher_config: SlurmConfig) -> None:
     """
