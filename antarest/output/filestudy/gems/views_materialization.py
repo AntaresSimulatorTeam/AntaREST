@@ -19,7 +19,12 @@ from pathlib import Path
 import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData
-from antarest.output.filestudy.gems.common import METRIC_LOCATION_COL, list_business_views_files, list_view_config_files
+from antarest.output.filestudy.gems.common import (
+    METRIC_ID_COL,
+    METRIC_LOCATION_COL,
+    list_business_views_files,
+    list_view_config_files,
+)
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
     GemsMetricLocation,
@@ -51,16 +56,20 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     """
     Returns the sorted, distinct locations (areas, links...) found in the files built for the given view.
     """
-    locations: set[str] = set()
+    locations: dict[str, set[str]] = {}
     for aggregation in view_config.aggregations_patterns:
         for parquet_path in list_business_views_files(output_dir, view_config.id, aggregation.id):
-            # Lazy scan: only the `metric_location` column is actually read from the file
+            # Lazy scan: only the `metric_location` and `metric_id` columns are actually read from the file
             df = (
                 pl.scan_parquet(parquet_path, glob=False)
-                .select(pl.col(METRIC_LOCATION_COL).drop_nulls().unique())
+                .select(METRIC_LOCATION_COL, METRIC_ID_COL)
+                .group_by(METRIC_LOCATION_COL)
+                .agg(pl.col(METRIC_ID_COL).unique().sort())
                 .collect(engine="streaming")
             )
-            locations.update(df[METRIC_LOCATION_COL].to_list())
+            for metric_location, metric_ids in df.iter_rows():
+                locations.setdefault(metric_location, set()).update(metric_ids)
+
     return [GemsMetricLocation(id=location) for location in sorted(locations)]
 
 
