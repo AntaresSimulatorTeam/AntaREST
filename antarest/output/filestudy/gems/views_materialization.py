@@ -57,7 +57,7 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     Returns the sorted, distinct locations (areas, links...) found in the files built for the given view.
     """
     metric_locations_found: list[str] = []
-    gems_metric_locations = []
+    result = []
     for aggregation in view_config.aggregations_patterns:
         parquet_path = get_business_views_file(output_dir, view_config.id, aggregation.id)
         # Lazy scan: only the `metric_location` and `metric_id` columns are actually read from the file
@@ -72,10 +72,10 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
             .collect(engine="streaming")
         )
         for metric_location, metric_ids in df.iter_rows():
-            gems_metric_locations.append(GemsMetricLocation(id=metric_location, metric_ids=metric_ids))
+            result.append(GemsMetricLocation(id=metric_location, metric_ids=metric_ids))
             metric_locations_found.append(metric_location)
 
-    return sorted(gems_metric_locations, key=lambda metric: metric.id)
+    return sorted(result, key=lambda metric: metric.id)
 
 
 def extract_gems_views(output_dir: Path) -> list[GemsTaxonomyViews]:
