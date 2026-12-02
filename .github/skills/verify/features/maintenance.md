@@ -1,11 +1,12 @@
 # Maintenance settings
 
-An admin sets a maintenance-mode message in Settings.
+An admin configures global maintenance mode and broadcasts an informational banner message to connected users in Settings.
 
 ## Sub-features
 
-- `maint-open` opens the Maintenance settings.
-- `maint-save` saves a message.
+- `maint-open` opens the Maintenance settings page.
+- `maint-save` saves and broadcasts an informational message (with `MessageInfoDialog` popup) and restores it.
+- `maint-lockout` (`verified-unreachable` for non-admin vs admin distinction under `security.disabled: true`) toggles global maintenance mode to lock non-admin users behind the maintenance screen while letting admins continue.
 
 ## How to get to it (user POV)
 
@@ -23,5 +24,6 @@ Preconditions: doctor all `OK`.
 
 - Under `security.disabled: true`, `user` is `undefined`, so saving a non-empty `Message` immediately opens an `"Information"` modal (`MessageInfoDialog`) via WebSocket (and again on page reload); dismiss it with `OK` before interacting with the form underneath.
 - Do **not** toggle `Maintenance mode` ON under `security.disabled: true` unless you also reset it via `curl -X POST "localhost:8080/v1/core/maintenance?maintenance=false"`, as it immediately locks the UI behind the maintenance screen.
+- Testing admin bypass vs non-admin lockout (`maint-lockout`) requires `security.disabled: false` with separate admin and non-admin accounts.
 - The MUI "Tabs value invalid" console warning is pre-existing on `/settings/maintenance` when `security.disabled: true` because no visible tab matches the route.
 - Maintenance state persists in the scratch DB only, which `up.sh` wipes on a fresh start.
