@@ -20,7 +20,7 @@ import numpy as np
 import polars as pl
 
 from antarest.core.exceptions import GemsViewMatrixNotFound, GemsViewNotFound, InvalidGemsViewData
-from antarest.output.filestudy.gems.gems_view_files import (
+from antarest.output.filestudy.gems.view_files import (
     BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
