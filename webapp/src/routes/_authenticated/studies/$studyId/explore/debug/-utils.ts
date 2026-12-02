@@ -12,10 +12,8 @@
  * This file is part of the Antares project.
  */
 
-import type { MatrixDataDTO } from "@/components/Matrix/shared/types";
 import { getStudyData } from "@/services/api/study";
 import type { StudyMetadata } from "@/types/types";
-import { sanitizeJsonResponse } from "@/utils/apiUtils";
 import type { SvgIconComponent } from "@mui/icons-material";
 import BlockIcon from "@mui/icons-material/Block";
 import DataObjectIcon from "@mui/icons-material/DataObject";
@@ -49,11 +47,6 @@ export interface FileInfo {
 export interface DataCompProps extends FileInfo {
   studyId: string;
   canEdit: boolean;
-}
-
-interface ContentParsingOptions {
-  filePath: string;
-  fileType: string;
 }
 
 ////////////////////////////////////////////////////////////////
@@ -206,56 +199,6 @@ export function getEffectiveFileType(filePath: string, originalType: FileType): 
   }
 
   return originalType;
-}
-
-/**
- * Formats a 2D number array into a string representation
- *
- * @param matrix - 2D array of numbers to format
- * @returns String representation of the matrix
- */
-function formatMatrixToString(matrix: number[][]): string {
-  return matrix.map((row) => row.map((val) => val.toString()).join("\t")).join("\n");
-}
-
-/**
- * Handles parsing of matrix data from the API, dealing with both
- * string and pre-parsed object formats
- *
- * @param res - API response containing matrix data (either MatrixDataDTO or string)
- * @returns Extracted matrix data as a string
- */
-function parseResponse(res: string | MatrixDataDTO): string {
-  if (typeof res === "object") {
-    // Handle case where API has already parsed the JSON into MatrixDataDTO
-    return formatMatrixToString(res.data);
-  }
-
-  try {
-    const parsed = sanitizeJsonResponse<MatrixDataDTO>(res);
-    return formatMatrixToString(parsed.data);
-  } catch {
-    // If JSON parsing fails, assume it's plain text
-    return res;
-  }
-}
-
-/**
- * Main content parsing function that orchestrates the matrix display workaround
- *
- * @param content - Raw content from the API (either string or parsed object)
- * @param options - Configuration options including file path and type
- * @returns Processed content ready for display
- */
-export function parseContent(content: string, options: ContentParsingOptions): string {
-  const { filePath, fileType } = options;
-
-  if (isInOutputFolder(filePath) && fileType === "matrix") {
-    // Apply special handling for matrices in output folders
-    return parseResponse(content);
-  }
-
-  return content || "";
 }
 
 // !End of Matrix Display Workaround
