@@ -30,6 +30,7 @@ from antarest.output.filestudy.gems.common import (
     VIEW_DATE_COL,
     list_business_views_files,
 )
+from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
     GemsTaxonomyViews,
     GemsViewColumn,
@@ -183,4 +184,5 @@ def _column(metric_id: str, breakdown: str, stat: str | None) -> GemsViewColumn:
     """
     # Free-string values: `{(technology,battery (li-ion)),(company,A)}`
     pairs = [] if breakdown == "{}" else breakdown.removeprefix("{(").removesuffix(")}").split("),(")
-    return " / ".join([*(pair.partition(",")[2] for pair in pairs), metric_id]), "", stat or ""
+    unit = UNITS_MAPPING.get(metric_id, "")
+    return " / ".join([*(pair.partition(",")[2] for pair in pairs), metric_id]), unit, stat or ""

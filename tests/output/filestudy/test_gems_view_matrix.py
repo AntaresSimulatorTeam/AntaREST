@@ -21,6 +21,7 @@ import pytest
 
 from antarest.core.exceptions import GemsViewMatrixNotFound, GemsViewNotFound, InvalidGemsViewData
 from antarest.output.filestudy.gems.business_views import get_view_matrix
+from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
@@ -40,7 +41,8 @@ JAN_1 = datetime(2026, 1, 1)
 STATS = ["exp", "std", "min", "max"]
 
 STORAGE_COLUMNS = [
-    f"area3_short_term_storage_st / {metric}" for metric in ["CASHFLOW", "LEVELS", "P_INJECTION", "P_WITHDRAWAL"]
+    (f"area3_short_term_storage_st / {metric}", UNITS_MAPPING.get(metric, ""))
+    for metric in ["CASHFLOW", "LEVELS", "P_INJECTION", "P_WITHDRAWAL"]
 ]
 
 # Written by `_write_view`, for the cases the shared test data lacks
@@ -109,7 +111,7 @@ def _views(
 
 def test_year_matrix(gems_views_output_dir: Path, views: list[GemsTaxonomyViews]) -> None:
     index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=HOUR, step_size=1)
-    columns = [(name, "", "") for name in STORAGE_COLUMNS]
+    columns = [(name, unit, "") for (name, unit) in STORAGE_COLUMNS]
 
     year_1 = get_view_matrix(gems_views_output_dir, "my-output", views, "view_storage", HOUR, "area3_node", 1)
     assert _json(year_1) == _json(
@@ -131,7 +133,7 @@ def test_statistics_matrix(gems_views_output_dir: Path, views: list[GemsTaxonomy
     assert _json(matrix) == _json(
         GemsViewMatrix(
             index=GemsViewIndex(start_date=JAN_1, steps=1, time_granularity=YEAR, step_size=1),
-            columns=[(name, "", stat) for name in STORAGE_COLUMNS for stat in STATS],
+            columns=[(name, unit, stat) for (name, unit) in STORAGE_COLUMNS for stat in STATS],
             data=[[5145405.5, 2005321.5, 3140084, 7150727, 5000, 0, 5000, 5000, 0, 0, 0, 0, 4194, 0, 4194, 4194]],
         )
     )
@@ -141,7 +143,9 @@ def test_column_order(gems_views_output_dir: Path, views: list[GemsTaxonomyViews
     # Grouped by breakdown, then sorted by metric
     thermal = get_view_matrix(gems_views_output_dir, "my-output", views, "view_thermal", HOUR, "area1_node", 1)
     metrics = ["GENERATION", "MIN_GEN", "NODU", "NP_COST", "PROFIT"]
-    assert thermal.columns == [(f"area1_thermal_{name} / {m}", "", "") for name in ["gas", "nuclear"] for m in metrics]
+    assert thermal.columns == [
+        (f"area1_thermal_{name} / {m}", UNITS_MAPPING.get(m, ""), "") for name in ["gas", "nuclear"] for m in metrics
+    ]
 
     # Columns without breakdown first
     area = get_view_matrix(gems_views_output_dir, "my-output", views, "view_area", YEAR, "area1_node", None)
