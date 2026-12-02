@@ -17,7 +17,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from antarest.core.utils.fastapi_sqlalchemy import db
-from antarest.output.filestudy.gems_views import extract_gems_views
+from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import GemsTaxonomyViews
 from antarest.output.storage.file.repository import DbOutputGemsViews, FileOutputRepository
 from antarest.study.model import Study

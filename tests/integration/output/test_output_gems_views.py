@@ -182,7 +182,7 @@ def test_output_gems_view_matrix(
     assert res.status_code == 200, res.json()
     matrix = res.json()
     assert matrix["index"] == {"startDate": "2026-01-01T00:00:00", "steps": 1, "timeGranularity": "year", "stepSize": 1}
-    assert matrix["columns"][0] == ["area3_short_term_storage_st / CASHFLOW", "", "exp"]
+    assert matrix["columns"][0] == ["area3_short_term_storage_st / CASHFLOW", "Euro", "exp"]
     assert len(matrix["columns"]) == len(matrix["data"][0]) == 16
     assert matrix["data"][0][0] == 5145405.5
 
@@ -191,8 +191,14 @@ def test_output_gems_view_matrix(
     assert res.status_code == 200, res.json()
     matrix = res.json()
     assert matrix["index"] == {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
-    assert matrix["columns"][0] == ["area3_short_term_storage_st / CASHFLOW", "", ""]
     assert matrix["data"][0][0] == 35.0
+    # Ensures units are filled with the right values and columns are in the right order
+    assert matrix["columns"] == [
+        ["area3_short_term_storage_st / CASHFLOW", "Euro", ""],
+        ["area3_short_term_storage_st / LEVELS", "MWh", ""],
+        ["area3_short_term_storage_st / P_INJECTION", "MWh", ""],
+        ["area3_short_term_storage_st / P_WITHDRAWAL", "MWh", ""],
+    ]
 
     # Year not simulated: an empty matrix
     res = client.get(matrix_url, params={**year_2, "mc_year": 3})
