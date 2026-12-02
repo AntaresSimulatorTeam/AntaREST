@@ -10,6 +10,7 @@
 #
 # This file is part of the Antares project.
 
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from pydantic import AliasPath, ConfigDict, Field
@@ -24,6 +25,24 @@ class GemsTimeGranularity(StrEnum):
     WEEK = "week"
     MONTH = "month"
     YEAR = "year"
+
+    def count_periods(self, start: datetime, end: datetime) -> int:
+        """
+        Returns the number of whole periods of this granularity from `start` to `end`.
+        """
+        match self:
+            case GemsTimeGranularity.YEAR:
+                return end.year - start.year
+            case GemsTimeGranularity.MONTH:
+                return (end.year - start.year) * 12 + end.month - start.month
+            case GemsTimeGranularity.WEEK:
+                return (end - start) // timedelta(weeks=1)
+            case GemsTimeGranularity.DAY:
+                return (end - start) // timedelta(days=1)
+            case GemsTimeGranularity.HOUR:
+                return (end - start) // timedelta(hours=1)
+            case _:
+                raise ValueError(f"Unknown time granularity '{self}'")
 
 
 class _GemsViewConfigAggregationPattern(AntaresBaseModel):
