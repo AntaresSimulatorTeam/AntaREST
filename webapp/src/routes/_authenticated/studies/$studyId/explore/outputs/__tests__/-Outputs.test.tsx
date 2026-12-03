@@ -41,7 +41,7 @@ beforeAll(async () => {
   await outputsRoute.options.component?.preload?.();
 });
 
-test("confirming deletion after switching studies removes the output from its original study", async () => {
+test("switching studies dismisses an unconfirmed deletion and preserves a confirmed one", async () => {
   const client = createQueryClient();
   const user = userEvent.setup();
   const deletion = deferred<void>();
@@ -78,18 +78,29 @@ test("confirming deletion after switching studies removes the output from its or
   );
 
   await user.click(within(await screen.findByLabelText("global.delete")).getByRole("button"));
-  const dialog = await screen.findByRole("dialog");
+  await screen.findByRole("dialog");
+
   await act(() =>
     router.navigate({ to: "/studies/$studyId/explore/outputs", params: { studyId: "b" } }),
   );
+
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(deleteOutput).not.toHaveBeenCalled();
+  expect(await screen.findByRole("link", { name: "Run in b" })).toBeVisible();
+
+  await user.click(within(screen.getByLabelText("global.delete")).getByRole("button"));
+  const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "global.confirm" }));
+  await act(() =>
+    router.navigate({ to: "/studies/$studyId/explore/outputs", params: { studyId: "a" } }),
+  );
 
   await waitFor(() =>
-    expect(deleteOutput).toHaveBeenCalledWith({ studyId: "a", outputId: output.id }),
+    expect(deleteOutput).toHaveBeenCalledWith({ studyId: "b", outputId: output.id }),
   );
-  expect(client.isMutating({ mutationKey: outputKeys.list("a") })).toBe(1);
-  expect(client.getQueryData(outputQueries.list("a").queryKey)).toEqual([]);
-  expect(await screen.findByRole("link", { name: "Run in b" })).toBeVisible();
+  expect(client.isMutating({ mutationKey: outputKeys.list("b") })).toBe(1);
+  expect(client.getQueryData(outputQueries.list("b").queryKey)).toEqual([]);
+  expect(await screen.findByRole("link", { name: "Run in a" })).toBeVisible();
 
   await act(() => deletion.resolve());
 });

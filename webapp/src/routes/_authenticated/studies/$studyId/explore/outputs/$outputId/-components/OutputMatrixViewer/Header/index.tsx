@@ -16,7 +16,7 @@ import DownloadMatrixButton from "@/components/buttons/DownloadMatrixButton";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { Box, IconButton, Stack, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import useOutputContext from "../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../-hooks/useOutputContext";
 import { createOutputDataPath } from "../../../-utils";
 import { buildVariableViewParams } from "../utils";
 import DownloadVariableViewButton from "./DownloadVariableViewButton";

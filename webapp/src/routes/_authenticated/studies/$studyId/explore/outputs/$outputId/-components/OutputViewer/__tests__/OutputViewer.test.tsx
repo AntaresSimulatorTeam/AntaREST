@@ -17,6 +17,7 @@ import "../../../../-shared/__tests__/setup";
 import studySyntheses from "@/redux/ducks/studySyntheses";
 import { getOutputs } from "@/services/api/studies/outputs";
 import type { Output } from "@/services/api/studies/outputs/types";
+import { getStudySynthesis } from "@/services/api/study";
 import { mockHTMLCanvasElement } from "@/tests/mocks/mockHTMLCanvasElement";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
 import { configureStore } from "@reduxjs/toolkit";
@@ -35,7 +36,11 @@ vi.mock("@/services/api/studies/outputs/gemsViews", () => ({
 vi.mock("@/services/api/study", () => ({
   getStudySynthesis: vi.fn().mockResolvedValue({
     study_id: "study",
-    areas: { north: { name: "North", links: { south: {} } }, south: { name: "South", links: {} } },
+    areas: {
+      north: { name: "North", links: { south: {} } },
+      south: { name: "South", links: { west: {} } },
+      west: { name: "West", links: {} },
+    },
     districts: {},
   }),
 }));
@@ -80,22 +85,43 @@ test("opens GEMS results from a direct link and resets Files when the study or r
     expect(await screen.findByRole("button", files)).toBeVisible();
   }
 
-  await user.click(screen.getByRole("link", { name: "study.outputs.backToOutputs" }));
+  const backToOutputs = screen.getByRole("link", { name: "study.outputs.backToOutputs" });
+
+  expect(backToOutputs).not.toHaveAttribute("aria-current");
+
+  await user.click(backToOutputs);
+
   expect(await screen.findByText("Output list")).toBeVisible();
 });
 
-test("switches a legacy output from area to link results using its available categories", async () => {
+test("keeps the legacy area search when switching to link results", async () => {
   openOutput({ outputType: "LEGACY", synthesis: false });
   const user = userEvent.setup();
 
   expect(await screen.findByText("Matrix for north")).toBeVisible();
   expect(screen.queryByRole("button", { name: "study.outputs.gems.openFiles" })).toBeNull();
 
+  await user.type(screen.getByPlaceholderText("global.search"), "North{Enter}");
   await user.click(screen.getByDisplayValue("study.areas"));
+
   expect(screen.queryByRole("option", { name: "study.synthesis" })).toBeNull();
+
   await user.click(screen.getByRole("option", { name: "study.links" }));
 
+  expect(screen.getByText("North / South")).toBeVisible();
+  expect(screen.queryByText("South / West")).toBeNull();
   expect(screen.getByText("Matrix for north%south")).toBeVisible();
+});
+
+test("shows the synthesis error when a legacy output cannot load its navigation", async () => {
+  vi.mocked(getStudySynthesis).mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { data: { description: "Synthesis unavailable" } },
+  });
+
+  openOutput({ outputType: "LEGACY" });
+
+  expect(await screen.findByText("Synthesis unavailable")).toBeVisible();
 });
 
 test("an archived direct link returns to the output list", async () => {

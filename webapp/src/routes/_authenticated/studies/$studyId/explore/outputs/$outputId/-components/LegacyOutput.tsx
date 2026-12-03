@@ -12,10 +12,12 @@
  * This file is part of the Antares project.
  */
 
+import ErrorView from "@/components/page/ErrorView";
+import UsePromiseCond from "@/components/utils/UsePromiseCond";
 import useAppSelector from "@/redux/hooks/useAppSelector";
 import useStudySynthesis from "@/redux/hooks/useStudySynthesis";
 import { getAreas, getDistricts, getLinks } from "@/redux/selectors";
-import { sortByName } from "@/services/utils";
+import { getErrorMessage } from "@/utils/apiUtils";
 import AutoAwesomeMotionIcon from "@mui/icons-material/AutoAwesomeMotion";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +35,7 @@ function LegacyOutput({ studyId, output }: LegacyOutputProps) {
     ? ["areas", "links", "synthesis"]
     : ["areas", "links"];
 
-  useStudySynthesis({ studyId });
+  const synthesis = useStudySynthesis({ studyId });
   const areas = useAppSelector((state) => getAreas(state, studyId));
   const districts = useAppSelector((state) => getDistricts(state, studyId));
   const links = useAppSelector((state) => getLinks(state, studyId));
@@ -48,8 +50,7 @@ function LegacyOutput({ studyId, output }: LegacyOutputProps) {
         id: `@ ${district.id}`,
       }));
 
-      // Areas are already sorted in redux state
-      return [...areas, ...sortByName(adaptedDistricts)].map((item) => ({
+      return [...areas, ...adaptedDistricts].map((item) => ({
         id: item.id,
         label: item.name,
         icon: isDistrict(item) ? <AutoAwesomeMotionIcon color="info" /> : undefined,
@@ -92,31 +93,36 @@ function LegacyOutput({ studyId, output }: LegacyOutputProps) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <OutputResultsLayout
-      splitId="results"
-      category={
-        <OutputCategorySelect
-          options={categories}
-          value={listType}
-          getOptionLabel={(category) => t(`study.${category}`)}
-          onChange={handleListTypeChange}
-        />
-      }
-      navigationLabel={t(`study.${listType}`)}
-      listKey={listType}
-      list={list}
-      value={selectedItem?.id}
-      onSelect={setSelectedId}
-      disableSearch={listType === "synthesis"}
-      multipleSearch
-    >
-      {selectedItem &&
-        (typeof selectedItem.data === "string" ? (
-          <SynthesisViewer studyId={studyId} output={output} gridType={selectedItem.data} />
-        ) : (
-          <OutputMatrixViewer studyId={studyId} output={output} item={selectedItem.data} />
-        ))}
-    </OutputResultsLayout>
+    <UsePromiseCond
+      response={synthesis}
+      ifRejected={(error) => <ErrorView error={getErrorMessage(error)} />}
+      ifFulfilled={() => (
+        <OutputResultsLayout
+          splitId="results"
+          category={
+            <OutputCategorySelect
+              options={categories}
+              value={listType}
+              getOptionLabel={(category) => t(`study.${category}`)}
+              onChange={handleListTypeChange}
+            />
+          }
+          navigationLabel={t(`study.${listType}`)}
+          list={list}
+          value={selectedItem?.id}
+          onSelect={setSelectedId}
+          disableSearch={listType === "synthesis"}
+          multipleSearch
+        >
+          {selectedItem &&
+            (typeof selectedItem.data === "string" ? (
+              <SynthesisViewer studyId={studyId} output={output} gridType={selectedItem.data} />
+            ) : (
+              <OutputMatrixViewer studyId={studyId} output={output} item={selectedItem.data} />
+            ))}
+        </OutputResultsLayout>
+      )}
+    />
   );
 }
 

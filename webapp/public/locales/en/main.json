@@ -859,7 +859,7 @@
   "study.outputs.gems.backToResults": "Back to results",
   "study.outputs.gems.openFiles": "View output files",
   "study.outputs.gems.filesUnavailable": "File browsing is not available yet.",
-  "study.outputs.gems.matrixUnavailable": "Numerical results for {{location}} are not yet available in this viewer.",
+  "study.outputs.gems.matrixUnavailable": "Numerical results for {{- location}} are not yet available in this viewer.",
   "study.outputs.gems.noCategoryViews": "This result category contains no views.",
   "study.outputs.gems.noLocations": "This view contains no locations.",
   "study.outputs.gems.noAggregations": "This view contains no aggregation patterns.",

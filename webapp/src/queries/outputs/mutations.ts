@@ -17,7 +17,9 @@ import { materializeGemsViews } from "@/services/api/studies/outputs/gemsViews";
 import type { GemsViewsState } from "@/services/api/studies/outputs/gemsViews/types";
 import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
+import { isTaskFinished } from "@/services/api/tasks/utils";
 import { mutationOptions } from "@tanstack/react-query";
+import { taskQueries } from "../tasks/queries";
 import { outputKeys } from "./keys";
 
 export const outputMutations = {
@@ -36,6 +38,15 @@ export const outputMutations = {
             views?.status === "READY" ||
             (views?.status === "IN_PROGRESS" && views.taskId === taskId)
           ) {
+            return taskId;
+          }
+
+          // A failed task can already have left the metadata at NOT_FOUND. Restoring
+          // IN_PROGRESS would strand the viewer because polling for this task has stopped.
+          const task = client.getQueryData(taskQueries.detail(taskId).queryKey);
+
+          if (task && isTaskFinished(task)) {
+            await client.invalidateQueries(metadata, { cancelRefetch: false });
             return taskId;
           }
         }

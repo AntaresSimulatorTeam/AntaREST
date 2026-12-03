@@ -22,7 +22,8 @@ interface Props {
   category: React.ReactNode;
   navigationLabel: string;
   list: ListPanelItem[];
-  listKey: string;
+  /** GEMS resets search per view. Legacy shares the same search across areas and links. */
+  listKey?: string;
   value: string | undefined;
   onSelect: (id: string) => void;
   multipleSearch?: boolean;

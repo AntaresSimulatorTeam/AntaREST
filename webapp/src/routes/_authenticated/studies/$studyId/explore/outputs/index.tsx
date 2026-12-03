@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import DigestDialog from "@/components/dialogs/DigestDialog";
 import ViewWrapper from "@/components/page/ViewWrapper";
 import RouterLink from "@/components/router/RouterLink";
@@ -48,7 +49,7 @@ import {
 } from "@mui/material";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useArchiveOutput from "./-hooks/useArchiveOutput";
 import useDeleteOutput from "./-hooks/useDeleteOutput";
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
   loader: async ({ context, params: { studyId } }) => {
     await context.queryClient.ensureQueryData(jobQueries.list(studyId));
   },
-  // A pending confirmation belongs to the study that opened it.
+  // Close the route's delete confirmation on a study change, even if both runs have the same ID.
   remountDeps: ({ params }) => params.studyId,
   component: Outputs,
 });
@@ -67,7 +68,8 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
 function Outputs() {
   const { studyId } = Route.useParams();
   const { t } = useTranslation();
-  const { confirm, openDialog } = useDialog();
+  const { openDialog } = useDialog();
+  const [outputToDelete, setOutputToDelete] = useState<Output>();
   const archiveOutput = useArchiveOutput(studyId);
   const unarchiveOutput = useUnarchiveOutput(studyId);
   const deleteOutput = useDeleteOutput(studyId);
@@ -106,18 +108,6 @@ function Outputs() {
 
   const handleUnarchive = (output: Output) => {
     unarchiveOutput.mutate(output.id);
-  };
-
-  const handleDelete = async (output: Output) => {
-    const isConfirmed = await confirm({
-      content: t("results.question.deleteOutput", { outputName: output.name }),
-      alert: "error",
-      titleIcon: DeleteIcon,
-    });
-
-    if (isConfirmed) {
-      deleteOutput.mutate(output.id);
-    }
   };
 
   const handleDownload = (job: Job) => {
@@ -308,7 +298,7 @@ function Outputs() {
                         output,
                         tooltip: t("global.delete"),
                         icon: <DeleteIcon />,
-                        onClick: handleDelete,
+                        onClick: setOutputToDelete,
                       })}
                     </Stack>
                   </TableCell>
@@ -328,6 +318,20 @@ function Outputs() {
           </TableBody>
         </Table>
       </TableContainer>
+      {outputToDelete && (
+        <ConfirmationDialog
+          open
+          alert="error"
+          titleIcon={DeleteIcon}
+          onConfirm={() => {
+            deleteOutput.mutate(outputToDelete.id);
+            setOutputToDelete(undefined);
+          }}
+          onCancel={() => setOutputToDelete(undefined)}
+        >
+          {t("results.question.deleteOutput", { outputName: outputToDelete.name })}
+        </ConfirmationDialog>
+      )}
     </ViewWrapper>
   );
 }

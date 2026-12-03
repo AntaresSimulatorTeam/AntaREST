@@ -36,7 +36,7 @@ import { isAxiosError } from "axios";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutputContext from "../../-hooks/useOutputFilters";
+import useOutputContext from "../../-hooks/useOutputContext";
 import { isLink } from "../../-utils";
 import { buildVariableViewParams, DATE_GRID_COLUMN, isClusterDataType } from "./utils";
 

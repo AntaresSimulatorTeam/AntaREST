@@ -22,7 +22,7 @@ import { exportVariableViewData } from "@/services/api/studies/outputs/variableV
 import type { VariableViewParams } from "@/services/api/studies/outputs/variableViews/types";
 import { downloadFile } from "@/utils/fileUtils";
 import { useTranslation } from "react-i18next";
-import useOutputContext from "../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../-hooks/useOutputContext";
 
 export interface DownloadVariableViewButtonProps {
   params: VariableViewParams;
@@ -30,7 +30,7 @@ export interface DownloadVariableViewButtonProps {
   label?: string;
 }
 
-const variableViewParamsToFilenameSuffix = (params: VariableViewParams) => {
+function variableViewParamsToFilenameSuffix(params: VariableViewParams) {
   switch (params.type) {
     case "area":
       return `area_${params.areaId}`;
@@ -44,11 +44,10 @@ const variableViewParamsToFilenameSuffix = (params: VariableViewParams) => {
       return "";
     }
   }
-};
+}
 
-function DownloadVariableViewButton(props: DownloadVariableViewButtonProps) {
+function DownloadVariableViewButton({ params, disabled, label }: DownloadVariableViewButtonProps) {
   const { t } = useTranslation();
-  const { params, disabled, label = t("global.export") } = props;
   const { studyId, output } = useOutputContext();
 
   ////////////////////////////////////////////////////////////////
@@ -77,7 +76,7 @@ function DownloadVariableViewButton(props: DownloadVariableViewButtonProps) {
 
   return (
     <DownloadButton options={EXPORT_FORMAT_OPTIONS} onClick={handleDownload} disabled={disabled}>
-      {label}
+      {label ?? t("global.export")}
     </DownloadButton>
   );
 }
