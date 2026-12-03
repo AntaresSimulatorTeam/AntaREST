@@ -76,6 +76,7 @@ from antarest.output.storage.v2.repository import OutputV2Repository
 from antarest.output.storage.v2.storage import V2OutputStorage
 from antarest.output.variable_view.gc import VariableViewGarbageCollector
 from antarest.study.adapters import adapt_output_service_to_study_service
+from antarest.study.archive_service import StudyArchiveService
 from antarest.study.dao.database.database_blob_usage_provider import DatabaseBlobUsageProvider
 from antarest.study.directory_service import DirectoryService
 from antarest.study.main import build_study_service
@@ -182,6 +183,7 @@ class CoreServices:
     matrix_service: MatrixService
     study_service: StudyService
     directory_service: DirectoryService
+    study_archive_service: StudyArchiveService
     output_service: OutputService
     blob_service: BlobService
     favorite_study_service: FavoriteStudyService
@@ -341,6 +343,17 @@ def create_core_services(config: Config) -> CoreServices:
         matrix_service=matrix_service,
     )
 
+    study_archive_service = StudyArchiveService(
+        repository=study_service.repository,
+        raw_study_service=study_service.storage_service.raw_study_service,
+        variant_study_service=study_service.storage_service.variant_study_service,
+        task_service=task_service,
+        cache_service=cache,
+        event_bus=event_bus,
+        disk_space_repository=study_service.disk_space_repository,
+        outputs_access=adapt_output_service_to_study_service(output_service),
+    )
+
     (
         favorite_study_service,
         favorite_directory_service,
@@ -362,6 +375,7 @@ def create_core_services(config: Config) -> CoreServices:
         matrix_service=matrix_service,
         study_service=study_service,
         directory_service=directory_service,
+        study_archive_service=study_archive_service,
         output_service=output_service,
         blob_service=blob_service,
         favorite_study_service=favorite_study_service,
@@ -444,6 +458,7 @@ class Services:
     event_bus: IEventBus
     study: StudyService
     directory: DirectoryService
+    study_archive: StudyArchiveService
     matrix: MatrixService
     favorite_study: FavoriteStudyService
     favorite_directory: FavoriteDirectoryService
@@ -505,7 +520,7 @@ def create_services(config: Config, create_all: bool = False) -> Services:
 
     auto_archiver = None
     if config.server.services and Module.AUTO_ARCHIVER.value in config.server.services or create_all:
-        auto_archiver = AutoArchiveService(core_services.study_service, core_services.output_service, config)
+        auto_archiver = AutoArchiveService(core_services.study_archive_service, core_services.output_service, config)
 
     variable_view_gc = None
     if config.server.services and Module.VARIABLE_VIEW_GC.value in config.server.services or create_all:
@@ -517,6 +532,7 @@ def create_services(config: Config, create_all: bool = False) -> Services:
         event_bus=core_services.event_bus,
         study=core_services.study_service,
         directory=core_services.directory_service,
+        study_archive=core_services.study_archive_service,
         matrix=core_services.matrix_service,
         favorite_study=core_services.favorite_study_service,
         favorite_directory=core_services.favorite_directory_service,

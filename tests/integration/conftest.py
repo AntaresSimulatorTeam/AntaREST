@@ -40,6 +40,7 @@ from antarest.main import (
 from antarest.maintenance.tasks.common import BackGroundTaskStatus
 from antarest.maintenance.tasks.disk_space_analyzer import disk_space_analysis
 from antarest.service_creator import Services
+from antarest.study.archive_service import StudyArchiveService
 from antarest.study.repository import AccessPermissions, StudyDiskSpaceRepository, StudyFilter
 from antarest.study.service import StudyService
 from tests.integration.assets import ASSETS_DIR
@@ -170,6 +171,11 @@ def services(app_and_services: tuple[FastAPI, Services]) -> Services:
 @pytest.fixture
 def study_service(services: Services) -> StudyService:
     return services.study
+
+
+@pytest.fixture
+def study_archive_service(services: Services) -> StudyArchiveService:
+    return services.study_archive
 
 
 @pytest.fixture(name="client")

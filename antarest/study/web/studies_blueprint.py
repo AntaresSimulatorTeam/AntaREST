@@ -29,7 +29,7 @@ from antarest.core.model import PublicMode
 from antarest.core.utils.archives import ArchiveFormat
 from antarest.core.utils.utils import sanitize_string, validate_folder_path, validate_study_name
 from antarest.core.utils.web import APITag
-from antarest.dependencies import ConfigDep, StudyServiceDep, auth_required
+from antarest.dependencies import ConfigDep, StudyArchiveServiceDep, StudyServiceDep, auth_required
 from antarest.login.utils import require_admin_user, require_current_user
 from antarest.output.model.download import MatrixIndex
 from antarest.study.dtos import StudySynthesis
@@ -573,17 +573,17 @@ def create_study_routes() -> APIRouter:
         "/studies/{study_id}/archive",
         summary="Archive a study",
     )
-    def archive_study(study_service: StudyServiceDep, study_id: UuidStr) -> str:
+    def archive_study(study_archive_service: StudyArchiveServiceDep, study_id: UuidStr) -> str:
         logger.info(f"Archiving study {study_id}")
-        return study_service.archive(study_id)
+        return study_archive_service.archive(study_id)
 
     @bp.put(
         "/studies/{study_id}/unarchive",
         summary="Unarchive a study",
     )
-    def unarchive_study(study_service: StudyServiceDep, study_id: UuidStr) -> str:
+    def unarchive_study(study_archive_service: StudyArchiveServiceDep, study_id: UuidStr) -> str:
         logger.info(f"Unarchiving study {study_id}")
-        return study_service.unarchive(study_id)
+        return study_archive_service.unarchive(study_id)
 
     @bp.post(
         "/studies/_repair",

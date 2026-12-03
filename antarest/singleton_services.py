@@ -60,7 +60,9 @@ def _init(config_file: Path, services_list: list[Module]) -> list[IService]:
         services.append(variable_view_gc)
 
     if Module.AUTO_ARCHIVER in services_list:
-        auto_archive_service = AutoArchiveService(core_services.study_service, core_services.output_service, config)
+        auto_archive_service = AutoArchiveService(
+            core_services.study_archive_service, core_services.output_service, config
+        )
         services.append(auto_archive_service)
 
     if Module.ARCHIVE_WORKER in services_list:

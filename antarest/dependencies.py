@@ -59,6 +59,7 @@ from antarest.login.utils import current_user_context
 from antarest.matrixstore.service import MatrixService
 from antarest.output.service import OutputService
 from antarest.service_creator import Services
+from antarest.study.archive_service import StudyArchiveService
 from antarest.study.directory_service import DirectoryService
 from antarest.study.service import StudyService
 from antarest.study.storage.explorer_service import Explorer
@@ -91,6 +92,10 @@ def get_study_service(request: Request) -> StudyService:
 
 def get_directory_service(request: Request) -> DirectoryService:
     return get_app_state(request).services.directory
+
+
+def get_study_archive_service(request: Request) -> StudyArchiveService:
+    return get_app_state(request).services.study_archive
 
 
 def get_explorer(request: Request) -> Explorer:
@@ -213,6 +218,7 @@ AuthDep: TypeAlias = Annotated[AuthJWT, Depends(get_auth_service)]
 ConfigDep: TypeAlias = Annotated[Config, Depends(get_config)]
 StudyServiceDep: TypeAlias = Annotated[StudyService, Depends(get_study_service)]
 DirectoryServiceDep: TypeAlias = Annotated[DirectoryService, Depends(get_directory_service)]
+StudyArchiveServiceDep: TypeAlias = Annotated[StudyArchiveService, Depends(get_study_archive_service)]
 ExplorerDep: TypeAlias = Annotated[Explorer, Depends(get_explorer)]
 WatcherDep: TypeAlias = Annotated[Watcher, Depends(get_watcher)]
 LoginServiceDep: TypeAlias = Annotated[LoginService, Depends(get_login_service)]

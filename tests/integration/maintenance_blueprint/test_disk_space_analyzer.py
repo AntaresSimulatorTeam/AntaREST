@@ -27,6 +27,7 @@ from antarest.core.utils.utils import current_time
 from antarest.login.utils import current_user_context
 from antarest.maintenance.tasks.common import BackGroundTaskStatus, LockId
 from antarest.maintenance.tasks.disk_space_analyzer import disk_space_analysis
+from antarest.study.archive_service import StudyArchiveService
 from antarest.study.repository import StudyDiskSpaceRepository
 from antarest.study.service import StudyService
 from antarest.study.storage.utils import is_managed
@@ -52,7 +53,11 @@ def strictly_increasing_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class TestDiskSpaceAnalyzerIntegration:
     def test_disk_space_analysis(
-        self, study_disk_repo: StudyDiskSpaceRepository, study_service: StudyService, task_service: ITaskService
+        self,
+        study_disk_repo: StudyDiskSpaceRepository,
+        study_service: StudyService,
+        study_archive_service: StudyArchiveService,
+        task_service: ITaskService,
     ) -> None:
         with current_user_context(DEFAULT_ADMIN_USER):
             with db():
@@ -104,7 +109,7 @@ class TestDiskSpaceAnalyzerIntegration:
             assert recent_analysis_date_2 == past_analysis_date_2
 
             with db():
-                archive_task_id = study_service.archive(study_1)
+                archive_task_id = study_archive_service.archive(study_1)
             # Archiving runs in a task: wait for its completion before analyzing
             task_service.await_task(archive_task_id)
 

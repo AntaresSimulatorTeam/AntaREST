@@ -63,7 +63,7 @@ def auto_archive_task(self: MaintenanceTask) -> AutoArchiveTaskResult:
     ctx = self.context
     with current_user_context(DEFAULT_ADMIN_USER):
         return archive_old_studies(
-            ctx.study_service,
+            ctx.study_archive_service,
             ctx.output_service,
             ctx.config.storage.auto_archive_threshold_days,
             ctx.config.storage.snapshot_retention_days,

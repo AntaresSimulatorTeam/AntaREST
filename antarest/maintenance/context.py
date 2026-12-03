@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from antarest.matrixstore.service import MatrixService
     from antarest.output.service import OutputService
     from antarest.service_creator import CoreServices
+    from antarest.study.archive_service import StudyArchiveService
     from antarest.study.service import StudyService
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,10 @@ class MaintenanceContext:
     @property
     def study_service(self) -> "StudyService":
         return self.core_services.study_service
+
+    @property
+    def study_archive_service(self) -> "StudyArchiveService":
+        return self.core_services.study_archive_service
 
     @property
     def output_service(self) -> "OutputService":

@@ -28,7 +28,7 @@ from antarest.core.jwt import DEFAULT_ADMIN_USER
 from antarest.login.utils import current_user_context
 from antarest.maintenance.tasks.auto_archive import archive_old_studies
 from antarest.output.service import OutputService
-from antarest.study.service import StudyService
+from antarest.study.archive_service import StudyArchiveService
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +42,9 @@ class AutoArchiveService(IService):
     The actual logic is delegated to the archive_old_studies function.
     """
 
-    def __init__(self, study_service: StudyService, output_service: OutputService, config: Config):
+    def __init__(self, study_archive_service: StudyArchiveService, output_service: OutputService, config: Config):
         super().__init__()
-        self.study_service = study_service
+        self.study_archive_service = study_archive_service
         self.output_service = output_service
         self.config = config
         self.sleep_cycle = self.config.storage.auto_archive_sleeping_time
@@ -56,7 +56,7 @@ class AutoArchiveService(IService):
             while True:
                 try:
                     result = archive_old_studies(
-                        study_service=self.study_service,
+                        study_archive_service=self.study_archive_service,
                         output_service=self.output_service,
                         threshold_days=self.config.storage.auto_archive_threshold_days,
                         snapshot_retention_days=self.config.storage.snapshot_retention_days,

@@ -59,7 +59,7 @@ class TestArchiveOldStudiesIntegration:
 
         # No study GET before maintenance: restoration itself must renew the grace period.
         with current_user_context(DEFAULT_ADMIN_USER):
-            result = archive_old_studies(services.study, services.output_service, 60, 7, False, tmp_path)
+            result = archive_old_studies(services.study_archive, services.output_service, 60, 7, False, tmp_path)
             assert result.status == BackGroundTaskStatus.SUCCESS
             assert result.archived_studies == result.archived_outputs == 0
             with db():
@@ -104,7 +104,7 @@ class TestArchiveOldStudiesIntegration:
                 assert stored is not None and stored.last_unarchiving_date is not None
                 assert stored.last_unarchiving_date > now - datetime.timedelta(days=1)
 
-            result = archive_old_studies(services.study, services.output_service, 60, 7, dry_run, tmp_path)
+            result = archive_old_studies(services.study_archive, services.output_service, 60, 7, dry_run, tmp_path)
 
             assert result.status == BackGroundTaskStatus.SUCCESS
             assert result.archived_outputs == 0
@@ -113,7 +113,7 @@ class TestArchiveOldStudiesIntegration:
                 assert not output.archived
                 OutputRepository().save_unarchiving_date(variant_id, output_id, now - datetime.timedelta(days=61))
 
-            result = archive_old_studies(services.study, services.output_service, 60, 7, dry_run, tmp_path)
+            result = archive_old_studies(services.study_archive, services.output_service, 60, 7, dry_run, tmp_path)
 
             assert result.status == BackGroundTaskStatus.SUCCESS
             eligible = storage_type != OutputStorageType.V2
@@ -144,7 +144,7 @@ class TestArchiveOldStudiesIntegration:
                         study.last_access = study.updated_at = date
                     db.session.commit()
                     OutputRepository().save_unarchiving_date(variant_id, output_id, output_date)
-                result = archive_old_studies(services.study, services.output_service, 60, 7, False, tmp_path)
+                result = archive_old_studies(services.study_archive, services.output_service, 60, 7, False, tmp_path)
                 assert result.errors == []
                 return result.archived_studies
 
@@ -206,7 +206,7 @@ class TestArchiveOldStudiesIntegration:
             # Reading an old output does not postpone its archiving or populate unarchiving dates.
             services.output_service.get_logs(study.id, outputs[0].id, LogType.STDOUT)
 
-            result = archive_old_studies(services.study, services.output_service, 60, 7, dry_run, tmp_path)
+            result = archive_old_studies(services.study_archive, services.output_service, 60, 7, dry_run, tmp_path)
 
             assert result.status == BackGroundTaskStatus.SUCCESS
             assert result.archived_outputs == len(eligible_outputs) > 0
@@ -222,7 +222,7 @@ class TestArchiveOldStudiesIntegration:
         self, services: Services, internal_study_id: str, tmp_path: Path, mocker: MockerFixture
     ) -> None:
         now = current_time()
-        clear_snapshots = mocker.spy(services.study.storage_service.variant_study_service, "clear_all_snapshots")
+        clear_snapshots = mocker.spy(services.study_archive.variant_study_service, "clear_all_snapshots")
         with current_user_context(DEFAULT_ADMIN_USER), db():
             study = services.study.get_study(internal_study_id)
             assert isinstance(study, RawStudy)
@@ -244,7 +244,7 @@ class TestArchiveOldStudiesIntegration:
             for output in outputs:
                 OutputRepository().save_unarchiving_date(study.id, output.id, now - datetime.timedelta(days=61))
 
-            result = archive_old_studies(services.study, services.output_service, 60, 7, False, tmp_path)
+            result = archive_old_studies(services.study_archive, services.output_service, 60, 7, False, tmp_path)
 
             assert result.status == BackGroundTaskStatus.PARTIAL_SUCCESS
             assert result.archived_outputs == len(outputs)

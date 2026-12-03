@@ -28,9 +28,9 @@ from antarest.core.utils.lock import LockNotAcquired, create_file_lock
 from antarest.core.utils.utils import current_time
 from antarest.maintenance.tasks.common import BackGroundTaskStatus, LockId
 from antarest.output.service import OutputService
+from antarest.study.archive_service import StudyArchiveService
 from antarest.study.model import RawStudy
 from antarest.study.repository import AccessPermissions, StudyFilter
-from antarest.study.service import StudyService
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def _await_archive_task(task_service: ITaskService, task_id: str) -> TaskResult:
 
 
 def _archive_inactive_studies_and_outputs(
-    study_service: StudyService,
+    study_archive_service: StudyArchiveService,
     output_service: OutputService,
     cutoff: datetime.datetime,
     dry_run: bool,
@@ -73,7 +73,7 @@ def _archive_inactive_studies_and_outputs(
     archived_outputs = 0
     archived_studies = 0
     errors: list[str] = []
-    studies = study_service.repository.get_all(
+    studies = study_archive_service.repository.get_all(
         StudyFilter(managed=True, archived=False, access_permissions=AccessPermissions(is_admin=True))
     )
     for study in studies:
@@ -81,14 +81,14 @@ def _archive_inactive_studies_and_outputs(
         last_activity = study.last_access or study.updated_at
         if isinstance(study, RawStudy) and last_activity is not None and last_activity < cutoff:
             try:
-                has_active_variants = study_service.has_active_variants(study_id, cutoff)
+                has_active_variants = study_archive_service.has_active_variants(study_id, cutoff)
             except Exception as e:
                 db.session.rollback()
                 logger.exception("Failed to check the variants of study %s", study_id)
                 errors.append(f"{study_id}: {e}")
                 continue
             if not has_active_variants:
-                result = _archive_study(study_id, study_service, dry_run, cutoff)
+                result = _archive_study(study_id, study_archive_service, dry_run, cutoff)
                 archived_studies += result.archived_studies
                 if result.error:
                     errors.append(result.error)
@@ -110,7 +110,7 @@ def _archive_inactive_studies_and_outputs(
                     continue
                 task_id = output_service.archive_output(study_id, output_id, archive_before=cutoff)
                 if task_id:
-                    task_result = _await_archive_task(study_service.task_service, task_id)
+                    task_result = _await_archive_task(study_archive_service.task_service, task_id)
                     if task_result.return_value != "skipped":
                         archived_outputs += 1
             except TaskAlreadyRunning, OutputAlreadyArchived:
@@ -128,7 +128,7 @@ def _archive_inactive_studies_and_outputs(
 
 def _archive_study(
     study_id: str,
-    study_service: StudyService,
+    study_archive_service: StudyArchiveService,
     dry_run: bool,
     study_cutoff: datetime.datetime,
 ) -> ArchiveStudyResult:
@@ -136,8 +136,8 @@ def _archive_study(
     try:
         logger.info(f"Archiving raw study {study_id}" + (" [dry-run]" if dry_run else ""))
         if not dry_run:
-            task_id = study_service.archive(study_id, last_access_before=study_cutoff)
-            result = _await_archive_task(study_service.task_service, task_id)
+            task_id = study_archive_service.archive(study_id, last_access_before=study_cutoff)
+            result = _await_archive_task(study_archive_service.task_service, task_id)
             if result.return_value == "skipped":
                 return ArchiveStudyResult(0)
         return ArchiveStudyResult(1)
@@ -148,18 +148,16 @@ def _archive_study(
         return ArchiveStudyResult(0, str(e))
 
 
-def _clear_old_snapshots(study_service: StudyService, retention_days: int, dry_run: bool) -> None:
+def _clear_old_snapshots(study_archive_service: StudyArchiveService, retention_days: int, dry_run: bool) -> None:
     """Clear variant snapshots older than retention_days."""
     logger.info(f"Clearing snapshots older than {retention_days} days" + (" [dry-run]" if dry_run else ""))
     if not dry_run:
-        task_id = study_service.storage_service.variant_study_service.clear_all_snapshots(
-            datetime.timedelta(days=retention_days)
-        )
-        study_service.task_service.await_task(task_id)
+        task_id = study_archive_service.clear_old_snapshots(datetime.timedelta(days=retention_days))
+        study_archive_service.task_service.await_task(task_id)
 
 
 def archive_old_studies(
-    study_service: StudyService,
+    study_archive_service: StudyArchiveService,
     output_service: OutputService,
     threshold_days: int,
     snapshot_retention_days: int,
@@ -181,12 +179,12 @@ def archive_old_studies(
     try:
         with db():
             with create_file_lock(lock_id=LockId.AUTO_ARCHIVE, lock_folder=lock_folder):
-                result = _archive_inactive_studies_and_outputs(study_service, output_service, cutoff, dry_run)
+                result = _archive_inactive_studies_and_outputs(study_archive_service, output_service, cutoff, dry_run)
                 archived_count = result.archived_studies
                 archived_outputs = result.archived_outputs
                 errors = result.errors
 
-                _clear_old_snapshots(study_service, snapshot_retention_days, dry_run)
+                _clear_old_snapshots(study_archive_service, snapshot_retention_days, dry_run)
 
     except LockNotAcquired:
         logger.warning("Could not acquire lock, another auto-archive is probably running")

@@ -19,17 +19,22 @@ from typing_extensions import override
 from antarest.output.model.download import MatrixIndex
 from antarest.output.service import OutputService
 from antarest.output.storage.output_storage import OutputDetails, OutputMetadata
+from antarest.study.archive_service import IArchiveOutputsAccess
 from antarest.study.model import MatrixFrequency
 from antarest.study.service import IOutputsAccess
 from antarest.study.storage.rawstudy.model.filesystem.inode import OriginalFile
 
 
-def adapt_output_service_to_study_service(output_service: OutputService) -> IOutputsAccess:
+class IStudyOutputsAccess(IOutputsAccess, IArchiveOutputsAccess):
+    pass
+
+
+def adapt_output_service_to_study_service(output_service: OutputService) -> IStudyOutputsAccess:
     """
     Creates a small wrapper of the output service to provides basic operations on outputs to study service.
     """
 
-    class OutputServiceAdapter(IOutputsAccess):
+    class OutputServiceAdapter(IStudyOutputsAccess):
         @override
         def list_outputs(self, study_id: str) -> list[OutputMetadata]:
             return list(output_service.list_outputs(study_id))

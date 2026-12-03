@@ -37,6 +37,7 @@ from antarest.core.utils.utils import current_time
 from antarest.eventbus.business.local_eventbus import LocalEventBus
 from antarest.eventbus.service import EventBusService
 from antarest.matrixstore.service import ISimpleMatrixService, MatrixService
+from antarest.study.archive_service import IArchiveOutputsAccess, StudyArchiveService
 from antarest.study.directory_service import DirectoryService
 from antarest.study.repository import DirectoryRepository, StudyMetadataRepository
 from antarest.study.service import StudyService
@@ -67,6 +68,7 @@ __all__ = (
     "study_storage_service_fixture",
     "directory_repository_fixture",
     "directory_service_fixture",
+    "study_archive_service_fixture",
     "study_service_fixture",
 )
 
@@ -431,6 +433,25 @@ def directory_service_fixture(directory_repository: Mock) -> DirectoryService:
     """
     return DirectoryService(
         directory_repository=directory_repository,
+    )
+
+
+@pytest.fixture(name="study_archive_service")
+def study_archive_service_fixture(
+    raw_study_service: RawStudyService,
+    variant_study_service: VariantStudyService,
+    event_bus: IEventBus,
+    task_service: ITaskService,
+) -> StudyArchiveService:
+    return StudyArchiveService(
+        repository=Mock(),
+        raw_study_service=raw_study_service,
+        variant_study_service=variant_study_service,
+        task_service=task_service,
+        cache_service=Mock(),
+        event_bus=event_bus,
+        disk_space_repository=Mock(),
+        outputs_access=Mock(spec=IArchiveOutputsAccess),
     )
 
 
