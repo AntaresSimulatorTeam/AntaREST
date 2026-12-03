@@ -22,6 +22,8 @@ interface OrderedState<T> {
 
 type InitialState<T> = T[] | (() => T[]);
 
+const DEFAULT_STATE = { byId: {}, order: [] } as const;
+
 function convertInitialState<T>(initialState?: InitialState<T>): OrderedState<T> {
   if (!initialState) {
     return { byId: {}, order: [] };
@@ -82,10 +84,15 @@ function useOrderedState<T>(initialState?: InitialState<T>) {
     [state],
   );
 
+  const clearItems = useCallback(() => {
+    setState({ byId: {}, order: [] });
+  }, []);
+
   return {
     getItem,
     addItem,
     removeItem,
+    clearItems,
     mapItems,
   };
 }

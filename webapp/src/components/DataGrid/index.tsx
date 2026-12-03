@@ -34,7 +34,7 @@ import "@glideapps/glide-data-grid/dist/index.css";
 import { produce } from "immer";
 import * as R from "ramda";
 import { useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { usePrevious, useUpdateEffect } from "react-use";
+import { useUpdateEffect } from "react-use";
 import DataGridSkeleton from "../DataGridSkeleton";
 import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "./themes";
 
@@ -128,7 +128,6 @@ function DataGrid({
     rows: CompactSelection.empty(),
     columns: CompactSelection.empty(),
   });
-  const prevRows = usePrevious(rows);
   const gridSelection = controlledSelection ?? internalSelection;
   // Last row clicked without Shift: starting point of Shift+click range selections
   const rowSelectionAnchorRef = useRef<number | null>(null);
@@ -195,14 +194,9 @@ function DataGrid({
     }
   }, [isStringRowMarkers, rowMarkersOptions.width]);
 
-  // Row indexes are no longer valid when rows are removed: clear the row selection
-  // and the range anchor. Appending rows keeps existing indexes valid, so the selection
-  // is kept (e.g. a controlled parent selecting the newly appended row).
+  // Clear the row selection when rows are added or removed: a new row isn't always added at the end
+  // (e.g. "123" is listed before named rows), so the selected indexes may then point to other rows
   useUpdateEffect(() => {
-    if (prevRows === undefined || rows >= prevRows) {
-      return;
-    }
-
     rowSelectionAnchorRef.current = null;
 
     if (gridSelection.rows.length > 0) {

@@ -391,12 +391,7 @@ function DataGridForm<TData extends Data>({
       // If transformCellValue callback is provided, it can transform the new value
       // before it's stored. Return `undefined` to use default handling, or return a custom
       // value to override the cell's new data.
-      const customValue = transformCellValue?.({
-        newValue,
-        previousValue: data[rowName][columnName],
-        location,
-        data,
-      });
+      const customValue = transformCellValue?.(location, newValue, data);
 
       const cellValue = customValue ?? (isValidCellValue(newValue) ? newValue : undefined);
 

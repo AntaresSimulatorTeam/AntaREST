@@ -16,8 +16,37 @@ import type {
   ScenarioBuilder,
   ScenarioGroup,
 } from "@/services/api/studies/gems/scenarioBuilder/types";
+import { GridCellKind, type Item, type NumberCell } from "@glideapps/glide-data-grid";
 import * as R from "ramda";
 import type { ScenarioGroupForm, ScenarioGroupsForm } from "./-types";
+
+/**
+ * Returns a number cell restricted to non-negative integers (required for scenario mappings).
+ *
+ * Note: `allowNegative` and `fixedDecimals` only restrict typing. Pasted values aren't filtered
+ * (e.g. "-1" or "1.5" are accepted), so they are reported on save rather than silently replaced
+ * (e.g. with `transformCellValue`).
+ *
+ * @param _ - The cell location (unused).
+ * @param cellData - The value of the cell.
+ * @returns A number GridCell.
+ */
+export function getCellContent(_: Item, cellData: number) {
+  return {
+    kind: GridCellKind.Number,
+    data: cellData,
+    displayData: cellData.toString(),
+    allowOverlay: true,
+    contentAlign: "right",
+    thousandSeparator: " ",
+    allowNegative: false,
+    fixedDecimals: 0,
+  } satisfies NumberCell;
+}
+
+////////////////////////////////////////////////////////////////
+// Adapters
+////////////////////////////////////////////////////////////////
 
 function adaptScenarioGroupDtoToForm(scenarioGroup: ScenarioGroup): ScenarioGroupForm {
   return scenarioGroup.reduce((acc, value) => {

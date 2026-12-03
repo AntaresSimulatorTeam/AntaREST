@@ -16,7 +16,8 @@ import BasicDialog from "@/components/dialogs/BasicDialog";
 import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import StringFE from "@/components/fieldEditors/StringFE";
 import useOrderedState from "@/hooks/useOrderedState";
-import { Fragment, useCallback } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { Fragment, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import FormDialog from "../FormDialog";
 import DialogContext from "./DialogContext";
@@ -48,8 +49,14 @@ function getDialog(options: SetDialogOptions, key: string) {
 }
 
 function DialogProvider({ children }: DialogProviderProps) {
-  const { addItem, removeItem, mapItems } = useOrderedState<SetDialogOptions>();
+  const { addItem, removeItem, mapItems, clearItems } = useOrderedState<SetDialogOptions>();
   const { t } = useTranslation();
+  const pathname = useLocation({ select: (location) => location.pathname });
+
+  // Close all dialogs when the view changes
+  useEffect(() => {
+    clearItems();
+  }, [pathname]);
 
   ////////////////////////////////////////////////////////////////
   // API

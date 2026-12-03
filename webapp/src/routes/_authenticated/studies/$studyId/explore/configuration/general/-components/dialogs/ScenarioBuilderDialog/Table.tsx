@@ -13,7 +13,6 @@
  */
 
 import DataGridForm from "@/components/DataGridForm";
-import type { TransformCellValueParams } from "@/components/DataGridForm/types";
 import type { SubmitHandlerPlus } from "@/components/Form/types";
 import EmptyView from "@/components/page/EmptyView";
 import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
@@ -91,18 +90,15 @@ function Table({ config, type, areaId }: Props) {
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  const transformCellValue = useCallback(
-    ({ newValue }: TransformCellValueParams<typeof defaultData>) => {
-      // Handle clearing a cell when user deletes content, return empty string to display "rand"
-      if (newValue === undefined) {
-        return ""; // Reset to "rand"
-      }
+  const transformCellValue = useCallback((_location: Item, newValue: unknown) => {
+    // Handle clearing a cell when user deletes content, return empty string to display "rand"
+    if (newValue === undefined) {
+      return ""; // Reset to "rand"
+    }
 
-      // Return undefined to let DataGridForm handle it normally
-      return undefined;
-    },
-    [],
-  );
+    // Return undefined to let DataGridForm handle it normally
+    return undefined;
+  }, []);
 
   const handleSubmit = async ({ dirtyValues }: SubmitHandlerPlus) => {
     try {

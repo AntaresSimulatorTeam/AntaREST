@@ -24,24 +24,29 @@ import {
   updateScenarioGroup,
 } from "@/services/api/studies/gems/scenarioBuilder";
 import { scenarioGroupNameSchema } from "@/services/api/studies/gems/scenarioBuilder/schemas";
-import { GridCellKind, type Item, type NumberCell } from "@glideapps/glide-data-grid";
 import AddCircleIcon from "@mui/icons-material/AddCircle";
 import { DialogContentText } from "@mui/material";
 import { createFileRoute } from "@tanstack/react-router";
 import * as R from "ramda";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import zod from "zod";
-import useStudy from "../../../../-hooks/useStudy";
 import { getGeneralFormFields } from "../../general/-utils";
 import { FORBIDDEN_NAMES } from "./-constants";
 import type { ScenarioGroupForm, ScenarioGroupsForm } from "./-types";
-import { adaptScenarioGroupFormToDto, adaptScenarioGroupsDtoToForm } from "./-utils";
+import {
+  adaptScenarioGroupFormToDto,
+  adaptScenarioGroupsDtoToForm,
+  getCellContent,
+} from "./-utils";
 
 export const Route = createFileRoute(
   "/_authenticated/studies/$studyId/explore/configuration/gems/scenario-builder/",
 )({
   loader: async ({ params: { studyId } }) => {
+    // TODO: check the study version and storage mode before these reads (GEMS requires a 10.2+
+    // database study). Not possible yet: the study is stored in Redux, which loaders can't access.
+    // To do once everything is migrated to TanStack Query.
     const [scenarioBuilder, { nbYears }] = await Promise.all([
       getScenarioBuilder({ studyId }),
       getGeneralFormFields(studyId),
@@ -65,7 +70,7 @@ function ScenarioBuilder() {
   const { defaultData, mcScenarioCount } = Route.useLoaderData();
   const isLoading = Route.useMatch({ select: (match) => match.isFetching !== false });
   const updatedAt = Route.useMatch({ select: (match) => match.updatedAt });
-  const study = useStudy();
+  const { studyId } = Route.useParams();
   const { prompt } = useDialog();
   const { t } = useTranslation();
 
@@ -78,34 +83,6 @@ function ScenarioBuilder() {
       }),
     }));
   }, [mcScenarioCount, t]);
-
-  ////////////////////////////////////////////////////////////////
-  // Content
-  ////////////////////////////////////////////////////////////////
-
-  /**
-   * Returns a number cell restricted to non-negative integers (required for scenario mappings).
-   *
-   * Note: `allowNegative` and `fixedDecimals` only restrict typing. Pasted values aren't filtered
-   * (e.g. "-1" or "1.5" are accepted), so they are reported on save rather than silently replaced
-   * (e.g. with `transformCellValue`).
-   *
-   * @param _ - The cell location (unused).
-   * @param cellData - The value of the cell.
-   * @returns A number GridCell.
-   */
-  const getCellContent = useCallback((_: Item, cellData: number) => {
-    return {
-      kind: GridCellKind.Number,
-      data: cellData,
-      displayData: cellData.toString(),
-      allowOverlay: true,
-      contentAlign: "right",
-      thousandSeparator: " ",
-      allowNegative: false,
-      fixedDecimals: 0,
-    } satisfies NumberCell;
-  }, []);
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
@@ -125,7 +102,7 @@ function ScenarioBuilder() {
           }
 
           if (Object.hasOwn(data, v)) {
-            return t("form.field.alreadyExists");
+            return t("form.field.duplicateNotAllowed");
           }
 
           if (FORBIDDEN_NAMES.includes(v)) {
@@ -160,7 +137,6 @@ function ScenarioBuilder() {
     markAsSaved,
   }: DataGridFormSubmitData<ScenarioGroupsForm>) => {
     const { added, updated, deleted } = changes;
-    const studyId = study.id;
     const errors: unknown[] = [];
 
     // Each row is marked as saved as soon as its request succeeds, so if a later request fails,

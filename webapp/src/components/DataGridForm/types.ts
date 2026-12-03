@@ -68,13 +68,6 @@ export interface RowAppendedParams<TData extends Data> {
   data: TData;
 }
 
-export interface TransformCellValueParams<TData extends Data> {
-  newValue: unknown;
-  previousValue: unknown;
-  location: Item;
-  data: TData;
-}
-
 export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue = unknown> {
   defaultData: TData;
   columns: ReadonlyArray<GridColumn & { id: keyof TData[string] }>;
@@ -94,16 +87,16 @@ export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue 
    *
    * Called for each edited cell (typing, paste, fill or delete).
    *
-   * @param params - Parameters.
-   * @param params.newValue - The value entered in the cell.
-   * @param params.previousValue - The previous value of the cell.
-   * @param params.location - The edited cell, as `[col, row]`.
-   * @param params.data - The data before the edit. When several cells are edited at once
+   * @param location - The edited cell, as `[col, row]`.
+   * @param newValue - The value entered in the cell.
+   * @param data - The data before the edit. When several cells are edited at once
    * (paste or fill), it doesn't include the new values of the other edited cells.
    * @returns The value to store instead, or `undefined` to store the entered value as is.
    */
   transformCellValue?: (
-    params: TransformCellValueParams<TData>,
+    location: Item,
+    newValue: unknown,
+    data: TData,
   ) => TData[string][keyof TData[string]] | undefined;
   onSubmit: (
     data: DataGridFormSubmitData<TData>,
