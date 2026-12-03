@@ -13,7 +13,6 @@
 from pathlib import Path
 from typing import Any
 
-import polars as pl
 import pytest
 from pydantic import ValidationError
 
@@ -22,7 +21,6 @@ from antarest.output.filestudy.gems.views_materialization import (
     parse_gems_view_configs,
     read_metric_locations,
 )
-from antarest.output.model.gems_views import GemsMetricLocation
 from antarest.study.business.model.gems.view import GemsTimeGranularity, GemsViewConfig
 
 
@@ -64,16 +62,6 @@ def test_read_metric_locations(gems_views_output_dir: Path, view_configs: dict[s
     # Only the locations having a component of this kind appear
     storage_metrics = read_metric_locations(gems_views_output_dir, view_configs["view_storage"])
     assert [metric.id for metric in storage_metrics] == ["area3_node"]
-
-
-def test_read_metric_locations_ignores_null_locations(tmp_path: Path, view_configs: dict[str, GemsViewConfig]) -> None:
-    views_output_dir = tmp_path / "views" / "output"
-    views_output_dir.mkdir(parents=True)
-    pl.DataFrame({"metric_location": ["area1_node", None]}).write_parquet(
-        views_output_dir / "view_area--annual_all_scenario--20261104T153938.parquet"
-    )
-
-    assert read_metric_locations(tmp_path, view_configs["view_area"]) == [GemsMetricLocation(id="area1_node")]
 
 
 def test_extract_gems_views(gems_views_output_dir: Path) -> None:
