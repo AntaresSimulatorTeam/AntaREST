@@ -194,12 +194,14 @@ function DataGrid({
     }
   }, [isStringRowMarkers, rowMarkersOptions.width]);
 
-  // Clear the row selection when rows are added or removed: a new row isn't always added at the end
-  // (e.g. "123" is listed before named rows), so the selected indexes may then point to other rows
+  // Clear the selected rows and cells when rows are added or removed: a new row isn't always
+  // added at the end (e.g. "123" is listed before named rows), so the selected indexes
+  // may then point to other rows or cells
   useUpdateEffect(() => {
     rowSelectionAnchorRef.current = null;
 
-    if (gridSelection.rows.length > 0) {
+    // If there are any selected rows or cells, clear the selection
+    if (gridSelection.rows.length > 0 || gridSelection.current) {
       updateGridSelection({
         ...gridSelection,
         current: undefined,
