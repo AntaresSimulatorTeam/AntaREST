@@ -49,84 +49,57 @@ def _build_decomposition_list() -> list[_ModelDecompositionMapping]:
     ]
 
 
+def _fetch_rows(session: Session, table: Table, study_data_id: int) -> Any:
+    return session.execute(select(table).where(table.c.study_data_id == study_data_id)).fetchall()
+
+
+def _insert_rows(session: Session, table: Table, values: list[dict[str, Any]]) -> None:
+    if not values:
+        return
+    try:
+        session.execute(insert(table), values)
+    except Exception:
+        session.rollback()
+        raise
+
+
+def _base_model_row(study_data_id: int, model: GemsOptimConfigModel) -> dict[str, Any]:
+    library_id, model_id = split_library_and_model_id(model.id)
+    return {"study_data_id": study_data_id, "library_id": library_id, "model_id": model_id}
+
+
 def _save_models(study_data_id: int, session: Session, models: list[GemsOptimConfigModel]) -> None:
     if not models:
         return
 
-    # Heuristics
-    heuristic_values = []
-    for model in models:
-        if not model.heuristics:
-            continue
-        library_id, model_id = split_library_and_model_id(model.id)
-        heuristic_values.append(
-            {
-                "study_data_id": study_data_id,
-                "library_id": library_id,
-                "model_id": model_id,
-                "data": to_json_string(model.heuristics),
-            }
-        )
+    heuristic_rows = [
+        {**_base_model_row(study_data_id, model), "data": to_json_string(model.heuristics)}
+        for model in models
+        if model.heuristics
+    ]
+    _insert_rows(session, GEMS_OPTIM_CONFIG_HEURISTICS_TABLE, heuristic_rows)
 
-    if heuristic_values:
-        try:
-            session.execute(insert(GEMS_OPTIM_CONFIG_HEURISTICS_TABLE), heuristic_values)
-        except Exception:
-            session.rollback()
-            raise
-
-    # Out of bounds processing
-    oob_processing_values = []
+    oob_processing_rows: list[dict[str, Any]] = []
     for model in models:
-        if not model.out_of_bounds_processing or not model.out_of_bounds_processing.constraints:
+        oob = model.out_of_bounds_processing
+        if not oob or not oob.constraints:
             continue
-        library_id, model_id = split_library_and_model_id(model.id)
-        for constraint in model.out_of_bounds_processing.constraints:
-            oob_processing_values.append(
-                {
-                    "study_data_id": study_data_id,
-                    "library_id": library_id,
-                    "model_id": model_id,
-                    "constraint_id": constraint.id,
-                    "mode": constraint.mode,
-                }
+        base_row = _base_model_row(study_data_id, model)
+        oob_processing_rows.extend({**base_row, "constraint_id": c.id, "mode": c.mode} for c in oob.constraints)
+    _insert_rows(session, GEMS_OPTIM_CONFIG_OOB_PROCESSING_TABLE, oob_processing_rows)
+
+    for decomposition in _build_decomposition_list():
+        decomposition_rows: list[dict[str, Any]] = []
+        for model in models:
+            if not model.model_decomposition:
+                continue
+            base_row = _base_model_row(study_data_id, model)
+            decomposition_rows.extend(
+                {**base_row, decomposition.db_column_name: item.id, "location": item.location}
+                for item in getattr(model.model_decomposition, decomposition.pydantic_attribute)
             )
 
-    if oob_processing_values:
-        try:
-            session.execute(insert(GEMS_OPTIM_CONFIG_OOB_PROCESSING_TABLE), oob_processing_values)
-        except Exception as e:
-            session.rollback()
-            raise e
-
-    # Model decomposition
-    decomposition_list = _build_decomposition_list()
-
-    rows_by_kind: dict[str, list[dict[str, Any]]] = {d.pydantic_attribute: [] for d in decomposition_list}
-
-    for model in models:
-        if model.model_decomposition:
-            library_id, model_id = split_library_and_model_id(model.id)
-            for decomposition in decomposition_list:
-                rows_by_kind[decomposition.pydantic_attribute].extend(
-                    {
-                        "study_data_id": study_data_id,
-                        "library_id": library_id,
-                        "model_id": model_id,
-                        decomposition.db_column_name: item.id,
-                        "location": item.location,
-                    }
-                    for item in getattr(model.model_decomposition, decomposition.pydantic_attribute)
-                )
-
-    for decomposition in decomposition_list:
-        values = rows_by_kind.get(decomposition.pydantic_attribute)
-        if values:
-            try:
-                session.execute(insert(decomposition.db_table), values)
-            except Exception:
-                session.rollback()
-                raise
+        _insert_rows(session, decomposition.db_table, decomposition_rows)
 
 
 def _build_model_id(db_row: Row[Any]) -> ModelId:
@@ -148,51 +121,27 @@ class DatabaseGemsOptimConfigDao(GemsOptimConfigDao, DatabaseDaoBase):
 
         optim_config_data = get_row_representation_as_dict(config_row)
         del optim_config_data["study_data_id"]
-        for key in optim_config_data:
-            optim_config_data[key] = from_json(optim_config_data[key]) if optim_config_data[key] is not None else None
+        optim_config_data = {k: from_json(v) if v is not None else None for k, v in optim_config_data.items()}
 
         # Models part
-        model_ids = set()
+        heuristic_rows = _fetch_rows(session, GEMS_OPTIM_CONFIG_HEURISTICS_TABLE, study_data_id)
+        model_heuristics = {_build_model_id(row): from_json(row.data) for row in heuristic_rows}
+        model_oobs: dict[ModelId, list[dict[str, Any]]] = {}
+        for row in _fetch_rows(session, GEMS_OPTIM_CONFIG_OOB_PROCESSING_TABLE, study_data_id):
+            model_oobs.setdefault(_build_model_id(row), []).append({"id": row.constraint_id, "mode": row.mode})
 
-        # Heuristics
-        model_heuristics = {}
-        table = GEMS_OPTIM_CONFIG_HEURISTICS_TABLE
-        heuristic_rows = session.execute(select(table).where(table.c.study_data_id == study_data_id)).fetchall()
-        for heuristic_row in heuristic_rows:
-            model_id = _build_model_id(heuristic_row)
-            model_heuristics[model_id] = from_json(heuristic_row.data)
-            model_ids.add(model_id)
-
-        # Out of bound processing
-        model_oobs: dict[str, Any] = {}
-        table = GEMS_OPTIM_CONFIG_OOB_PROCESSING_TABLE
-        oob_rows = session.execute(select(table).where(table.c.study_data_id == study_data_id)).fetchall()
-        for oob_row in oob_rows:
-            model_id = _build_model_id(oob_row)
-            model_oobs.setdefault(model_id, []).append({"id": oob_row.constraint_id, "mode": oob_row.mode})
-            model_ids.add(model_id)
-
-        # Model decomposition
-        model_variables: dict[str, Any] = {}
-        model_constraints: dict[str, Any] = {}
-        model_objective_contributions: dict[str, Any] = {}
-
-        decomposition_list = _build_decomposition_list()
-        model_decomposition_mapping = [
-            (model_variables, decomposition_list[0]),
-            (model_constraints, decomposition_list[1]),
-            (model_objective_contributions, decomposition_list[2]),
-        ]
-
-        for tmp_storage_var, decomposition in model_decomposition_mapping:
-            db_table = decomposition.db_table
-            db_rows = session.execute(select(db_table).where(db_table.c.study_data_id == study_data_id)).fetchall()
-            for db_row in db_rows:
-                model_id = _build_model_id(db_row)
-                tmp_storage_var.setdefault(model_id, []).append(
-                    {"id": getattr(db_row, decomposition.db_column_name), "location": db_row.location}
+        decompositions = {}
+        for decomposition in _build_decomposition_list():
+            result: dict[ModelId, list[dict[str, Any]]] = {}
+            for row in _fetch_rows(session, decomposition.db_table, study_data_id):
+                result.setdefault(_build_model_id(row), []).append(
+                    {"id": getattr(row, decomposition.db_column_name), "location": row.location}
                 )
-                model_ids.add(model_id)
+            decompositions[decomposition.pydantic_attribute] = result
+
+        model_ids = set(model_heuristics) | set(model_oobs)
+        for values in decompositions.values():
+            model_ids |= set(values)
 
         model_args = []
         for model_id in model_ids:
@@ -201,15 +150,9 @@ class DatabaseGemsOptimConfigDao(GemsOptimConfigDao, DatabaseDaoBase):
                 args["out_of_bounds_processing"] = {"constraints": constraints}
             if heuristics := model_heuristics.get(model_id):
                 args["heuristics"] = heuristics
-            variables = model_variables.get(model_id, [])
-            constraints = model_constraints.get(model_id, [])
-            objective_contributions = model_objective_contributions.get(model_id, [])
-            if any([variables, constraints, objective_contributions]):
-                args["model_decomposition"] = {
-                    "variables": variables,
-                    "constraints": constraints,
-                    "objective_contributions": objective_contributions,
-                }
+            model_decomposition = {attr: values.get(model_id, []) for attr, values in decompositions.items()}
+            if any(model_decomposition.values()):
+                args["model_decomposition"] = model_decomposition
             model_args.append(args)
 
         # Build final class
