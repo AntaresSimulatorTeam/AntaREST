@@ -34,9 +34,9 @@ import "@glideapps/glide-data-grid/dist/index.css";
 import { produce } from "immer";
 import * as R from "ramda";
 import { useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { usePrevious, useUpdateEffect } from "react-use";
+import { useUpdateEffect } from "react-use";
 import DataGridSkeleton from "../DataGridSkeleton";
-import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "../Matrix/styles";
+import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "./themes";
 
 interface StringRowMarkerOptions {
   kind: "string" | "clickable-string";
@@ -128,7 +128,6 @@ function DataGrid({
     rows: CompactSelection.empty(),
     columns: CompactSelection.empty(),
   });
-  const prevRows = usePrevious(rows);
   const gridSelection = controlledSelection ?? internalSelection;
   // Last row clicked without Shift: starting point of Shift+click range selections
   const rowSelectionAnchorRef = useRef<number | null>(null);
@@ -195,17 +194,14 @@ function DataGrid({
     }
   }, [isStringRowMarkers, rowMarkersOptions.width]);
 
-  // Row indexes are no longer valid when rows are removed: clear the row selection
-  // and the range anchor. Appending rows keeps existing indexes valid, so the selection
-  // is kept (e.g. a controlled parent selecting the newly appended row).
+  // Clear the selected rows and cells when rows are added or removed: a new row isn't always
+  // added at the end (e.g. "123" is listed before named rows), so the selected indexes
+  // may then point to other rows or cells
   useUpdateEffect(() => {
-    if (prevRows === undefined || rows >= prevRows) {
-      return;
-    }
-
     rowSelectionAnchorRef.current = null;
 
-    if (gridSelection.rows.length > 0) {
+    // If there are any selected rows or cells, clear the selection
+    if (gridSelection.rows.length > 0 || gridSelection.current) {
       updateGridSelection({
         ...gridSelection,
         current: undefined,
@@ -343,8 +339,7 @@ function DataGrid({
 
   // Glide only shows the trailing row when `onRowAppended` is set, and some callers use it
   // to display content (e.g. totals): keep it visible but inert when editing is disabled
-  const handleRowAppended: DataEditorProps["onRowAppended"] =
-    onRowAppended && (canEdit ? onRowAppended : voidFn);
+  const handleRowAppended = onRowAppended && (canEdit ? onRowAppended : voidFn);
 
   ////////////////////////////////////////////////////////////////
   // Resize

@@ -37,6 +37,10 @@ vi.mock("@glideapps/glide-data-grid", async (importOriginal) => ({
 
 vi.mock("@/hooks/useFormBlocker", () => ({ default: vi.fn() }));
 vi.mock("@/hooks/useEnqueueErrorSnackbar", () => ({ default: () => vi.fn() }));
+// Confirmation dialogs are accepted by default
+vi.mock("@/hooks/useDialog", () => ({
+  default: () => ({ confirm: vi.fn().mockResolvedValue(true) }),
+}));
 
 type TestData = Record<string, Record<string, number>>;
 

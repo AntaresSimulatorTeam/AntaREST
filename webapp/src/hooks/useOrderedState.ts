@@ -82,10 +82,15 @@ function useOrderedState<T>(initialState?: InitialState<T>) {
     [state],
   );
 
+  const clearItems = useCallback(() => {
+    setState({ byId: {}, order: [] });
+  }, []);
+
   return {
     getItem,
     addItem,
     removeItem,
+    clearItems,
     mapItems,
   };
 }
