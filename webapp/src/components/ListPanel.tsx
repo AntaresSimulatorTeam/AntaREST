@@ -25,6 +25,7 @@ import {
 } from "@mui/material";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import CustomScrollbar from "./CustomScrollbar";
 import SearchFE from "./fieldEditors/SearchFE";
 import SearchMultipleFE from "./fieldEditors/SearchMultipleFE";
 
@@ -89,7 +90,7 @@ function ListPanel<TItem extends ListPanelItem>({
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack direction="column">
+    <Stack direction="column" sx={{ minHeight: 0, minWidth: 0 }}>
       {hasActions && (
         <Stack
           spacing={1}
@@ -126,23 +127,25 @@ function ListPanel<TItem extends ListPanelItem>({
             sx={{ p: 1, pb: 0 }}
           />
         ))}
-      <List dense sx={{ overflow: "auto" }}>
-        {filteredList.map((item) => (
-          <Tooltip key={item.id} title={item.label} placement="right">
-            <ListItem
-              disablePadding
-              secondaryAction={
-                item.loading && (
-                  <CircularProgress color="inherit" size={16} sx={{ verticalAlign: "middle" }} />
-                )
-              }
-              {...slotProps?.listItem}
-            >
-              {renderItem(item)}
-            </ListItem>
-          </Tooltip>
-        ))}
-      </List>
+      <CustomScrollbar style={{ flex: 1, minHeight: 0 }}>
+        <List dense>
+          {filteredList.map((item) => (
+            <Tooltip key={item.id} title={item.label} placement="right">
+              <ListItem
+                disablePadding
+                secondaryAction={
+                  item.loading && (
+                    <CircularProgress color="inherit" size={16} sx={{ verticalAlign: "middle" }} />
+                  )
+                }
+                {...slotProps?.listItem}
+              >
+                {renderItem(item)}
+              </ListItem>
+            </Tooltip>
+          ))}
+        </List>
+      </CustomScrollbar>
     </Stack>
   );
 }

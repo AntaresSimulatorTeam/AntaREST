@@ -57,7 +57,8 @@ function GemsOutput({ studyId, outputId, outputName }: Props) {
       action={
         <Button
           variant="outlined"
-          size="small"
+          size="extra-small"
+          sx={{ px: 1, py: 0.25, whiteSpace: "nowrap" }}
           startIcon={showFiles ? <ArrowBackIcon /> : <FolderOpenOutlinedIcon />}
           onClick={handleToggleFiles}
         >

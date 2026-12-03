@@ -15,13 +15,13 @@
 import CustomScrollbar from "@/components/CustomScrollbar";
 import SelectFE from "@/components/fieldEditors/SelectFE";
 import EmptyView from "@/components/page/EmptyView";
-import ViewWrapper from "@/components/page/ViewWrapper";
 import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { Box, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import OutputCategorySelect from "../../OutputCategorySelect";
 import OutputResultsLayout from "../../OutputResultsLayout";
+import { outputSelectSlots } from "../../outputSelectStyles";
 import GemsResultMatrix from "./GemsResultMatrix";
 import useResultSelection from "./useResultSelection";
 
@@ -77,31 +77,31 @@ function GemsResults({ views }: Props) {
       value={location}
       onSelect={(location) => select({ location })}
     >
-      <ViewWrapper flex={{ gap: 1.5 }}>
-        <CustomScrollbar>
-          <Stack spacing={1} sx={{ pt: 1, width: "max-content" }}>
-            <SelectFE
-              label={t("study.outputs.gems.view")}
-              options={options.viewIds}
-              value={view ?? ""}
-              disabled={view === undefined}
-              onChange={({ target }) => select({ view: target.value })}
-              size="extra-small"
-              sx={{ minWidth: 150 }}
-            />
-            <SelectFE
-              label={t("study.outputs.gems.aggregation")}
-              options={options.aggregations}
-              value={aggregation ?? ""}
-              disabled={aggregation === undefined}
-              onChange={({ target }) => select({ aggregation: target.value })}
-              size="extra-small"
-              sx={{ minWidth: 150 }}
-            />
-          </Stack>
-        </CustomScrollbar>
-        <Box sx={{ flex: 1, minHeight: 0 }}>{renderResult()}</Box>
-      </ViewWrapper>
+      <CustomScrollbar style={{ flexShrink: 0 }}>
+        <Stack spacing={1} sx={{ pt: 1, width: "max-content" }}>
+          <SelectFE
+            label={t("study.outputs.gems.view")}
+            options={options.viewIds}
+            value={view ?? ""}
+            disabled={view === undefined}
+            onChange={({ target }) => select({ view: target.value })}
+            size="extra-small"
+            slotProps={outputSelectSlots}
+            sx={{ minWidth: 128, maxWidth: "min(360px, 75vw)" }}
+          />
+          <SelectFE
+            label={t("study.outputs.gems.aggregation")}
+            options={options.aggregations}
+            value={aggregation ?? ""}
+            disabled={aggregation === undefined}
+            onChange={({ target }) => select({ aggregation: target.value })}
+            size="extra-small"
+            slotProps={outputSelectSlots}
+            sx={{ minWidth: 150, maxWidth: "min(360px, 75vw)" }}
+          />
+        </Stack>
+      </CustomScrollbar>
+      <Box sx={{ flex: 1, minHeight: 0 }}>{renderResult()}</Box>
     </OutputResultsLayout>
   );
 }

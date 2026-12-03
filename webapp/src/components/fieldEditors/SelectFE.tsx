@@ -239,12 +239,15 @@ function SelectFE<OptionValue extends AllowedValue = AllowedValue>({
       select
       slotProps={{
         ...slotProps,
-        select: {
+        select: (ownerState) => ({
+          ...(typeof slotProps?.select === "function"
+            ? slotProps.select(ownerState)
+            : slotProps?.select),
           onChange: handleChange,
           renderValue: multiple ? renderSelectedValueAsChip : renderValueAsText,
           multiple,
           displayEmpty: true,
-        },
+        }),
       }}
       helperText={
         helperText || hasOptionActions ? (

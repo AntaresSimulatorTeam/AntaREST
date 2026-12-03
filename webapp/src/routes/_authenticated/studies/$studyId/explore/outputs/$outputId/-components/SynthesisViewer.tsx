@@ -16,7 +16,6 @@ import DataGridSkeleton from "@/components/DataGridSkeleton";
 import DataGridViewer from "@/components/DataGridViewer";
 import { generateCustomColumns } from "@/components/Matrix/shared/utils";
 import EmptyView from "@/components/page/EmptyView";
-import ViewWrapper from "@/components/page/ViewWrapper";
 import UsePromiseCond from "@/components/utils/UsePromiseCond";
 import usePromise from "@/hooks/usePromise";
 import { getStudyData } from "@/services/api/study";
@@ -53,26 +52,24 @@ function SynthesisViewer({ studyId, output, gridType }: SynthesisViewerProps) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper flex>
-      <UsePromiseCond
-        response={response}
-        ifPending={() => <DataGridSkeleton />}
-        ifFulfilled={(matrix) => {
-          if (!matrix) {
-            return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
-          }
+    <UsePromiseCond
+      response={response}
+      ifPending={() => <DataGridSkeleton />}
+      ifFulfilled={(matrix) => {
+        if (!matrix) {
+          return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
+        }
 
-          return (
-            <DataGridViewer
-              data={matrix.data}
-              columns={generateCustomColumns({
-                titles: matrix.columns,
-              })}
-            />
-          );
-        }}
-      />
-    </ViewWrapper>
+        return (
+          <DataGridViewer
+            data={matrix.data}
+            columns={generateCustomColumns({
+              titles: matrix.columns,
+            })}
+          />
+        );
+      }}
+    />
   );
 }
 
