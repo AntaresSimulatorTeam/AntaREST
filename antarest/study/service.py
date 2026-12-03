@@ -3085,8 +3085,8 @@ class StudyService:
                 data = {**thermal.model_dump()}
                 if study_version >= STUDY_VERSION_10_2:
                     lowered_id = thermal_id.lower()
-                    data["symmetries"] = all_thermal_reserve_symmetries.get(area_id, {}).get(lowered_id, [[]])
-                    data["certifications"] = reordered_thermal_certifications.get(lowered_id, {})
+                    data["reserve_symmetries"] = all_thermal_reserve_symmetries.get(area_id, {}).get(lowered_id, [])
+                    data["reserve_certifications"] = reordered_thermal_certifications.get(lowered_id, {})
                 area["thermals"].append(data)
 
             # Short-term storages
@@ -3095,8 +3095,8 @@ class StudyService:
                 sts_constraints = st_storages_constraints.get(area_id, {}).get(storage_id, [])
                 data = {**storage.model_dump(), "constraints": sts_constraints}
                 if study_version >= STUDY_VERSION_10_2:
-                    data["symmetries"] = all_st_storage_reserve_symmetries.get(area_id, {}).get(storage_id, [[]])
-                    data["certifications"] = reordered_st_storage_certifications.get(storage_id, {})
+                    data["reserve_symmetries"] = all_st_storage_reserve_symmetries.get(area_id, {}).get(storage_id, [])
+                    data["reserve_certifications"] = reordered_st_storage_certifications.get(storage_id, {})
                 area["st_storages"].append(data)
 
             # Hydro
@@ -3107,15 +3107,15 @@ class StudyService:
                 "inflow_structure": hydro_properties[area_id].inflow_structure,
             }
             if study_version >= STUDY_VERSION_10_2:
-                hydro_dict["symmetries"] = all_hydro_reserve_symmetries.get(area_id, [[]])
-                hydro_dict["certifications"] = all_hydro_reserve_certifications.get(area_id, {})
+                hydro_dict["reserve_symmetries"] = all_hydro_reserve_symmetries.get(area_id, [])
+                hydro_dict["reserve_certifications"] = all_hydro_reserve_certifications.get(area_id, {})
 
             area["hydro"] = hydro_dict
 
             # Reserve global parameters and definitions
             if study_version >= STUDY_VERSION_10_2:
                 area["reserve_global_parameters"] = all_reserve_global_parameters.get(area_id, {})
-                area["reserve_definitions"] = all_reserve_definitions.get(area_id, {})
+                area["reserve_definitions"] = list(all_reserve_definitions.get(area_id, {}).values())
 
             areas.append(area)
 
