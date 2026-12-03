@@ -1,5 +1,7 @@
 library:
+  # `taxonomy` and `taxonomy-category` are AntaREST additions, they are not in the simulator's original file.
   id: andromede-v1-models-weo-hybrid
+  taxonomy: antares_legacy_taxonomy
   description: Andromede V1 model library - without expectation operators - allows hybrid connections (i.e. connections between Andromede models and Antares legacy area)
 
   port-types:
@@ -14,6 +16,7 @@ library:
 
   models:
     - id: dsr
+      taxonomy-category: consumption
       parameters:
         - id: curtailment_price
           time-dependent: false
@@ -35,6 +38,7 @@ library:
 
 
     - id: electrolyser
+      taxonomy-category: coupling_models
       parameters:
         - id: efficiency
           scenario-dependent: false
