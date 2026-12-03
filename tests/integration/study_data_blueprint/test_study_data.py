@@ -23,8 +23,8 @@ from tests.integration.utils import wait_task_completion
 def test_study_data(client: TestClient, user_access_token: str, internal_study_id: str) -> None:
     client.headers = Headers({"Authorization": f"Bearer {user_access_token}"})
 
-    # Upgrades the study in v9.3
-    res = client.put(f"/v1/studies/{internal_study_id}/upgrade", params={"target_version": "9.3"})
+    # Upgrades the study in v10.2
+    res = client.put(f"/v1/studies/{internal_study_id}/upgrade", params={"target_version": "10.2"})
     task_id = res.json()
     task = wait_task_completion(client, user_access_token, task_id, base_timeout=20)
     assert task.status == TaskStatus.COMPLETED
@@ -64,8 +64,29 @@ def test_study_data(client: TestClient, user_access_token: str, internal_study_i
     res = client.post(f"/v1/studies/{internal_study_id}/areas/es/storages/my_battery/additional-constraints", json=body)
     res.raise_for_status()
 
-    # todo: Once v10.2 is handled, add reserves in the test
+    # Add 2 reserve definitions
+    body = {"name": "r1", "type": "down"}
+    res = client.post(f"/v1/studies/{internal_study_id}/areas/fr/reserves", json=body)
+    res.raise_for_status()
 
+    body = {"name": "r2", "type": "up"}
+    res = client.post(f"/v1/studies/{internal_study_id}/areas/fr/reserves", json=body)
+    res.raise_for_status()
+
+    # Add a thermal cluster with 2 reserve certifications and a symmetry
+    body = {"name": "my_thermal"}
+    res = client.post(f"/v1/studies/{internal_study_id}/areas/fr/clusters/thermal", json=body)
+    res.raise_for_status()
+
+    body = {"r1": {"my_thermal": {}}, "r2": {"my_thermal": {}}}
+    res = client.put(f"/v1/studies/{internal_study_id}/areas/fr/reserves/certifications/thermals", json=body)
+    res.raise_for_status()
+
+    body = {"my_thermal": [["r1", "r2"]]}
+    res = client.put(f"/v1/studies/{internal_study_id}/areas/fr/reserves/symmetries/thermals", json=body)
+    res.raise_for_status()
+
+    # Check the `/data` endpoint response
     expected_result_path = ASSETS_DIR / "study_data.json"
     expected_json = from_json(expected_result_path.read_text())
 

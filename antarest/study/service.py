@@ -3115,7 +3115,7 @@ class StudyService:
             # Reserve global parameters and definitions
             if study_version >= STUDY_VERSION_10_2:
                 area["reserve_global_parameters"] = all_reserve_global_parameters.get(area_id, {})
-                area["reserve_definitions"] = all_reserve_definitions.get(area_id, [])
+                area["reserve_definitions"] = list(all_reserve_definitions.get(area_id, {}).values())
 
             areas.append(area)
 
