@@ -19,7 +19,7 @@ import { Autocomplete } from "@mui/material";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutputContext from "../../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../../-hooks/useOutputContext";
 import { isAreaOrDistrict } from "../../../../-utils";
 import { isClusterDataType } from "../../utils";
 import { getClusters, getVariables } from "./utils";

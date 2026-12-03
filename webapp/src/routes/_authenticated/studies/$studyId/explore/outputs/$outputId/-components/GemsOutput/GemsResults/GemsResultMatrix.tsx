@@ -17,10 +17,7 @@ import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
 import { useTranslation } from "react-i18next";
 
 interface Props {
-  taxonomy: string;
-  viewId: string;
   locationId: string;
-  aggregationPatternId: string;
 }
 
 // TODO: Load the numerical results for this selection when the matrix API is available.

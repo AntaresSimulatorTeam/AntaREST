@@ -34,7 +34,7 @@ import GridOffIcon from "@mui/icons-material/GridOff";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutputContext from "../../-hooks/useOutputFilters";
+import useOutputContext from "../../-hooks/useOutputContext";
 import { createOutputDataPath, isLink } from "../../-utils";
 import { DATE_GRID_COLUMN, isValidColumnStatistic } from "./utils";
 

@@ -15,12 +15,14 @@
 import SimpleLoader from "@/components/loaders/SimpleLoader";
 import EmptyView from "@/components/page/EmptyView";
 import ErrorView from "@/components/page/ErrorView";
+import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
 import { outputMutations } from "@/queries/outputs/mutations";
 import { outputQueries } from "@/queries/outputs/queries";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import { TaskStatus } from "@/services/api/tasks/constants";
+import { getErrorMessage } from "@/utils/apiUtils";
 import GridOffIcon from "@mui/icons-material/GridOff";
-import { Alert, AlertTitle, Box, Button, Stack } from "@mui/material";
+import { Box, Button, Stack } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import GemsResults from "../GemsResults";
@@ -54,19 +56,15 @@ function GemsViews({ studyId, outputId }: OutputParams) {
   if (metadata.data?.status === "READY") {
     return (
       <Stack direction="column" sx={{ height: 1 }}>
-        {metadata.isRefetchError && (
-          <Alert
-            severity="error"
-            action={
-              <Button color="inherit" disabled={metadata.isFetching} onClick={handleRefresh}>
-                {t("global.retry")}
-              </Button>
-            }
-          >
-            <AlertTitle>{t("query.error.refetch")}</AlertTitle>
-            {metadata.error.message}
-          </Alert>
-        )}
+        <RefetchErrorAlert
+          isRefetchError={metadata.isRefetchError}
+          error={metadata.error}
+          action={
+            <Button color="inherit" disabled={metadata.isFetching} onClick={handleRefresh}>
+              {t("global.retry")}
+            </Button>
+          }
+        />
         <Box sx={{ flex: 1, minHeight: 0 }}>
           <GemsResults views={metadata.data.views} />
         </Box>
@@ -79,7 +77,7 @@ function GemsViews({ studyId, outputId }: OutputParams) {
   if (loadError) {
     return (
       <ErrorView
-        error={loadError}
+        error={getErrorMessage(loadError)}
         primaryActions={<Button onClick={handleRefresh}>{t("global.retry")}</Button>}
       />
     );
@@ -108,7 +106,7 @@ function GemsViews({ studyId, outputId }: OutputParams) {
     return (
       <ErrorView
         error={
-          preparation.error ||
+          (preparation.error && getErrorMessage(preparation.error)) ||
           (failed && lastFinishedTask?.result?.message) ||
           t(
             cancelled

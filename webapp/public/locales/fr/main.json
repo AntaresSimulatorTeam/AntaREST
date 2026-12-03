@@ -859,7 +859,7 @@
   "study.outputs.gems.backToResults": "Revenir aux résultats",
   "study.outputs.gems.openFiles": "Voir les fichiers de sortie",
   "study.outputs.gems.filesUnavailable": "La navigation dans les fichiers n’est pas encore disponible.",
-  "study.outputs.gems.matrixUnavailable": "Les résultats numériques pour {{location}} ne sont pas encore disponibles dans cette vue.",
+  "study.outputs.gems.matrixUnavailable": "Les résultats numériques pour {{- location}} ne sont pas encore disponibles dans cette vue.",
   "study.outputs.gems.noCategoryViews": "Cette catégorie de résultats ne contient aucune vue.",
   "study.outputs.gems.noLocations": "Cette vue ne contient aucune localisation.",
   "study.outputs.gems.noAggregations": "Cette vue ne contient aucune agrégation.",

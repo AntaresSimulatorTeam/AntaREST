@@ -18,7 +18,7 @@ import { Divider } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
-import useOutputContext from "../../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../../-hooks/useOutputContext";
 import {
   COLUMN_STATISTICS,
   isMonteCarloModeHasStats,

@@ -52,14 +52,7 @@ function GemsResults({ views }: Props) {
       return <EmptyView title={t("study.outputs.gems.noLocations")} />;
     }
 
-    return (
-      <GemsResultMatrix
-        taxonomy={category}
-        viewId={view}
-        locationId={location}
-        aggregationPatternId={aggregation}
-      />
-    );
+    return <GemsResultMatrix locationId={location} />;
   }
 
   ////////////////////////////////////////////////////////////////

@@ -20,7 +20,7 @@ import * as R from "ramda";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
-import useOutputContext from "../../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../../-hooks/useOutputContext";
 import ColumnsFilters from "./ColumnsFilters";
 import VariablesFilters from "./VariablesFilters";
 import { FREQUENCY_OPTIONS, getDataTypeOptions, MONTE_CARLO_MODE_OPTIONS } from "./utils";

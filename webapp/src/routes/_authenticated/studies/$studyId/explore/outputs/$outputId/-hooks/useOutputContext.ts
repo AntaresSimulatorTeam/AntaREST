@@ -19,7 +19,7 @@ function useOutputContext() {
   const context = useContext(OutputContext);
 
   if (!context) {
-    throw new Error("useOutputContext() must be used within a <OutputContext>");
+    throw new Error("useOutputContext() must be used within an <OutputContext>");
   }
 
   return context;

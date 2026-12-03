@@ -50,6 +50,7 @@ function OutputWorkspace({ studyId, outputName, action, children }: Props) {
         <RouterButton
           to="/studies/$studyId/explore/outputs"
           params={{ studyId }}
+          activeOptions={{ exact: true }}
           startIcon={<ArrowBackIcon />}
           color="inherit"
           sx={{ color: "text.secondary", whiteSpace: "nowrap" }}

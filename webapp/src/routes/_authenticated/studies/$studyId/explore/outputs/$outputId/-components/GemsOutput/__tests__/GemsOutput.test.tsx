@@ -15,6 +15,7 @@
 import "../../../../-shared/__tests__/setup";
 
 import { outputQueries } from "@/queries/outputs/queries";
+import { taskQueries } from "@/queries/tasks/queries";
 import { getGemsViews, materializeGemsViews } from "@/services/api/studies/outputs/gemsViews";
 import type { GemsViewsState } from "@/services/api/studies/outputs/gemsViews/types";
 import { getTask } from "@/services/api/tasks";
@@ -34,6 +35,13 @@ vi.mock("@/services/api/tasks");
 
 const output = { studyId: "study", outputId: "output" };
 const metadata = outputQueries.gemsViews(output);
+const completedTask = taskSchema.parse({
+  id: "task",
+  name: "Prepare views",
+  creationDateUtc: "2026-01-01",
+  status: TaskStatus.Completed,
+});
+const inProgress: GemsViewsState = { status: "IN_PROGRESS", taskId: completedTask.id };
 const annual = { id: "annual_all_scenario", scenario: true, timeGranularity: "year" } as const;
 const hourly = { id: "hourly_per_scenario", scenario: false, timeGranularity: "hour" } as const;
 const area = {
@@ -58,6 +66,12 @@ const ready: GemsViewsState = {
     },
   ],
 };
+
+function requestError(status: number, description: string) {
+  return Object.assign(new AxiosError(`Request failed with status code ${status}`), {
+    response: { status, data: { description } },
+  });
+}
 
 function openWorkspace(href = "/studies/study/explore/outputs/output") {
   const client = createQueryClient();
@@ -94,16 +108,21 @@ test("preserves the selection and search even if metadata refresh fails while br
   await user.click(screen.getByRole("button", { name: "study.outputs.gems.openFiles" }));
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 
-  vi.mocked(getGemsViews).mockRejectedValueOnce(new Error("Refresh failed"));
+  vi.mocked(getGemsViews).mockRejectedValueOnce(requestError(400, "Output is archived"));
   await act(() => client.invalidateQueries(metadata));
   act(() => router.history.back());
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Refresh failed");
+  const alert = await screen.findByRole("alert");
+
+  expect(alert).toHaveTextContent("Output is archived");
   expect(screen.getByRole("searchbox")).toHaveValue("area2");
   expect(screen.getByRole("button", { name: "area2_node" })).toHaveAttribute("aria-current");
   expect(
     screen.getByRole("combobox", { name: "study.outputs.gems.aggregation" }),
   ).toHaveTextContent(hourly.id);
+
+  await user.click(within(alert).getByRole("button", { name: "global.retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 
   act(() => router.history.forward());
   expect(
@@ -206,6 +225,40 @@ test("explains the missing aggregation when a view also has no locations", async
   expect(await screen.findByText("study.outputs.gems.noAggregations")).toBeVisible();
 });
 
+test("a late Prepare response keeps Retry available after the task has failed", async () => {
+  const post = deferred<string>();
+  vi.mocked(materializeGemsViews).mockReturnValueOnce(post.promise);
+  vi.mocked(getGemsViews)
+    .mockResolvedValueOnce({ status: "NOT_FOUND" })
+    .mockResolvedValueOnce(inProgress)
+    .mockResolvedValue({ status: "NOT_FOUND" });
+  vi.mocked(getTask).mockResolvedValue({ ...completedTask, status: TaskStatus.Failed });
+  const { client, user } = openWorkspace();
+
+  await user.click(await screen.findByRole("button", { name: "study.outputs.gems.prepare" }));
+
+  // A focus refresh discovers the task and its failure before the POST returns its ID.
+  await act(() => client.invalidateQueries(metadata));
+  await waitFor(() => expect(client.getQueryData(metadata.queryKey)?.status).toBe("NOT_FOUND"));
+  await act(() => post.resolve(completedTask.id));
+
+  expect(await screen.findByRole("button", { name: "global.retry" })).toBeVisible();
+  expect(screen.getByText("study.outputs.gems.preparationFailed")).toBeVisible();
+});
+
+test("a cached completion refreshes late in-progress metadata while the task read is pending", async () => {
+  const firstRead = deferred<GemsViewsState>();
+  const taskRead = deferred<Task>();
+  vi.mocked(getGemsViews).mockReturnValueOnce(firstRead.promise);
+  vi.mocked(getTask).mockReturnValue(taskRead.promise);
+  const { client } = openWorkspace();
+  client.setQueryData(taskQueries.detail(completedTask.id).queryKey, completedTask);
+
+  await act(() => firstRead.resolve(inProgress));
+
+  expect(await screen.findByRole("navigation")).toBeVisible();
+});
+
 test.each([
   {
     status: TaskStatus.Failed,
@@ -224,19 +277,13 @@ test.each([
   "shows $message even if NOT_FOUND arrives first and waits for retry",
   async ({ status, result, message, retryTaskId }) => {
     const finalPoll = deferred<Task>();
-    const task = taskSchema.parse({
-      id: "task",
-      name: "Prepare views",
-      creationDateUtc: "2026-01-01",
-      status,
-      result,
-    });
+    const task = taskSchema.parse({ ...completedTask, status, result });
     vi.mocked(getGemsViews)
-      .mockResolvedValueOnce({ status: "IN_PROGRESS", taskId: task.id })
+      .mockResolvedValueOnce(inProgress)
       .mockResolvedValue({ status: "NOT_FOUND" });
     vi.mocked(getTask)
       .mockReturnValueOnce(finalPoll.promise)
-      .mockResolvedValue({ ...task, id: "retry-task", status: TaskStatus.Completed });
+      .mockResolvedValue({ ...completedTask, id: "retry-task" });
     vi.mocked(materializeGemsViews).mockResolvedValue(retryTaskId);
     const { client, user } = openWorkspace();
 
@@ -256,12 +303,9 @@ test.each([
 );
 
 test("retries a transient task error and offers preparation again when the task has expired", async () => {
-  const missingTask = Object.assign(new AxiosError("Task not found"), {
-    response: { status: 404 },
-  });
   vi.mocked(getTask)
     .mockRejectedValueOnce(new Error("Task service unavailable"))
-    .mockRejectedValue(missingTask);
+    .mockRejectedValue(requestError(404, "Task not found"));
   vi.mocked(getGemsViews)
     .mockResolvedValueOnce({ status: "IN_PROGRESS", taskId: "expired-task" })
     .mockResolvedValue({ status: "NOT_FOUND" });
@@ -279,12 +323,28 @@ test("retries a transient task error and offers preparation again when the task 
 });
 
 test("an ordinary metadata error retries the read without starting preparation", async () => {
-  vi.mocked(getGemsViews).mockRejectedValueOnce(new Error("HTTP 404"));
+  vi.mocked(getGemsViews).mockRejectedValueOnce(requestError(404, "Output not found"));
   const { user } = openWorkspace();
 
-  expect(await screen.findByText("HTTP 404")).toBeVisible();
+  expect(await screen.findByText("Output not found")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "global.retry" }));
 
   expect(await screen.findByRole("navigation")).toBeVisible();
   expect(materializeGemsViews).not.toHaveBeenCalled();
+});
+
+test("shows the reason a preparation request failed and retries on demand", async () => {
+  vi.mocked(getGemsViews).mockResolvedValueOnce({ status: "NOT_FOUND" });
+  vi.mocked(materializeGemsViews)
+    .mockRejectedValueOnce(requestError(404, "This output contains no GEMS views"))
+    .mockResolvedValueOnce(undefined);
+  const { user } = openWorkspace();
+
+  await user.click(await screen.findByRole("button", { name: "study.outputs.gems.prepare" }));
+
+  expect(await screen.findByText("This output contains no GEMS views")).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "global.retry" }));
+
+  expect(await screen.findByRole("navigation")).toBeVisible();
 });
