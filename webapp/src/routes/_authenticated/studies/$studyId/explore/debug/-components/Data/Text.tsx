@@ -16,9 +16,11 @@ import DownloadButton from "@/components/buttons/DownloadButton";
 import UploadFileButton from "@/components/buttons/UploadFileButton";
 import EmptyView from "@/components/page/EmptyView";
 import UsePromiseCond from "@/components/utils/UsePromiseCond";
+import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import usePromiseWithSnackbarError from "@/hooks/usePromiseWithSnackbarError";
 import { getRawFile } from "@/services/api/studies/raw";
 import { downloadFile, getFileExtension } from "@/utils/fileUtils";
+import { toError } from "@/utils/fnUtils";
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -27,6 +29,7 @@ import { Filename, Menubar } from "./styles";
 
 function Text({ studyId, filePath, filename, canEdit }: DataCompProps) {
   const { t } = useTranslation();
+  const enqueueErrorSnackbar = useEnqueueErrorSnackbar();
 
   const response = usePromiseWithSnackbarError(
     async () => {
@@ -46,7 +49,9 @@ function Text({ studyId, filePath, filename, canEdit }: DataCompProps) {
   ////////////////////////////////////////////////////////////////
 
   const handleUploadSuccessful = () => {
-    response.reload();
+    response.reload().catch((error) => {
+      enqueueErrorSnackbar(t("query.error.refetch"), toError(error));
+    });
   };
 
   ////////////////////////////////////////////////////////////////
