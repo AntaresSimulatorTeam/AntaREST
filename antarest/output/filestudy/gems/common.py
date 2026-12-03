@@ -60,8 +60,8 @@ def get_business_views_file(
         return matches[0]
 
     # Case where the file simply does not exist
-    if len(matches) == 0:
-        GemsViewMatrixNotFound(
+    if not matches:
+        raise GemsViewMatrixNotFound(
             f"No file for the aggregation pattern '{aggregation_id}' of view '{view_id}' in output '{output_dir.name}'"
         )
 
