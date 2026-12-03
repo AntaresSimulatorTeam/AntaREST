@@ -58,15 +58,12 @@ def view_configs(gems_views_output_dir: Path) -> dict[str, GemsViewConfig]:
 
 def test_read_metric_locations(gems_views_output_dir: Path, view_configs: dict[str, GemsViewConfig]) -> None:
     # Locations are deduplicated and sorted
-    assert read_metric_locations(gems_views_output_dir, view_configs["view_area"]) == [
-        GemsMetricLocation(id="area1_node"),
-        GemsMetricLocation(id="area2_node"),
-        GemsMetricLocation(id="area3_node"),
-    ]
+    area_metrics = read_metric_locations(gems_views_output_dir, view_configs["view_area"])
+    metric_ids = [metric.id for metric in area_metrics]
+    assert metric_ids == ["area1_node", "area2_node", "area3_node"]
     # Only the locations having a component of this kind appear
-    assert read_metric_locations(gems_views_output_dir, view_configs["view_storage"]) == [
-        GemsMetricLocation(id="area3_node")
-    ]
+    storage_metrics = read_metric_locations(gems_views_output_dir, view_configs["view_storage"])
+    assert [metric.id for metric in storage_metrics] == ["area3_node"]
 
 
 def test_read_metric_locations_ignores_null_locations(tmp_path: Path, view_configs: dict[str, GemsViewConfig]) -> None:
