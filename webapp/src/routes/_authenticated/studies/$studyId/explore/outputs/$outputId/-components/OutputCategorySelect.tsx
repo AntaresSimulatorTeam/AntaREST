@@ -14,6 +14,7 @@
 
 import { Autocomplete, TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { outputAutocompleteSlots } from "./outputSelectStyles";
 
 interface Props<T extends string> {
   options: T[];
@@ -46,16 +47,13 @@ function OutputCategorySelect<T extends string>({
       openText={t("global.open")}
       closeText={t("global.close")}
       noOptionsText={t("study.outputs.noCategoriesMatch")}
-      slotProps={{
-        popper: { sx: { minWidth: "min(320px, 90vw)" } },
-        listbox: { sx: { maxHeight: 440 } },
-      }}
+      slotProps={outputAutocompleteSlots}
       renderInput={(params) => (
         <TextField
           {...params}
           size="extra-small"
           label={t("study.outputs.category")}
-          slotProps={{ formHelperText: { sx: { mx: 0.5, mt: 0.75, fontSize: 11 } } }}
+          slotProps={{ formHelperText: { sx: { mx: 0.5, mt: 0.5, fontSize: 11 } } }}
           helperText={t("study.outputs.categoryHint", { count: options.length })}
         />
       )}

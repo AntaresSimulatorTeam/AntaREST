@@ -37,10 +37,10 @@ function OutputWorkspace({ studyId, outputName, action, children }: Props) {
     <ViewWrapper flex disablePadding>
       <Stack
         component="header"
-        spacing={1.5}
+        spacing={1}
         sx={{
-          px: 2,
-          height: 44,
+          px: 1,
+          height: 36,
           flexShrink: 0,
           bgcolor: "background.paper",
           borderBottom: 1,
@@ -51,13 +51,14 @@ function OutputWorkspace({ studyId, outputName, action, children }: Props) {
           to="/studies/$studyId/explore/outputs"
           params={{ studyId }}
           activeOptions={{ exact: true }}
+          size="extra-small"
           startIcon={<ArrowBackIcon />}
           color="inherit"
           sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
         >
           {t("study.outputs.backToOutputs")}
         </RouterButton>
-        <Divider orientation="vertical" sx={{ height: 24 }} />
+        <Divider orientation="vertical" sx={{ height: 18 }} />
         <Typography
           component="h2"
           variant="subtitle2"

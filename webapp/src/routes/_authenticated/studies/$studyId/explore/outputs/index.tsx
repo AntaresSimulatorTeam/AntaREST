@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import CustomScrollbar from "@/components/CustomScrollbar";
 import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import DigestDialog from "@/components/dialogs/DigestDialog";
 import ViewWrapper from "@/components/page/ViewWrapper";
@@ -41,7 +42,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
@@ -196,8 +196,8 @@ function Outputs() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper>
-      <TableContainer component={Paper} elevation={2} sx={{ height: 1 }}>
+    <ViewWrapper flex>
+      <Paper component={CustomScrollbar} elevation={2} sx={{ height: 1 }}>
         <Table stickyHeader>
           <TableHead>
             <TableRow>
@@ -317,7 +317,7 @@ function Outputs() {
             )}
           </TableBody>
         </Table>
-      </TableContainer>
+      </Paper>
       {outputToDelete && (
         <ConfirmationDialog
           open

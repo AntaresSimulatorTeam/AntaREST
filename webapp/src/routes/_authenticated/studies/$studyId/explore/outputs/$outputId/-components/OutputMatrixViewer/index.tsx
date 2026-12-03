@@ -13,7 +13,6 @@
  */
 
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
-import ViewWrapper from "@/components/page/ViewWrapper";
 import { useMemo, useRef, useState } from "react";
 import type { DataType, Frequency, Item, LegacyOutputProps, MonteCarloMode } from "../../-utils";
 import Header from "./Header";
@@ -89,12 +88,10 @@ function OutputMatrixViewer({ studyId, output, item }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper flex={{ gap: 1.5 }}>
-      <OutputContext value={contextValue}>
-        <Header />
-        {monteCarloMode === "variable-per-variable" ? <OutputVariableMatrix /> : <OutputMatrix />}
-      </OutputContext>
-    </ViewWrapper>
+    <OutputContext value={contextValue}>
+      <Header />
+      {monteCarloMode === "variable-per-variable" ? <OutputVariableMatrix /> : <OutputMatrix />}
+    </OutputContext>
   );
 }
 

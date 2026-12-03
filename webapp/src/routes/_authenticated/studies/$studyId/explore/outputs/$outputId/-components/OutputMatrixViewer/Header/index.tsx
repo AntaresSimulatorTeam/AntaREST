@@ -55,9 +55,9 @@ function Header() {
   return (
     <>
       <Box>
-        <Stack spacing={1} justifyContent="space-between">
+        <Stack spacing={1} justifyContent="space-between" alignItems="flex-start">
           <ResultFilters />
-          <Stack spacing={1}>
+          <Stack spacing={1} sx={{ flexShrink: 0, pt: 1 }}>
             <Tooltip title={t("matrix.filter.filterData")}>
               <IconButton onClick={handleToggleDataFilter} disabled={!isMatrixDataLoaded}>
                 <FilterListIcon />
