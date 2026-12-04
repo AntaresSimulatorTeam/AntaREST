@@ -105,13 +105,10 @@ def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsVaria
     if rows.is_empty():
         return GemsVariablesViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
 
-    scenarios = rows[SCENARIO_ID_COL].unique().sort().to_list()
-    names = [str(s) for s in scenarios]
     matrix = (
         rows.sort(VIEW_DATE_COL)
         .pivot(on=SCENARIO_ID_COL, index=VIEW_DATE_COL, values=METRIC_VALUE_COL, sort_columns=True)
-        .sort(VIEW_DATE_COL)
-        .select(names)
+        .drop(VIEW_DATE_COL)
     )
     return GemsVariablesViewMatrix(
         index=index, columns=[str(i) for i in range(len(matrix.columns))], data=matrix.to_numpy()
