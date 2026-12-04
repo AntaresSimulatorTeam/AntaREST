@@ -64,6 +64,14 @@ MetricLocation: TypeAlias = Annotated[
 ]
 MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
 
+GEMS_ENDPOINTS_RESPONSES: dict[int | str, dict[str, Any]] = {
+    400: {"description": "The output is archived"},
+    404: {
+        "description": "No such output, aggregation pattern, location, file,"
+        " or the views are not materialized (`POST .../gems-views/materialize`)"
+    },
+    500: {"description": "The view file is invalid"},
+}
 
 download_expiration_time_query: Any = Query(
     gt=0,
@@ -316,14 +324,7 @@ def create_output_routes() -> APIRouter:
     @bp.get(
         "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/matrix",
         summary="Fetches one location of a GEMS view as a matrix",
-        responses={
-            400: {"description": "The output is archived"},
-            404: {
-                "description": "No such output, aggregation pattern, location, file,"
-                " or the views are not materialized (`POST .../gems-views/materialize`)"
-            },
-            500: {"description": "The view file is invalid"},
-        },
+        responses=GEMS_ENDPOINTS_RESPONSES,
     )
     def get_gems_view_matrix(
         output_service: OutputServiceDep,
@@ -351,14 +352,7 @@ def create_output_routes() -> APIRouter:
     @bp.get(
         "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/data",
         summary="Fetches the variables view for a given GEMS output and a given configuration",
-        responses={
-            400: {"description": "The output is archived"},
-            404: {
-                "description": "No such output, aggregation pattern, location, file,"
-                " or the views are not materialized (`POST .../gems-views/materialize`)"
-            },
-            500: {"description": "The view file is invalid"},
-        },
+        responses=GEMS_ENDPOINTS_RESPONSES,
     )
     def get_gems_variables_view(
         output_service: OutputServiceDep,
@@ -380,14 +374,7 @@ def create_output_routes() -> APIRouter:
     @bp.get(
         "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/export",
         summary="Exports the variables view for a given GEMS output and a given configuration",
-        responses={
-            400: {"description": "The output is archived"},
-            404: {
-                "description": "No such output, aggregation pattern, location, file,"
-                " or the views are not materialized (`POST .../gems-views/materialize`)"
-            },
-            500: {"description": "The view file is invalid"},
-        },
+        responses=GEMS_ENDPOINTS_RESPONSES,
     )
     def export_gems_variables_view(
         output_service: OutputServiceDep,
