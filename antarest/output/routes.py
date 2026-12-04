@@ -374,6 +374,45 @@ def create_output_routes() -> APIRouter:
         )
 
     @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/export",
+        summary="Exports the variables view for a given GEMS output and a given configuration",
+        responses={
+            400: {"description": "The output is archived"},
+            404: {
+                "description": "No such output, aggregation pattern, location, file,"
+                " or the views are not materialized (`POST .../gems-views/materialize`)"
+            },
+            500: {"description": "The view file is invalid"},
+        },
+    )
+    def export_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: Annotated[
+            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+        ],
+        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
+        metric_id: Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")],
+        export_format: TableExportFormat = TableExportFormat.CSV,
+        with_header: Annotated[
+            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
+        ] = True,
+        with_index: Annotated[
+            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
+        ] = True,
+    ) -> Response:
+        variable_view = output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+        )
+        buffer = BytesIO()
+        export_format.export_table(
+            pd.DataFrame(data=variable_view.data), buffer, with_header=with_header, with_index=with_index
+        )
+        return Response(status_code=HTTPStatus.OK, content=buffer.getvalue(), media_type=export_format.media_type)
+
+    @bp.get(
         "/studies/{study_id}/outputs",
         summary="Get global information about a study simulation result",
     )
