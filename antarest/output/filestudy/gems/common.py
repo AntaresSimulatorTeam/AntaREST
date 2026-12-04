@@ -19,7 +19,7 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
 
 from pathlib import Path
 
-from antarest.core.exceptions import GemsViewMatrixNotFound, InvalidGemsViewData
+from antarest.core.exceptions import GemsViewMatrixNotFound
 from antarest.output.model.output_type import GEMS_VIEWS_DIR
 
 METRIC_ID_COL = "metric_id"
@@ -51,25 +51,14 @@ def get_business_views_file(
         aggregation_id: The id of the aggregation.
         extra_suffix: Used when the Simulator generates multiple business Views for each step of the Simulation.
     """
-    prefix = f"{view_id}--{aggregation_id}--{extra_suffix or ''}"
-    output_views_dir = output_dir / GEMS_VIEWS_DIR / "output"
-    matches = [file for file in output_views_dir.glob("*.parquet") if file.name.startswith(prefix)]
+    file_name = f"{view_id}--{aggregation_id}"
+    if extra_suffix:
+        file_name += f"--{extra_suffix}"
+    file_path = output_dir / GEMS_VIEWS_DIR / "output" / f"{file_name}.parquet"
 
-    # Nominal case
-    if len(matches) == 1:
-        return matches[0]
-
-    # Case where the file simply does not exist
-    if not matches:
+    if not file_path.exists():
         raise GemsViewMatrixNotFound(
             f"No file for the aggregation pattern '{aggregation_id}' of view '{view_id}' in output '{output_dir.name}'"
         )
 
-    # Two cases:
-    # 1- The Simulator generated files for each step of the Simulation, and asked for the one with no suffix.
-    # In this case, we return the one with no suffix, i.e. the one with the shortest name
-    # 2- The user ran manually the GVB with the same output suffix and imported it in the app (really unlikely to happen).
-    # AntaresWeb does not handle this case
-    if extra_suffix is not None:
-        raise InvalidGemsViewData(prefix, "multiple parquet files found")
-    return min(matches, key=lambda file: len(file.name))
+    return file_path
