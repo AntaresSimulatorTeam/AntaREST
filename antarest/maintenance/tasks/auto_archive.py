@@ -28,7 +28,7 @@ from antarest.core.utils.lock import LockNotAcquired, create_file_lock
 from antarest.core.utils.utils import current_time
 from antarest.maintenance.tasks.common import BackGroundTaskStatus, LockId
 from antarest.output.service import OutputService
-from antarest.study.model import RawStudy
+from antarest.study.model import RawStudy, get_last_activity
 from antarest.study.repository import AccessPermissions, StudyFilter
 from antarest.study.service import StudyService
 
@@ -78,7 +78,7 @@ def _archive_inactive_studies_and_outputs(
     )
     for study in studies:
         study_id = study.id
-        last_activity = study.last_access or study.updated_at
+        last_activity = get_last_activity(study)
         if isinstance(study, RawStudy) and last_activity is not None and last_activity < cutoff:
             try:
                 has_active_variants = study_service.has_active_variants(study_id, cutoff)
