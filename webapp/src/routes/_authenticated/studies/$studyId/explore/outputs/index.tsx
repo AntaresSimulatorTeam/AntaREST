@@ -12,6 +12,8 @@
  * This file is part of the Antares project.
  */
 
+import CustomScrollbar from "@/components/CustomScrollbar";
+import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import DigestDialog from "@/components/dialogs/DigestDialog";
 import ViewWrapper from "@/components/page/ViewWrapper";
 import RouterLink from "@/components/router/RouterLink";
@@ -40,7 +42,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
@@ -48,7 +49,7 @@ import {
 } from "@mui/material";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useArchiveOutput from "./-hooks/useArchiveOutput";
 import useDeleteOutput from "./-hooks/useDeleteOutput";
@@ -59,16 +60,19 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
   loader: async ({ context, params: { studyId } }) => {
     await context.queryClient.ensureQueryData(jobQueries.list(studyId));
   },
+  // Close the route's delete confirmation on a study change, even if both runs have the same ID.
+  remountDeps: ({ params }) => params.studyId,
   component: Outputs,
 });
 
 function Outputs() {
   const { studyId } = Route.useParams();
   const { t } = useTranslation();
-  const { confirm, openDialog } = useDialog();
-  const archiveOutput = useArchiveOutput();
-  const unarchiveOutput = useUnarchiveOutput();
-  const deleteOutput = useDeleteOutput();
+  const { openDialog } = useDialog();
+  const [outputToDelete, setOutputToDelete] = useState<Output>();
+  const archiveOutput = useArchiveOutput(studyId);
+  const unarchiveOutput = useUnarchiveOutput(studyId);
+  const deleteOutput = useDeleteOutput(studyId);
 
   const {
     data: { jobsByOutputId, runningJobs },
@@ -99,23 +103,11 @@ function Outputs() {
   ////////////////////////////////////////////////////////////////
 
   const handleArchive = (output: Output) => {
-    archiveOutput.mutate({ studyId, outputId: output.id });
+    archiveOutput.mutate(output.id);
   };
 
   const handleUnarchive = (output: Output) => {
-    unarchiveOutput.mutate({ studyId, outputId: output.id });
-  };
-
-  const handleDelete = async (output: Output) => {
-    const isConfirmed = await confirm({
-      content: t("results.question.deleteOutput", { outputName: output.name }),
-      alert: "error",
-      titleIcon: DeleteIcon,
-    });
-
-    if (isConfirmed) {
-      deleteOutput.mutate({ studyId, outputId: output.id });
-    }
+    unarchiveOutput.mutate(output.id);
   };
 
   const handleDownload = (job: Job) => {
@@ -204,8 +196,8 @@ function Outputs() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper>
-      <TableContainer component={Paper} elevation={2} sx={{ height: 1 }}>
+    <ViewWrapper flex>
+      <Paper component={CustomScrollbar} elevation={2} sx={{ height: 1 }}>
         <Table stickyHeader>
           <TableHead>
             <TableRow>
@@ -306,7 +298,7 @@ function Outputs() {
                         output,
                         tooltip: t("global.delete"),
                         icon: <DeleteIcon />,
-                        onClick: handleDelete,
+                        onClick: setOutputToDelete,
                       })}
                     </Stack>
                   </TableCell>
@@ -325,7 +317,21 @@ function Outputs() {
             )}
           </TableBody>
         </Table>
-      </TableContainer>
+      </Paper>
+      {outputToDelete && (
+        <ConfirmationDialog
+          open
+          alert="error"
+          titleIcon={DeleteIcon}
+          onConfirm={() => {
+            deleteOutput.mutate(outputToDelete.id);
+            setOutputToDelete(undefined);
+          }}
+          onCancel={() => setOutputToDelete(undefined)}
+        >
+          {t("results.question.deleteOutput", { outputName: outputToDelete.name })}
+        </ConfirmationDialog>
+      )}
     </ViewWrapper>
   );
 }
