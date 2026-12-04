@@ -388,6 +388,11 @@ class Study(Base):
         return normalize_path(folder)
 
 
+def get_last_activity(study: Study) -> datetime | None:
+    """Returns the most recent date at which the study has been accessed or updated."""
+    return max((date for date in (study.last_access, study.updated_at) if date is not None), default=None)
+
+
 def normalize_path(path: str | None) -> str | None:
     r"""
     Turns any path including a windows path (with \ separator) to a posix path (with / separator).

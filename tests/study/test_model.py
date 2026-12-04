@@ -14,13 +14,14 @@
 Test the database model.
 """
 
+import datetime
 import uuid
 
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, joinedload
 
-from antarest.study.model import Study, StudyTag, Tag
+from antarest.study.model import Study, StudyTag, Tag, get_last_activity
 from tests.helpers import create_study
 
 
@@ -186,3 +187,13 @@ class TestStudy:
             assert retrieved_study is not None
             study = retrieved_study
             assert study.storage_mode == "database"
+
+
+def test_get_last_activity() -> None:
+    older = datetime.datetime(2026, 1, 1)
+    newer = datetime.datetime(2026, 6, 1)
+
+    assert get_last_activity(create_study(last_access=older, updated_at=newer)) == newer
+    assert get_last_activity(create_study(last_access=newer, updated_at=older)) == newer
+    assert get_last_activity(create_study(last_access=newer, updated_at=None)) == newer
+    assert get_last_activity(create_study(last_access=None, updated_at=None)) is None

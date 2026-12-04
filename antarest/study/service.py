@@ -152,6 +152,7 @@ from antarest.study.model import (
     StudyRepairRequest,
     StudyRepairSeverity,
     StudyRepairType,
+    get_last_activity,
 )
 from antarest.study.repository import (
     StudyDiskSpaceRepository,
@@ -2037,7 +2038,7 @@ class StudyService:
         def archive_task(notifier: ITaskNotifier) -> TaskResult:
             with db():
                 study_to_archive = clone_raw_study(assert_raw(self.get_study(uuid)))
-                last_activity = study_to_archive.last_access or study_to_archive.updated_at
+                last_activity = get_last_activity(study_to_archive)
                 # For automatic archiving, recheck eligibility in case the study was used after selection.
                 if last_access_before is not None and (
                     last_activity is None

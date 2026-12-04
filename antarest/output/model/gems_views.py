@@ -29,6 +29,7 @@ class GemsMetricLocation(AntaresBaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_camel)
 
     id: str
+    metric_ids: list[str]
 
 
 class GemsAggregationPattern(AntaresBaseModel):
@@ -63,9 +64,7 @@ class GemsViewIndex(AntaresBaseModel):
     start_date: datetime | None = Field(description="Date of the first row, null if undated or empty.")
     steps: int
     time_granularity: GemsTimeGranularity
-    step_size: int = Field(
-        description="Number of periods of the time granularity between two rows.",
-    )
+    step_size: int = Field(description="Number of periods of the time granularity between two rows.")
 
 
 class GemsViewMatrix(AntaresBaseModel):

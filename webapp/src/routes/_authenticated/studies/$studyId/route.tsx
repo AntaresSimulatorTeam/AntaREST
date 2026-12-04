@@ -15,7 +15,7 @@
 import SimpleLoader from "@/components/loaders/SimpleLoader";
 import { directoryQueries } from "@/queries/directories/queries";
 import { variantQueries } from "@/queries/variants/queries";
-import { setCurrentStudy } from "@/redux/ducks/studies";
+import { setCurrentStudy, setStudy } from "@/redux/ducks/studies";
 import useAppDispatch from "@/redux/hooks/useAppDispatch";
 import useAppSelector from "@/redux/hooks/useAppSelector";
 import { getStudiesError, getStudiesStatus, getStudy } from "@/redux/selectors";
@@ -46,6 +46,7 @@ function StudyHomeLayout() {
 
   useEffect(() => {
     dispatch(setCurrentStudy(studyId));
+    dispatch(setStudy(studyId));
   }, [dispatch, studyId]);
 
   ////////////////////////////////////////////////////////////////

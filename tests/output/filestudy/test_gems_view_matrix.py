@@ -46,7 +46,7 @@ STORAGE_COLUMNS = [
 ]
 
 # Written by `_write_view`, for the cases the shared test data lacks
-VIEW_FILE = "view_area--pattern--20261104T153938.parquet"
+VIEW_FILE = "view_area--pattern.parquet"
 SCHEMA = {
     "metric_id": pl.String,
     "metric_location": pl.String,
@@ -104,7 +104,8 @@ def _views(
     """
     pattern = GemsAggregationPattern(id="pattern", scenario=scenario, time_granularity=time_granularity)
     view = GemsViewLocations(
-        metrics_location=[GemsMetricLocation(id=location) for location in locations], aggregation_patterns=[pattern]
+        metrics_location=[GemsMetricLocation(id=location, metric_ids=["LOLD", "NODU"]) for location in locations],
+        aggregation_patterns=[pattern],
     )
     return [GemsTaxonomyViews(taxonomy="balance", view_ids={"view_area": view})]
 

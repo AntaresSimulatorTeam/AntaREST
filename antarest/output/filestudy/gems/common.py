@@ -19,6 +19,7 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
 
 from pathlib import Path
 
+from antarest.core.exceptions import GemsViewMatrixNotFound
 from antarest.output.model.output_type import GEMS_VIEWS_DIR
 
 METRIC_ID_COL = "metric_id"
@@ -37,11 +38,27 @@ def list_view_config_files(output_dir: Path) -> list[Path]:
     return sorted((output_dir / GEMS_VIEWS_DIR / "input").glob("view_config_*.yml"))
 
 
-def list_business_views_files(output_dir: Path, view_id: str, aggregation_id: str) -> list[Path]:
+def get_business_views_file(
+    output_dir: Path, view_id: str, aggregation_id: str, extra_suffix: str | None = None
+) -> Path:
     """
-    Returns the files of an aggregation pattern of a view, the latest last.
+    Returns the Business View file based on the function args.
+    We assume that there is only one file that matches the pattern.
+
+    Args:
+        output_dir: The directory where the Business views are stored.
+        view_id: The id of the view.
+        aggregation_id: The id of the aggregation.
+        extra_suffix: Used when the Simulator generates multiple business Views for each step of the Simulation.
     """
-    # Matched from a listing: the ids are never joined into a path
-    prefix = f"{view_id}--{aggregation_id}--"
-    files = (output_dir / GEMS_VIEWS_DIR / "output").glob("*.parquet")
-    return sorted(file for file in files if file.name.startswith(prefix))
+    file_name = f"{view_id}--{aggregation_id}"
+    if extra_suffix:
+        file_name += f"--{extra_suffix}"
+    file_path = output_dir / GEMS_VIEWS_DIR / "output" / f"{file_name}.parquet"
+
+    if not file_path.exists():
+        raise GemsViewMatrixNotFound(
+            f"No file for the aggregation pattern '{aggregation_id}' of view '{view_id}' in output '{output_dir.name}'"
+        )
+
+    return file_path
