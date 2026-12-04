@@ -30,7 +30,7 @@ from antarest.launcher.model import LogType
 from antarest.output.filestudy.model import QueryFileType
 from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_type import OutputType
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.business.model.gems.view import GemsTimeGranularity
@@ -392,7 +392,7 @@ class IOutputStorage(ABC):
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
-    ) -> GemsViewMatrix:
+    ) -> GemsVariablesViewMatrix:
         """
         Returns a GEMS view as a matrix for all Monte Carlo years for a pair (metric_id, metric_location)
 

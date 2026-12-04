@@ -43,7 +43,7 @@ from antarest.output.model import (
     OutputViewResponse,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_id import OutputId
 from antarest.output.storage.output_storage import OutputDetails, OutputStorageType
 from antarest.output.variable_view.model import OutputItemId
@@ -364,7 +364,7 @@ def create_output_routes() -> APIRouter:
         ],
         metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
         metric_id: Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")],
-    ) -> GemsViewMatrix:
+    ) -> GemsVariablesViewMatrix:
         logger.info(
             f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
             f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"

@@ -65,7 +65,7 @@ from antarest.output.model import (
     StudyDownloadDTO,
 )
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_type import OutputType
 from antarest.output.storage.file.repository import FileOutputRepository
 from antarest.output.storage.output_storage import (
@@ -699,7 +699,7 @@ class AbstractFileOutputStorage(IOutputStorage):
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
-    ) -> GemsViewMatrix:
+    ) -> GemsVariablesViewMatrix:
         output_path = self._require_gems_output_path(study_id, output_id)
         views = self._repository.get_output_gems_views(study_id, output_id)
         if views is None:

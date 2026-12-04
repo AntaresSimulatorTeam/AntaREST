@@ -460,7 +460,7 @@ def test_output_gems_variables_view(
     assert res.status_code == 200, res.json()
     assert res.json() == {
         "index": index,
-        "columns": [["0", "Euro", ""], ["1", "Euro", ""]],
+        "columns": ["0", "1"],
         "data": [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]],
     }
 
@@ -469,6 +469,6 @@ def test_output_gems_variables_view(
     assert res.status_code == 200, res.json()
     assert res.json() == {
         "index": index,
-        "columns": [["0", "MWh", ""], ["1", "MWh", ""]],
+        "columns": ["0", "1"],
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
     }

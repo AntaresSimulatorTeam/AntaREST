@@ -65,7 +65,7 @@ from antarest.output.model import (
     OutputViewStatus,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_id import is_valid_output_id
 from antarest.output.repository import OutputRepository
 from antarest.output.storage.output_storage import (
@@ -1075,7 +1075,7 @@ class OutputService:
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
-    ) -> GemsViewMatrix:
+    ) -> GemsVariablesViewMatrix:
         """
         Returns a matrix corresponding to values of all scenarios for a pair (metric_location, metric_id) of a GEMS view.
         The GEMS views must be materialized.
