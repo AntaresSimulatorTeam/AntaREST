@@ -46,7 +46,7 @@ STORAGE_COLUMNS = [
 ]
 
 # Written by `_write_view`, for the cases the shared test data lacks
-VIEW_FILE = "view_area--pattern--20261104T153938.parquet"
+VIEW_FILE = "view_area--pattern.parquet"
 SCHEMA = {
     "metric_id": pl.String,
     "metric_location": pl.String,
