@@ -76,7 +76,8 @@ def get_view_matrix(
     view_file = _find_view_file(output_dir, output_id, views, view_id, time_granularity, scenario, metric_location)
     location = pl.col(METRIC_LOCATION_COL) == metric_location
     year = pl.lit(True) if mc_year is None else pl.col(SCENARIO_ID_COL) == mc_year - 1
-    return _read_view_matrix_with_predicate(view_file, time_granularity, location & year)
+    index, rows = _get_index_and_rows(view_file, time_granularity, location & year)
+    return _build_matrix(index, rows)
 
 
 def get_variables_view_matrix(
@@ -91,10 +92,48 @@ def get_variables_view_matrix(
     view_file = _find_view_file(
         output_dir, output_id, views, view_id, time_granularity, True, metric_location, metric_id
     )
-    location = pl.col(METRIC_LOCATION_COL) == metric_location
-    metric_id_predicate = pl.col(METRIC_ID_COL) == metric_id
+    predicate = (pl.col(METRIC_LOCATION_COL) == metric_location) & (pl.col(METRIC_ID_COL) == metric_id)
+    index, rows = _get_index_and_rows(view_file, time_granularity, predicate)
     # todo: This is not the right format probably :/, we should change this.
-    return _read_view_matrix_with_predicate(view_file, time_granularity, location & metric_id_predicate)
+    return _build_matrix(index, rows)
+
+
+def _get_index_and_rows(
+    view_file: Path, time_granularity: GemsTimeGranularity, predicate: pl.Expr
+) -> tuple[GemsViewIndex, pl.DataFrame]:
+    rows = _read_rows(view_file, predicate)
+    if rows.is_empty():
+        index = GemsViewIndex(start_date=None, steps=0, time_granularity=time_granularity, step_size=1)
+        return index, pl.DataFrame()
+
+    dates = rows[VIEW_DATE_COL].drop_nulls().unique().sort()
+    if not dates.is_empty():
+        # When only some rows in the matrix have a null view_date, we ignore them(as agreed with R&D team).
+        rows = rows.filter(pl.col(VIEW_DATE_COL).is_not_null())
+
+    index = _build_index(time_granularity, dates)
+    return index, rows
+
+
+def _build_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsViewMatrix:
+    if rows.is_empty():
+        return GemsViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
+
+    column_keys = [METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL, SCENARIO_STAT_COL]
+    stat_order = pl.col(SCENARIO_STAT_COL).replace_strict({"exp": 0, "std": 1, "min": 2, "max": 3}, default=0)
+    has_breakdown = pl.col(BREAKDOWN_PROPERTIES_COL) != "{}"
+    columns = rows.select(column_keys).unique().sort(has_breakdown, BREAKDOWN_PROPERTIES_COL, METRIC_ID_COL, stat_order)
+    matrix = (
+        rows.join(columns.with_row_index("position"), on=column_keys, nulls_equal=True)
+        .pivot(on="position", index=VIEW_DATE_COL, values=METRIC_VALUE_COL)
+        .sort(VIEW_DATE_COL)
+        .select(str(i) for i in range(columns.height))
+    )
+    return GemsViewMatrix(
+        index=index,
+        columns=[_column(metric_id, breakdown, stat) for metric_id, breakdown, stat in columns.rows()],
+        data=matrix.to_numpy(),
+    )
 
 
 def _find_view_file(
@@ -135,16 +174,6 @@ def _find_view_file(
     return get_business_views_file(output_dir, view_id, aggregation.id)
 
 
-def _read_view_matrix_with_predicate(
-    view_file: Path, time_granularity: GemsTimeGranularity, predicate: pl.Expr
-) -> GemsViewMatrix:
-    rows = _read_rows(view_file, predicate)
-    if rows.is_empty():
-        index = GemsViewIndex(start_date=None, steps=0, time_granularity=time_granularity, step_size=1)
-        return GemsViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
-    return _build_matrix(time_granularity, rows)
-
-
 def _read_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:
     try:
         return (
@@ -161,32 +190,6 @@ def _read_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:
         )
     except (pl.exceptions.PolarsError, OSError) as e:
         raise InvalidGemsViewData(path.name, "the file is not a valid view file") from e
-
-
-def _build_matrix(granularity: GemsTimeGranularity, rows: pl.DataFrame) -> GemsViewMatrix:
-    """
-    Pivots the rows to one row per date and one column per metric, breakdown and stat.
-    """
-    dates = rows[VIEW_DATE_COL].drop_nulls().unique().sort()
-    if not dates.is_empty():
-        # When only some rows in the matrix have a null view_date, we ignore them(as agreed with R&D team).
-        rows = rows.filter(pl.col(VIEW_DATE_COL).is_not_null())
-
-    column_keys = [METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL, SCENARIO_STAT_COL]
-    stat_order = pl.col(SCENARIO_STAT_COL).replace_strict({"exp": 0, "std": 1, "min": 2, "max": 3}, default=0)
-    has_breakdown = pl.col(BREAKDOWN_PROPERTIES_COL) != "{}"
-    columns = rows.select(column_keys).unique().sort(has_breakdown, BREAKDOWN_PROPERTIES_COL, METRIC_ID_COL, stat_order)
-    matrix = (
-        rows.join(columns.with_row_index("position"), on=column_keys, nulls_equal=True)
-        .pivot(on="position", index=VIEW_DATE_COL, values=METRIC_VALUE_COL)
-        .sort(VIEW_DATE_COL)
-        .select(str(i) for i in range(columns.height))
-    )
-    return GemsViewMatrix(
-        index=_build_index(granularity, dates),
-        columns=[_column(metric_id, breakdown, stat) for metric_id, breakdown, stat in columns.rows()],
-        data=matrix.to_numpy(),
-    )
 
 
 def _build_index(granularity: GemsTimeGranularity, dates: pl.Series) -> GemsViewIndex:
