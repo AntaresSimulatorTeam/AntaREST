@@ -343,6 +343,37 @@ def create_output_routes() -> APIRouter:
         )
 
     @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/data",
+        summary="Fetches the variables view for a given GEMS output and a given configuration",
+        responses={
+            400: {"description": "The output is archived"},
+            404: {
+                "description": "No such output, aggregation pattern, location, file,"
+                " or the views are not materialized (`POST .../gems-views/materialize`)"
+            },
+            500: {"description": "The view file is invalid"},
+        },
+    )
+    def get_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: Annotated[
+            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+        ],
+        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
+        metric_id: Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")],
+    ) -> GemsViewMatrix:
+        logger.info(
+            f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
+            f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"
+        )
+        return output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+        )
+
+    @bp.get(
         "/studies/{study_id}/outputs",
         summary="Get global information about a study simulation result",
     )

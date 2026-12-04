@@ -74,7 +74,26 @@ def get_view_matrix(
     """
     scenario = mc_year is None
     view_file = _find_view_file(output_dir, output_id, views, view_id, time_granularity, scenario, metric_location)
-    return _read_view_matrix(view_file, time_granularity, metric_location, mc_year)
+    location = pl.col(METRIC_LOCATION_COL) == metric_location
+    year = pl.lit(True) if mc_year is None else pl.col(SCENARIO_ID_COL) == mc_year - 1
+    return _read_view_matrix_with_predicate(view_file, time_granularity, location & year)
+
+
+def get_variables_view_matrix(
+    output_dir: Path,
+    output_id: str,
+    views: list[GemsTaxonomyViews],
+    view_id: str,
+    time_granularity: GemsTimeGranularity,
+    metric_location: str,
+    metric_id: str,
+) -> GemsViewMatrix:
+    view_file = _find_view_file(
+        output_dir, output_id, views, view_id, time_granularity, True, metric_location, metric_id
+    )
+    location = pl.col(METRIC_LOCATION_COL) == metric_location
+    # todo: This is not the right format probably :/, we should change this.
+    return _read_view_matrix_with_predicate(view_file, time_granularity, location & metric_id)
 
 
 def _find_view_file(
@@ -85,6 +104,7 @@ def _find_view_file(
     time_granularity: GemsTimeGranularity,
     scenario: bool,
     metric_location: str,
+    metric_id: str | None = None,
 ) -> Path:
     view = next((taxonomy.view_ids[view_id] for taxonomy in views if view_id in taxonomy.view_ids), None)
     if view is None:
@@ -99,18 +119,25 @@ def _find_view_file(
             f"Aggregation pattern with time granularity '{time_granularity}' and scenario '{str(scenario).lower()}'"
             f" not found in view '{view_id}'"
         )
-    if all(location.id != metric_location for location in view.metrics_location):
+
+    # Ensures the metric_location exists in the view.
+    metric_loc = next((metric for metric in view.metrics_location if metric.id == metric_location), None)
+    if not metric_loc:
         raise GemsViewMatrixNotFound(f"Location '{metric_location}' not found in view '{view_id}'")
+
+    # Ensures the metric_id (if provided) exists in the view.
+    if metric_id and metric_id not in metric_loc.metric_ids:
+        raise GemsViewMatrixNotFound(
+            f"Metric '{metric_id}' not found in location '{metric_location}' of view '{view_id}'"
+        )
 
     return get_business_views_file(output_dir, view_id, aggregation.id)
 
 
-def _read_view_matrix(
-    view_file: Path, time_granularity: GemsTimeGranularity, metric_location: str, mc_year: int | None
+def _read_view_matrix_with_predicate(
+    view_file: Path, time_granularity: GemsTimeGranularity, predicate: pl.Expr
 ) -> GemsViewMatrix:
-    location = pl.col(METRIC_LOCATION_COL) == metric_location
-    year = pl.lit(True) if mc_year is None else pl.col(SCENARIO_ID_COL) == mc_year - 1
-    rows = _read_rows(view_file, location & year)
+    rows = _read_rows(view_file, predicate)
     if rows.is_empty():
         index = GemsViewIndex(start_date=None, steps=0, time_granularity=time_granularity, step_size=1)
         return GemsViewMatrix(index=index, columns=[], data=np.empty((0, 0)))

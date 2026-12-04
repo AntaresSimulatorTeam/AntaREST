@@ -384,6 +384,28 @@ class IOutputStorage(ABC):
         """
 
     @abstractmethod
+    def get_gems_variables_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+    ) -> GemsViewMatrix:
+        """
+        Returns a GEMS view as a matrix for all Monte Carlo years for a pair (metric_id, metric_location)
+
+        Raises:
+            OutputNotFound: if the unarchived output does not exist.
+            OutputGemsViewsNotFound: if the output has no GEMS views.
+            GemsViewsNotMaterialized: if the GEMS views are not materialized.
+            GemsViewNotFound: if there is no view with this id.
+            GemsViewMatrixNotFound: if there is no such pattern, location or file.
+            InvalidGemsViewData: if the view file is invalid.
+        """
+
+    @abstractmethod
     def get_matrix_aggregation_result(
         self, study_id: str, output_id: str, data_selection: StudyDownloadDTO
     ) -> MatrixAggregationResultDTO:

@@ -479,6 +479,18 @@ class V2OutputStorage(IOutputStorage):
         raise OutputGemsViewsNotFound(output_id)
 
     @override
+    def get_gems_variables_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+    ) -> GemsViewMatrix:
+        raise OutputGemsViewsNotFound(output_id)
+
+    @override
     def get_matrix_aggregation_result(
         self, study_id: str, output_id: str, data_selection: StudyDownloadDTO
     ) -> MatrixAggregationResultDTO:
