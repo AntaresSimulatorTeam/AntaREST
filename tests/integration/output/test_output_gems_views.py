@@ -339,11 +339,13 @@ def test_output_gems_view_matrix(
     matrix_url = f"{views_url}/view_storage/matrix"
     synthesis = {"time_granularity": "year", "metric_location": "area3_node"}
     year_2 = {"time_granularity": "hour", "metric_location": "area3_node", "mc_year": 2}
+    variables_url = f"{views_url}/view_storage/variables-views/data"
+    variables = {"time_granularity": "hour", "metric_location": "area3_node", "metric_id": "CASHFLOW"}
 
     # The matrix needs the views to be materialized
-    res = client.get(matrix_url, params=synthesis)
-    assert res.status_code == 404, res.json()
-    assert res.json()["exception"] == "GemsViewsNotMaterialized"
+    for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
+        assert res.status_code == 404, res.json()
+        assert res.json()["exception"] == "GemsViewsNotMaterialized"
     task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
     assert task.status == TaskStatus.COMPLETED
 
@@ -387,19 +389,35 @@ def test_output_gems_view_matrix(
     # No annual per-scenario pattern
     res = client.get(matrix_url, params={**synthesis, "mc_year": 1})
     assert res.status_code == 404, res.json()
-    assert res.json()["description"] == (
+    expected_error_msg = (
         "Aggregation pattern with time granularity 'year' and scenario 'false' not found in view 'view_storage'"
     )
+    assert res.json()["description"] == expected_error_msg
+    # The variables view reads the per-scenario patterns: there is no annual one
+    res = client.get(variables_url, params={**variables, "time_granularity": "year"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == expected_error_msg
 
     # Location not in the view: only `area3_node` has a storage
     res = client.get(matrix_url, params={**synthesis, "metric_location": "area1_node"})
     assert res.status_code == 404, res.json()
-    assert res.json()["description"] == "Location 'area1_node' not found in view 'view_storage'"
+    expected_error_msg = "Location 'area1_node' not found in view 'view_storage'"
+    assert res.json()["description"] == expected_error_msg
+    res = client.get(variables_url, params={**variables, "metric_location": "area1_node"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == expected_error_msg
+
+    # Metric not in the location
+    res = client.get(variables_url, params={**variables, "metric_id": "fake"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == ("Metric 'fake' not found in location 'area3_node' of view 'view_storage'")
 
     # Legacy output
-    res = client.get(
-        f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_storage/matrix", params=synthesis
-    )
+    base_url = f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_storage"
+    res = client.get(f"{base_url}/matrix", params=synthesis)
+    assert res.status_code == 404, res.json()
+    assert res.json()["exception"] == "OutputGemsViewsNotFound"
+    res = client.get(f"{base_url}/variables-views/data", params=variables)
     assert res.status_code == 404, res.json()
     assert res.json()["exception"] == "OutputGemsViewsNotFound"
 
@@ -408,6 +426,49 @@ def test_output_gems_view_matrix(
     assert res.status_code == 200, res.json()
     task = wait_task_completion(client, user_access_token, res.json())
     assert task.status == TaskStatus.COMPLETED
-    res = client.get(matrix_url, params=synthesis)
-    assert res.status_code == 400, res.json()
-    assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
+    for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
+        assert res.status_code == 400, res.json()
+        assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
+
+
+@pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
+def test_output_gems_variables_view(
+    client: TestClient,
+    user_access_token: str,
+    internal_study_id: str,
+    gems_views_output_dir: Path,
+    output_storage: str,
+) -> None:
+    client.headers = {"Authorization": f"Bearer {user_access_token}"}
+    res = client.post(
+        f"/v1/studies/{internal_study_id}/output",
+        files={"output": _zip_directory(gems_views_output_dir)},
+        params={"storage_type": output_storage},
+    )
+    assert res.status_code == 202, res.json()
+    output_id = res.json()
+    views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
+    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+    assert task.status == TaskStatus.COMPLETED
+    variables_url = f"{views_url}/view_storage/variables-views/data"
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+
+    index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
+
+    # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
+    res = client.get(variables_url, params={**params, "metric_id": "CASHFLOW"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": index,
+        "columns": [["0", "Euro", ""], ["1", "Euro", ""]],
+        "data": [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]],
+    }
+
+    # The unit depends on the metric
+    res = client.get(variables_url, params={**params, "metric_id": "LEVELS"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": index,
+        "columns": [["0", "MWh", ""], ["1", "MWh", ""]],
+        "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
+    }

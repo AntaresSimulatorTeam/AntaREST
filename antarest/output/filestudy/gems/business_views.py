@@ -90,7 +90,7 @@ def get_variables_view_matrix(
     metric_id: str,
 ) -> GemsViewMatrix:
     view_file = _find_view_file(
-        output_dir, output_id, views, view_id, time_granularity, True, metric_location, metric_id
+        output_dir, output_id, views, view_id, time_granularity, False, metric_location, metric_id
     )
     predicate = (pl.col(METRIC_LOCATION_COL) == metric_location) & (pl.col(METRIC_ID_COL) == metric_id)
     index, rows = _get_index_and_rows(view_file, time_granularity, predicate)
