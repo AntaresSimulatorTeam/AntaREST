@@ -28,7 +28,7 @@ from antarest.core.utils.lock import LockNotAcquired, create_file_lock
 from antarest.core.utils.utils import current_time
 from antarest.maintenance.tasks.common import BackGroundTaskStatus, LockId
 from antarest.output.service import OutputService
-from antarest.study.model import RawStudy
+from antarest.study.model import RawStudy, get_last_activity
 from antarest.study.repository import AccessPermissions, StudyFilter
 from antarest.study.service import StudyService
 
@@ -78,13 +78,21 @@ def _archive_inactive_studies_and_outputs(
     )
     for study in studies:
         study_id = study.id
-        last_activity = study.last_access or study.updated_at
+        last_activity = get_last_activity(study)
         if isinstance(study, RawStudy) and last_activity is not None and last_activity < cutoff:
-            result = _archive_study(study_id, study_service, dry_run, cutoff)
-            archived_studies += result.archived_studies
-            if result.error:
-                errors.append(result.error)
-            continue
+            try:
+                has_active_variants = study_service.has_active_variants(study_id, cutoff)
+            except Exception as e:
+                db.session.rollback()
+                logger.exception("Failed to check the variants of study %s", study_id)
+                errors.append(f"{study_id}: {e}")
+                continue
+            if not has_active_variants:
+                result = _archive_study(study_id, study_service, dry_run, cutoff)
+                archived_studies += result.archived_studies
+                if result.error:
+                    errors.append(result.error)
+                continue
 
         try:
             outputs = output_service.get_outputs_to_archive(study_id, cutoff)
