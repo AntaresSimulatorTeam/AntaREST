@@ -42,6 +42,7 @@ from tests.study.dao.conftest import (
     add_legacy_objects_to_study_dao,
     add_library_file_to_study_dao,
     add_system_file_to_study_dao,
+    add_taxonomy_file_to_study_dao,
     check_gems_system_integrity,
 )
 from tests.study.dao.utils import save_area
@@ -191,12 +192,15 @@ def test_connections_are_optional(dao_10_2: StudyDao) -> None:
 def test_connections_can_link_2_ports_of_the_same_component(dao_10_2: StudyDao) -> None:
     dao = dao_10_2
 
+    add_taxonomy_file_to_study_dao(dao)
     library = GemsLibrary.model_validate(
         {
             "id": "test_lib_id",
+            "taxonomy": "antares_legacy_taxonomy",
             "models": [
                 {
                     "id": "dsr",
+                    "taxonomy-category": "consumption",
                     "properties": [],
                     "parameters": [],
                     "ports": [{"id": "port1", "type": "flow"}, {"id": "port2", "type": "flow"}],

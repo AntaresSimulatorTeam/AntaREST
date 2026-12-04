@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyNotFound
+from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
 from antarest.study.business.model.gems.library import GemsLibrary
 from antarest.study.business.model.gems.taxonomy import GemsTaxonomy
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
-from tests.study.dao.conftest import check_8_1_gems_library_integrity
+from tests.study.dao.conftest import add_taxonomy_file_to_study_dao, check_8_1_gems_library_integrity
 
 ASSETS_PATH = Path(__file__).parent / "assets"
 
@@ -30,7 +30,8 @@ def test_nominal_cases(dao_10_2: StudyDao) -> None:
     # First ensure there is no library in the study
     assert dao.get_library() is None
 
-    # Saves a library
+    # Saves the taxonomy referenced by the library, then the library
+    add_taxonomy_file_to_study_dao(dao)
     gems_library_asset_path = ASSETS_PATH / "gems" / "libraries" / "8_1_simulator_nr_tests.yml"
     content = YAMLReader().read(gems_library_asset_path)["library"]
     library = GemsLibrary.model_validate(content)
@@ -59,8 +60,21 @@ def test_taxonomy_foreign_keys(dao_10_2: StudyDao) -> None:
 
     # Create a Library that references a fake taxonomy -> Should fail
     library = GemsLibrary(id="library", taxonomy="fake taxonomy")
-    with pytest.raises(GemsTaxonomyNotFound, match="Taxonomy 'fake taxonomy' not found inside study"):
+    with pytest.raises(
+        GemsTaxonomyNotFound, match="Taxonomy 'fake taxonomy' referenced by library 'library' not found inside study"
+    ):
         dao.save_library(library)
+
+    # Create a Library whose model references a fake category -> Should fail
+    library = GemsLibrary.model_validate(
+        {"id": "library", "taxonomy": taxonomy.id, "models": [{"id": "model1", "taxonomy-category": "fake category"}]}
+    )
+    with pytest.raises(
+        GemsTaxonomyCategoryNotFound,
+        match="Taxonomy category 'fake category' of model 'model1' not found inside study",
+    ):
+        dao.save_library(library)
+    assert dao.get_library() is None
 
     # Create a Library referencing the right taxonomy -> Should succeed
     library = GemsLibrary(id="library", taxonomy=taxonomy.id)

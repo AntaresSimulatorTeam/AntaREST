@@ -411,6 +411,7 @@ def check_8_1_gems_library_integrity(library: GemsLibrary) -> None:
         == "Andromede V1 model library - without expectation operators - allows hybrid connections (i.e. connections between Andromede models and Antares legacy area)"
     )
     assert library.version is None
+    assert library.taxonomy == "antares_legacy_taxonomy"
     # Port types
     assert len(library.port_types) == 1
     port_type = library.port_types[0]
@@ -428,7 +429,7 @@ def check_8_1_gems_library_integrity(library: GemsLibrary) -> None:
     first_model = library.models[0]
     assert first_model.id == "dsr"
     assert first_model.description is None
-    assert first_model.taxonomy_category is None
+    assert first_model.taxonomy_category == "consumption"
     assert first_model.properties == []
     assert len(first_model.parameters) == 2
     assert first_model.parameters[0].id == "curtailment_price"
@@ -453,7 +454,7 @@ def check_8_1_gems_library_integrity(library: GemsLibrary) -> None:
     second_model = library.models[1]
     assert second_model.id == "electrolyser"
     assert second_model.description is None
-    assert second_model.taxonomy_category is None
+    assert second_model.taxonomy_category == "coupling_models"
     assert second_model.properties == []
     assert len(second_model.parameters) == 2
     assert second_model.parameters[0].id == "efficiency"
@@ -605,7 +606,14 @@ def add_system_file_to_study_dao(dao: StudyDao) -> GemsSystem:
     return system
 
 
+def add_taxonomy_file_to_study_dao(dao: StudyDao) -> None:
+    gems_taxonomy_asset_path = ASSETS_PATH / "gems" / "taxonomy" / "taxonomy.yml"
+    content = YAMLReader().read(gems_taxonomy_asset_path)["taxonomy"]
+    dao.save_taxonomy(GemsTaxonomy.model_validate(content))
+
+
 def add_library_file_to_study_dao(dao: StudyDao) -> None:
+    add_taxonomy_file_to_study_dao(dao)
     gems_library_asset_path = ASSETS_PATH / "gems" / "libraries" / "8_1_simulator_nr_tests.yml"
     content = YAMLReader().read(gems_library_asset_path)["library"]
     library = GemsLibrary.model_validate(content)
