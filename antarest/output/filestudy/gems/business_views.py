@@ -113,11 +113,7 @@ def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame, metric_id: s
         .select(names)
     )
     unit = UNITS_MAPPING.get(metric_id, "")
-    return GemsViewMatrix(
-        index=index,
-        columns=[(name, unit, "") for name in names],
-        data=matrix.to_numpy(),
-    )
+    return GemsViewMatrix(index=index, columns=[(name, unit, "") for name in names], data=matrix.to_numpy())
 
 
 def _get_index_and_rows(
