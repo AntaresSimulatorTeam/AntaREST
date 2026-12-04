@@ -94,10 +94,10 @@ def get_variables_view_matrix(
     )
     predicate = (pl.col(METRIC_LOCATION_COL) == metric_location) & (pl.col(METRIC_ID_COL) == metric_id)
     index, rows = _get_index_and_rows(view_file, time_granularity, predicate)
-    return _get_variables_matrix(index, rows)
+    return _get_variables_matrix(index, rows, metric_id)
 
 
-def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsViewMatrix:
+def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame, metric_id: str) -> GemsViewMatrix:
     """
     Returns a matrix with one column per `scenario_id` (named "0", "1", ...) holding the `metric_value`s sorted by date.
     """
@@ -112,7 +112,6 @@ def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsViewM
         .sort(VIEW_DATE_COL)
         .select(names)
     )
-    metric_id = rows[METRIC_ID_COL][0]
     unit = UNITS_MAPPING.get(metric_id, "")
     return GemsViewMatrix(
         index=index,
