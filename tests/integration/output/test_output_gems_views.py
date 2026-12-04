@@ -14,6 +14,7 @@ import io
 import zipfile
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from starlette.testclient import TestClient
 
@@ -450,25 +451,54 @@ def test_output_gems_variables_view(
     views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
     task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
     assert task.status == TaskStatus.COMPLETED
-    variables_url = f"{views_url}/view_storage/variables-views/data"
+    variables_url = f"{views_url}/view_storage/variables-views"
+    variables_data_url = f"{variables_url}/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
-    index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
+    matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
 
     # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
-    res = client.get(variables_url, params={**params, "metric_id": "CASHFLOW"})
+    res = client.get(variables_data_url, params={**params, "metric_id": "CASHFLOW"})
     assert res.status_code == 200, res.json()
     assert res.json() == {
-        "index": index,
+        "index": matrix_index,
         "columns": ["0", "1"],
         "data": [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]],
     }
 
-    # The unit depends on the metric
-    res = client.get(variables_url, params={**params, "metric_id": "LEVELS"})
+    # Another metric
+    res = client.get(variables_data_url, params={**params, "metric_id": "LEVELS"})
     assert res.status_code == 200, res.json()
     assert res.json() == {
-        "index": index,
+        "index": matrix_index,
         "columns": ["0", "1"],
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
     }
+
+    # Export the variables view in different formats. The content is not checked, only the response status and headers.
+    export_url = f"{variables_url}/export"
+    for export_format in ("xlsx", "tsv", "csv", "parquet"):
+        res = client.get(export_url, params={**params, "metric_id": "CASHFLOW", "export_format": export_format})
+        assert res.status_code == 200, res.json()
+        content_type = res.headers["content-type"]
+
+        if export_format == "xlsx":
+            assert content_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        elif export_format == "tsv":
+            assert content_type == "text/tab-separated-values; charset=utf-8"
+        elif export_format == "csv":
+            assert content_type == "text/csv; charset=utf-8"
+        elif export_format == "parquet":
+            assert content_type == "application/vnd.apache.parquet"
+
+    # Checks the response content depending on the headers values
+    for header in [True, False]:
+        for index in [True, False]:
+            res = client.get(
+                export_url,
+                params={**params, "metric_id": "CASHFLOW", "export_format": "csv", "header": header, "index": index},
+            )
+            assert res.status_code == 200, res.json()
+            content = res.content
+            df = pd.read_csv(io.BytesIO(content), sep=",", header=0 if header else None, index_col=0 if index else None)
+            assert df.to_numpy().tolist() == [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]]
