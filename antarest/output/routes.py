@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Query, UploadFile
 from pydantic import TypeAdapter
 from starlette.responses import FileResponse, Response
 
-from antarest.core.api_types import SanitizedStr, UuidStr
+from antarest.core.api_types import Header, Index, SanitizedStr, UuidStr
 from antarest.core.files_tree import FilesTree
 from antarest.core.filetransfer.model import FileDownloadTaskDTO
 from antarest.core.serde.json import to_json
@@ -43,7 +43,7 @@ from antarest.output.model import (
     OutputViewResponse,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_id import OutputId
 from antarest.output.storage.output_storage import OutputDetails, OutputStorageType
 from antarest.output.variable_view.model import OutputItemId
@@ -56,6 +56,22 @@ logger = logging.getLogger(__name__)
 ExportFormatQuery: TypeAlias = Annotated[
     TableExportFormat, Query(alias="format", description="Export format", title="Export Format")
 ]
+TimeGranularity: TypeAlias = Annotated[
+    GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+]
+MetricLocation: TypeAlias = Annotated[
+    SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")
+]
+MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
+
+GEMS_ENDPOINTS_RESPONSES: dict[int | str, dict[str, Any]] = {
+    400: {"description": "The output is archived"},
+    404: {
+        "description": "No such output, aggregation pattern, location, file,"
+        " or the views are not materialized (`POST .../gems-views/materialize`)"
+    },
+    500: {"description": "The view file is invalid"},
+}
 
 download_expiration_time_query: Any = Query(
     gt=0,
@@ -308,24 +324,15 @@ def create_output_routes() -> APIRouter:
     @bp.get(
         "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/matrix",
         summary="Fetches one location of a GEMS view as a matrix",
-        responses={
-            400: {"description": "The output is archived"},
-            404: {
-                "description": "No such output, aggregation pattern, location, file,"
-                " or the views are not materialized (`POST .../gems-views/materialize`)"
-            },
-            500: {"description": "The view file is invalid"},
-        },
+        responses=GEMS_ENDPOINTS_RESPONSES,
     )
     def get_gems_view_matrix(
         output_service: OutputServiceDep,
         study_id: UuidStr,
         output_id: OutputId,
         view_id: SanitizedStr,
-        time_granularity: Annotated[
-            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
-        ],
-        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
         mc_year: Annotated[
             int | None,
             Query(
@@ -341,6 +348,54 @@ def create_output_routes() -> APIRouter:
         return output_service.get_gems_view_matrix(
             study_id, output_id, view_id, time_granularity, metric_location, mc_year
         )
+
+    @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/data",
+        summary="Fetches the variables view for a given GEMS output and a given configuration",
+        responses=GEMS_ENDPOINTS_RESPONSES,
+    )
+    def get_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
+    ) -> GemsVariablesViewMatrix:
+        logger.info(
+            f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
+            f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"
+        )
+        return output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+        )
+
+    @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/export",
+        summary="Exports the variables view for a given GEMS output and a given configuration",
+        responses=GEMS_ENDPOINTS_RESPONSES,
+    )
+    def export_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
+        export_format: TableExportFormat = TableExportFormat.CSV,
+        with_header: Header = True,
+        with_index: Index = True,
+    ) -> Response:
+        variable_view = output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+        )
+        buffer = BytesIO()
+        export_format.export_table(
+            pd.DataFrame(data=variable_view.data), buffer, with_header=with_header, with_index=with_index
+        )
+        return Response(status_code=HTTPStatus.OK, content=buffer.getvalue(), media_type=export_format.media_type)
 
     @bp.get(
         "/studies/{study_id}/outputs",
@@ -720,12 +775,8 @@ def create_output_routes() -> APIRouter:
         renewable_id: SanitizedStr | None = None,
         st_storage_id: SanitizedStr | None = None,
         export_format: TableExportFormat = TableExportFormat.CSV,
-        with_header: Annotated[
-            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
-        ] = True,
-        with_index: Annotated[
-            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
-        ] = True,
+        with_header: Header = True,
+        with_index: Index = True,
     ) -> Response:
         item_id = _to_item_id(
             type=type,
