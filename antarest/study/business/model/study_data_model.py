@@ -72,18 +72,18 @@ class StudyXpansionDTO(AntaresBaseModel, alias_generator=to_camel, populate_by_n
 
 class StudyShortTermStorageDTO(STStorage, alias_generator=to_camel, populate_by_name=True):
     constraints: list[STStorageAdditionalConstraint]
-    reserve_symmetries: ReserveSymmetries = [[]]
+    reserve_symmetries: ReserveSymmetries = []
     reserve_certifications: dict[ReserveDefinitionId, StorageReserveCertification] = {}
 
 
 class StudyThermalClusterDTO(ThermalCluster, alias_generator=to_camel, populate_by_name=True):
-    reserve_symmetries: ReserveSymmetries = [[]]
+    reserve_symmetries: ReserveSymmetries = []
     reserve_certifications: dict[ReserveDefinitionId, ThermalReserveCertification] = {}
 
 
 class StudyHydroDTO(HydroProperties, alias_generator=to_camel, populate_by_name=True):
     allocation: HydroAllocation
-    reserve_symmetries: ReserveSymmetries = [[]]
+    reserve_symmetries: ReserveSymmetries = []
     reserve_certifications: dict[ReserveDefinitionId, StorageReserveCertification] = {}
 
 

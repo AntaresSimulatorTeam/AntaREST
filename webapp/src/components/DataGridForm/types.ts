@@ -17,6 +17,7 @@ import type { SubmitHandlerPlus } from "@/components/Form/types";
 import type { DataEditorProps, GridColumn, Item } from "@glideapps/glide-data-grid";
 import type { ButtonProps, SxProps, Theme } from "@mui/material";
 import type { Actions } from "use-undo";
+import type { ConfirmationOptions } from "../dialogs/DialogProvider/types";
 
 export type Data = Record<string, Record<string, string | boolean | number>>;
 
@@ -55,12 +56,26 @@ export interface DataGridFormSubmitData<TData extends Data = Data>
   markAsSaved: (rowName: string) => void;
 }
 
+export interface RowAppendedParams<TData extends Data> {
+  /**
+   * Appends a new row to the data grid.
+   *
+   * @param rowName - The name of the new row.
+   * @param rowData - The data for the new row.
+   * @returns The index of the newly appended row.
+   */
+  appendRow: (rowName: string, rowData: TData[string]) => number;
+  data: TData;
+}
+
 export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue = unknown> {
   defaultData: TData;
   columns: ReadonlyArray<GridColumn & { id: keyof TData[string] }>;
   rowMarkers?: DataGridProps["rowMarkers"];
   allowedFillDirections?: DataGridProps["allowedFillDirections"];
-  onRowAppended?: DataGridProps["onRowAppended"];
+  onRowAppended?: (
+    params: RowAppendedParams<TData>,
+  ) => ReturnType<NonNullable<DataGridProps["onRowAppended"]>>;
   trailingRowOptions?: DataGridProps["trailingRowOptions"];
   enableColumnResize?: boolean;
   getCellContent?: (
@@ -104,4 +119,12 @@ export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue 
   isLoading?: boolean;
   readOnly?: boolean;
   allowRowDeletion?: boolean;
+  /**
+   * Builds the confirmation asked before submitting row deletions
+   * (not called if no row is deleted).
+   *
+   * @param deletedRowNames - IDs of the rows deleted since the last save.
+   * @returns The message, or the options of the confirmation dialog.
+   */
+  getRowDeletionConfirmation?: (rowsToDelete: string[]) => ConfirmationOptions | string;
 }

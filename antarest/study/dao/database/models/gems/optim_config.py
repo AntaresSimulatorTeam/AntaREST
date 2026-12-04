@@ -18,6 +18,8 @@ from antarest.study.dao.database.models import study_data_id_col
 
 metadata = Base.metadata
 
+GEMS_OPTIM_CONFIG_STUDY_DATA_ID_COL = "gems_optim_config.study_data_id"
+
 GEMS_OPTIM_CONFIG_TABLE = Table(
     "gems_optim_config",
     metadata,
@@ -49,7 +51,7 @@ GEMS_OPTIM_CONFIG_OOB_PROCESSING_TABLE = Table(
     ),
     ForeignKeyConstraint(
         ["study_data_id"],
-        ["gems_optim_config.study_data_id"],
+        [GEMS_OPTIM_CONFIG_STUDY_DATA_ID_COL],
         ondelete="CASCADE",
     ),
 )
@@ -68,7 +70,7 @@ GEMS_OPTIM_CONFIG_HEURISTICS_TABLE = Table(
     ),
     ForeignKeyConstraint(
         ["study_data_id"],
-        ["gems_optim_config.study_data_id"],
+        [GEMS_OPTIM_CONFIG_STUDY_DATA_ID_COL],
         ondelete="CASCADE",
     ),
 )
@@ -95,7 +97,7 @@ def _create_table(table_name: str, column_name: str, reference_table_name: str) 
         ),
         ForeignKeyConstraint(
             ["study_data_id"],
-            ["gems_optim_config.study_data_id"],
+            [GEMS_OPTIM_CONFIG_STUDY_DATA_ID_COL],
             ondelete="CASCADE",
         ),
     )
