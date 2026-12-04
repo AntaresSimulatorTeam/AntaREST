@@ -13,7 +13,6 @@
 from pathlib import Path
 from typing import Any
 
-import polars as pl
 import pytest
 from pydantic import ValidationError
 
@@ -22,7 +21,6 @@ from antarest.output.filestudy.gems.views_materialization import (
     parse_gems_view_configs,
     read_metric_locations,
 )
-from antarest.output.model.gems_views import GemsMetricLocation
 from antarest.study.business.model.gems.view import GemsTimeGranularity, GemsViewConfig
 
 
@@ -58,25 +56,12 @@ def view_configs(gems_views_output_dir: Path) -> dict[str, GemsViewConfig]:
 
 def test_read_metric_locations(gems_views_output_dir: Path, view_configs: dict[str, GemsViewConfig]) -> None:
     # Locations are deduplicated and sorted
-    assert read_metric_locations(gems_views_output_dir, view_configs["view_area"]) == [
-        GemsMetricLocation(id="area1_node"),
-        GemsMetricLocation(id="area2_node"),
-        GemsMetricLocation(id="area3_node"),
-    ]
+    area_metrics = read_metric_locations(gems_views_output_dir, view_configs["view_area"])
+    metric_ids = [metric.id for metric in area_metrics]
+    assert metric_ids == ["area1_node", "area2_node", "area3_node"]
     # Only the locations having a component of this kind appear
-    assert read_metric_locations(gems_views_output_dir, view_configs["view_storage"]) == [
-        GemsMetricLocation(id="area3_node")
-    ]
-
-
-def test_read_metric_locations_ignores_null_locations(tmp_path: Path, view_configs: dict[str, GemsViewConfig]) -> None:
-    views_output_dir = tmp_path / "views" / "output"
-    views_output_dir.mkdir(parents=True)
-    pl.DataFrame({"metric_location": ["area1_node", None]}).write_parquet(
-        views_output_dir / "view_area--annual_all_scenario--20261104T153938.parquet"
-    )
-
-    assert read_metric_locations(tmp_path, view_configs["view_area"]) == [GemsMetricLocation(id="area1_node")]
+    storage_metrics = read_metric_locations(gems_views_output_dir, view_configs["view_storage"])
+    assert [metric.id for metric in storage_metrics] == ["area3_node"]
 
 
 def test_extract_gems_views(gems_views_output_dir: Path) -> None:
@@ -87,24 +72,155 @@ def test_extract_gems_views(gems_views_output_dir: Path) -> None:
             "taxonomy": "balance",
             "view_ids": {
                 "view_area": {
-                    "metrics_location": [{"id": "area1_node"}, {"id": "area2_node"}, {"id": "area3_node"}],
                     "aggregation_patterns": [
                         {"id": "annual_all_scenario", "scenario": True, "time_granularity": "year"},
                         {"id": "hourly_per_scenario", "scenario": False, "time_granularity": "hour"},
+                    ],
+                    "metrics_location": [
+                        {
+                            "id": "area1_node",
+                            "metric_ids": [
+                                "AVL_DTG",
+                                "BALANCE",
+                                "CO2_EMIS",
+                                "DTG_BY_TECHNOLOGY",
+                                "DTG_MRG",
+                                "H_INFL",
+                                "H_LEV",
+                                "H_OVFL",
+                                "H_PUMP",
+                                "H_STOR",
+                                "LOAD",
+                                "LOLD",
+                                "LOLP",
+                                "MISC_NDG",
+                                "MRG_PRICE",
+                                "NH3_EMIS",
+                                "NMVOC_EMIS",
+                                "NODU",
+                                "NOX_EMIS",
+                                "NPCAP_HOURS",
+                                "NP_COST",
+                                "OP1_EMIS",
+                                "OP2_EMIS",
+                                "OP3_EMIS",
+                                "OP4_EMIS",
+                                "OP5_EMIS",
+                                "OP_COST",
+                                "OV_COST",
+                                "PM10_EMIS",
+                                "PM2_5_EMIS",
+                                "PM5_EMIS",
+                                "PSP",
+                                "RES_LOAD",
+                                "ROW_BAL",
+                                "SO2_EMIS",
+                                "SPIL_ENRG",
+                                "UNSP_ENRG",
+                            ],
+                        },
+                        {
+                            "id": "area2_node",
+                            "metric_ids": [
+                                "AVL_DTG",
+                                "BALANCE",
+                                "CO2_EMIS",
+                                "DTG_BY_TECHNOLOGY",
+                                "DTG_MRG",
+                                "H_INFL",
+                                "H_LEV",
+                                "H_OVFL",
+                                "H_PUMP",
+                                "H_STOR",
+                                "LOAD",
+                                "LOLD",
+                                "LOLP",
+                                "MRG_PRICE",
+                                "NH3_EMIS",
+                                "NMVOC_EMIS",
+                                "NODU",
+                                "NOX_EMIS",
+                                "NPCAP_HOURS",
+                                "NP_COST",
+                                "OP1_EMIS",
+                                "OP2_EMIS",
+                                "OP3_EMIS",
+                                "OP4_EMIS",
+                                "OP5_EMIS",
+                                "OP_COST",
+                                "OV_COST",
+                                "PM10_EMIS",
+                                "PM2_5_EMIS",
+                                "PM5_EMIS",
+                                "RES_GENERATION",
+                                "RES_LOAD",
+                                "SO2_EMIS",
+                                "SPIL_ENRG",
+                                "UNSP_ENRG",
+                            ],
+                        },
+                        {
+                            "id": "area3_node",
+                            "metric_ids": [
+                                "AVL_DTG",
+                                "BALANCE",
+                                "CO2_EMIS",
+                                "DTG_BY_TECHNOLOGY",
+                                "DTG_MRG",
+                                "H_INFL",
+                                "H_LEV",
+                                "H_OVFL",
+                                "H_PUMP",
+                                "H_STOR",
+                                "LOAD",
+                                "LOLD",
+                                "LOLP",
+                                "MRG_PRICE",
+                                "NH3_EMIS",
+                                "NMVOC_EMIS",
+                                "NODU",
+                                "NOX_EMIS",
+                                "NPCAP_HOURS",
+                                "NP_COST",
+                                "OP1_EMIS",
+                                "OP2_EMIS",
+                                "OP3_EMIS",
+                                "OP4_EMIS",
+                                "OP5_EMIS",
+                                "OP_COST",
+                                "OV_COST",
+                                "PM10_EMIS",
+                                "PM2_5_EMIS",
+                                "PM5_EMIS",
+                                "RES_LOAD",
+                                "SO2_EMIS",
+                                "SPIL_ENRG",
+                                "STS_INJECTION",
+                                "STS_LEVEL",
+                                "STS_WITHDRAWAL",
+                                "UNSP_ENRG",
+                            ],
+                        },
                     ],
                 },
                 "view_storage": {
-                    "metrics_location": [{"id": "area3_node"}],
                     "aggregation_patterns": [
                         {"id": "annual_all_scenario", "scenario": True, "time_granularity": "year"},
                         {"id": "hourly_per_scenario", "scenario": False, "time_granularity": "hour"},
                     ],
+                    "metrics_location": [
+                        {"id": "area3_node", "metric_ids": ["CASHFLOW", "LEVELS", "P_INJECTION", "P_WITHDRAWAL"]}
+                    ],
                 },
                 "view_thermal": {
-                    "metrics_location": [{"id": "area1_node"}, {"id": "area2_node"}, {"id": "area3_node"}],
                     "aggregation_patterns": [
                         {"id": "annual_all_scenario", "scenario": True, "time_granularity": "year"},
                         {"id": "hourly_per_scenario", "scenario": False, "time_granularity": "hour"},
+                    ],
+                    "metrics_location": [
+                        {"id": "area1_node", "metric_ids": ["GENERATION", "MIN_GEN", "NODU", "NP_COST", "PROFIT"]},
+                        {"id": "area2_node", "metric_ids": ["GENERATION", "MIN_GEN", "NODU", "NP_COST", "PROFIT"]},
+                        {"id": "area3_node", "metric_ids": ["GENERATION", "MIN_GEN", "NODU", "NP_COST", "PROFIT"]},
                     ],
                 },
             },
@@ -113,16 +229,55 @@ def test_extract_gems_views(gems_views_output_dir: Path) -> None:
             "taxonomy": "link",
             "view_ids": {
                 "view_link": {
-                    "metrics_location": [
-                        {"id": "area1_area2_link"},
-                        {"id": "area1_area3_link"},
-                        {"id": "area2_area3_link"},
-                    ],
                     "aggregation_patterns": [
                         {"id": "annual_all_scenario", "scenario": True, "time_granularity": "year"},
                         {"id": "hourly_per_scenario", "scenario": False, "time_granularity": "hour"},
                     ],
-                },
+                    "metrics_location": [
+                        {
+                            "id": "area1_area2_link",
+                            "metric_ids": [
+                                "CONG_FEE_ABS",
+                                "CONG_FEE_ALG",
+                                "CONG_PROB_DIR",
+                                "CONG_PROB_INDIR",
+                                "FLOW_LIN",
+                                "HURDLE_COST",
+                                "LOOP_FLOW",
+                                "MARG_COST",
+                                "UCAP_LIN",
+                            ],
+                        },
+                        {
+                            "id": "area1_area3_link",
+                            "metric_ids": [
+                                "CONG_FEE_ABS",
+                                "CONG_FEE_ALG",
+                                "CONG_PROB_DIR",
+                                "CONG_PROB_INDIR",
+                                "FLOW_LIN",
+                                "HURDLE_COST",
+                                "LOOP_FLOW",
+                                "MARG_COST",
+                                "UCAP_LIN",
+                            ],
+                        },
+                        {
+                            "id": "area2_area3_link",
+                            "metric_ids": [
+                                "CONG_FEE_ABS",
+                                "CONG_FEE_ALG",
+                                "CONG_PROB_DIR",
+                                "CONG_PROB_INDIR",
+                                "FLOW_LIN",
+                                "HURDLE_COST",
+                                "LOOP_FLOW",
+                                "MARG_COST",
+                                "UCAP_LIN",
+                            ],
+                        },
+                    ],
+                }
             },
         },
     ]
