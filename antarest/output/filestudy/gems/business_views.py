@@ -92,8 +92,9 @@ def get_variables_view_matrix(
         output_dir, output_id, views, view_id, time_granularity, True, metric_location, metric_id
     )
     location = pl.col(METRIC_LOCATION_COL) == metric_location
+    metric_id_predicate = pl.col(METRIC_ID_COL) == metric_id
     # todo: This is not the right format probably :/, we should change this.
-    return _read_view_matrix_with_predicate(view_file, time_granularity, location & metric_id)
+    return _read_view_matrix_with_predicate(view_file, time_granularity, location & metric_id_predicate)
 
 
 def _find_view_file(
