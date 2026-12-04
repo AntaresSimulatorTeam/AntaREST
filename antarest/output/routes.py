@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Query, UploadFile
 from pydantic import TypeAdapter
 from starlette.responses import FileResponse, Response
 
-from antarest.core.api_types import SanitizedStr, UuidStr
+from antarest.core.api_types import Header, Index, SanitizedStr, UuidStr
 from antarest.core.files_tree import FilesTree
 from antarest.core.filetransfer.model import FileDownloadTaskDTO
 from antarest.core.serde.json import to_json
@@ -56,6 +56,14 @@ logger = logging.getLogger(__name__)
 ExportFormatQuery: TypeAlias = Annotated[
     TableExportFormat, Query(alias="format", description="Export format", title="Export Format")
 ]
+TimeGranularity: TypeAlias = Annotated[
+    GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+]
+MetricLocation: TypeAlias = Annotated[
+    SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")
+]
+MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
+
 
 download_expiration_time_query: Any = Query(
     gt=0,
@@ -322,10 +330,8 @@ def create_output_routes() -> APIRouter:
         study_id: UuidStr,
         output_id: OutputId,
         view_id: SanitizedStr,
-        time_granularity: Annotated[
-            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
-        ],
-        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
         mc_year: Annotated[
             int | None,
             Query(
@@ -359,11 +365,9 @@ def create_output_routes() -> APIRouter:
         study_id: UuidStr,
         output_id: OutputId,
         view_id: SanitizedStr,
-        time_granularity: Annotated[
-            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
-        ],
-        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
-        metric_id: Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")],
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
     ) -> GemsVariablesViewMatrix:
         logger.info(
             f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
@@ -390,18 +394,12 @@ def create_output_routes() -> APIRouter:
         study_id: UuidStr,
         output_id: OutputId,
         view_id: SanitizedStr,
-        time_granularity: Annotated[
-            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
-        ],
-        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
-        metric_id: Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")],
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
         export_format: TableExportFormat = TableExportFormat.CSV,
-        with_header: Annotated[
-            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
-        ] = True,
-        with_index: Annotated[
-            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
-        ] = True,
+        with_header: Header = True,
+        with_index: Index = True,
     ) -> Response:
         variable_view = output_service.get_gems_variable_view(
             study_id, output_id, view_id, time_granularity, metric_location, metric_id
@@ -790,12 +788,8 @@ def create_output_routes() -> APIRouter:
         renewable_id: SanitizedStr | None = None,
         st_storage_id: SanitizedStr | None = None,
         export_format: TableExportFormat = TableExportFormat.CSV,
-        with_header: Annotated[
-            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
-        ] = True,
-        with_index: Annotated[
-            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
-        ] = True,
+        with_header: Header = True,
+        with_index: Index = True,
     ) -> Response:
         item_id = _to_item_id(
             type=type,

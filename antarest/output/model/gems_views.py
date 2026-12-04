@@ -81,11 +81,12 @@ class GemsViewMatrix(AntaresBaseModel):
 
 class GemsVariablesViewMatrix(AntaresBaseModel):
     """
-    One location of a variables view as a matrix, shaped like the output matrices of `GET /variables-views/data`, plus the row index.
+    Represents data for all Monte Carlo years for a pair (metric_location, metric_id).
+    One column per Monte Carlo year, one row per step of the Simulation.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
 
     index: GemsViewIndex
     columns: list[str] = Field(description="One column per scenario, named '0', '1', ...")
-    data: NpArray = Field(description="One row per step, one value per column, null if missing")
+    data: NpArray
