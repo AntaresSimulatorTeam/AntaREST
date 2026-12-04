@@ -410,7 +410,7 @@ def test_output_gems_view_matrix(
     # Metric not in the location
     res = client.get(variables_url, params={**variables, "metric_id": "fake"})
     assert res.status_code == 404, res.json()
-    assert res.json()["description"] == ("Metric 'fake' not found in location 'area3_node' of view 'view_storage'")
+    assert res.json()["description"] == "Metric 'fake' not found in location 'area3_node' of view 'view_storage'"
 
     # Legacy output
     base_url = f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_storage"
