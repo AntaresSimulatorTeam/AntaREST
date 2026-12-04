@@ -222,8 +222,8 @@ def _column(metric_id: str, breakdown: str, stat: str | None) -> GemsViewColumn:
     """
     Returns the `[variable, unit, stat]` label of a column: the breakdown values, then the metric id.
 
-    `_column("DTG", "{(technology,nuclear),(company,A)}", "exp")` gives `("nuclear / A / DTG", "", "exp")`.
-    `_column("OV_COST", "{}", None)` gives `("OV_COST", "", "")`.
+    `_column("PSP", "{(technology,nuclear),(company,A)}", "exp")` gives `("nuclear / A / PSP", "MWh", "exp")`.
+    `_column("OV_COST", "{}", None)` gives `("OV_COST", "Euro", "")`.
     """
     # Free-string values: `{(technology,battery (li-ion)),(company,A)}`
     pairs = [] if breakdown == "{}" else breakdown.removeprefix("{(").removesuffix(")}").split("),(")
