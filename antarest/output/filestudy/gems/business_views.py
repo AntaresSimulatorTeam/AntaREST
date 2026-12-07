@@ -28,7 +28,10 @@ from antarest.output.filestudy.gems.common import (
     SCENARIO_ID_COL,
     SCENARIO_STAT_COL,
     VIEW_DATE_COL,
+    breakdown_label,
     get_business_views_file,
+    parse_breakdown,
+    sort_view_columns,
 )
 from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
@@ -110,14 +113,18 @@ def _read_view_matrix(
 ) -> GemsViewMatrix:
     location = pl.col(METRIC_LOCATION_COL) == metric_location
     year = pl.lit(True) if mc_year is None else pl.col(SCENARIO_ID_COL) == mc_year - 1
-    rows = _read_rows(view_file, location & year)
+    rows = read_view_rows(view_file, location & year)
     if rows.is_empty():
         index = GemsViewIndex(start_date=None, steps=0, time_granularity=time_granularity, step_size=1)
         return GemsViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
     return _build_matrix(time_granularity, rows)
 
 
-def _read_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:
+def read_view_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:
+    """
+    Raises:
+        InvalidGemsViewData: if the file is not a valid view file.
+    """
     try:
         return (
             pl.scan_parquet(
@@ -145,9 +152,7 @@ def _build_matrix(granularity: GemsTimeGranularity, rows: pl.DataFrame) -> GemsV
         rows = rows.filter(pl.col(VIEW_DATE_COL).is_not_null())
 
     column_keys = [METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL, SCENARIO_STAT_COL]
-    stat_order = pl.col(SCENARIO_STAT_COL).replace_strict({"exp": 0, "std": 1, "min": 2, "max": 3}, default=0)
-    has_breakdown = pl.col(BREAKDOWN_PROPERTIES_COL) != "{}"
-    columns = rows.select(column_keys).unique().sort(has_breakdown, BREAKDOWN_PROPERTIES_COL, METRIC_ID_COL, stat_order)
+    columns = sort_view_columns(rows.select(column_keys).unique())
     matrix = (
         rows.join(columns.with_row_index("position"), on=column_keys, nulls_equal=True)
         .pivot(on="position", index=VIEW_DATE_COL, values=METRIC_VALUE_COL)
@@ -177,7 +182,5 @@ def _column(metric_id: str, breakdown: str, stat: str | None) -> GemsViewColumn:
     `_column("DTG", "{(technology,nuclear),(company,A)}", "exp")` gives `("nuclear / A / DTG", "", "exp")`.
     `_column("OV_COST", "{}", None)` gives `("OV_COST", "", "")`.
     """
-    # Free-string values: `{(technology,battery (li-ion)),(company,A)}`
-    pairs = [] if breakdown == "{}" else breakdown.removeprefix("{(").removesuffix(")}").split("),(")
-    unit = UNITS_MAPPING.get(metric_id, "")
-    return " / ".join([*(pair.partition(",")[2] for pair in pairs), metric_id]), unit, stat or ""
+    values = [value for _, value in parse_breakdown(breakdown)]
+    return breakdown_label(metric_id, values), UNITS_MAPPING.get(metric_id, ""), stat or ""

@@ -18,7 +18,10 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
 """
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
+
+import polars as pl
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
 from antarest.output.model.output_type import GEMS_VIEWS_DIR
@@ -30,6 +33,34 @@ VIEW_DATE_COL = "view_date"
 SCENARIO_ID_COL = "scenario_id"
 METRIC_VALUE_COL = "metric_value"
 SCENARIO_STAT_COL = "scenario_stat"
+
+NAME_PROPERTY = "name"
+
+
+def parse_breakdown(breakdown: str) -> list[tuple[str, str]]:
+    """
+    `"{(technology,nuclear),(company,A)}"` gives `[("technology", "nuclear"), ("company", "A")]`.
+    """
+    if breakdown == "{}":
+        return []
+    pairs = breakdown.removeprefix("{(").removesuffix(")}").split("),(")
+    return [(prop, value) for prop, _, value in (pair.partition(",") for pair in pairs)]
+
+
+def breakdown_label(metric_id: str, breakdown_values: Sequence[str]) -> str:
+    """
+    `breakdown_label("DTG", ["nuclear", "A"])` gives `"nuclear / A / DTG"`.
+    """
+    return " / ".join([*breakdown_values, metric_id])
+
+
+def sort_view_columns(columns: pl.DataFrame) -> pl.DataFrame:
+    """
+    Metrics without breakdown first, then by breakdown, metric id and statistic (exp, std, min, max).
+    """
+    stat_order = pl.col(SCENARIO_STAT_COL).replace_strict({"exp": 0, "std": 1, "min": 2, "max": 3}, default=0)
+    has_breakdown = pl.col(BREAKDOWN_PROPERTIES_COL) != "{}"
+    return columns.sort(has_breakdown, BREAKDOWN_PROPERTIES_COL, METRIC_ID_COL, stat_order)
 
 
 def list_view_config_files(output_dir: Path) -> list[Path]:
