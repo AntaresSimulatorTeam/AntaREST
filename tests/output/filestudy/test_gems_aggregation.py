@@ -16,8 +16,9 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+import yaml
 
-from antarest.core.exceptions import OutputAggregationError
+from antarest.core.exceptions import InvalidGemsViewData, OutputAggregationError
 from antarest.output.filestudy.gems.aggregation import (
     GemsAggregationQuery,
     aggregate_gems_output,
@@ -219,3 +220,96 @@ def test_aggregate_unknown_location(output_dir: Path) -> None:
 def test_aggregate_unknown_year(output_dir: Path) -> None:
     with pytest.raises(OutputAggregationError, match="No output data matching the criteria"):
         _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, mc_years=[3]))
+
+
+SCHEMA = {
+    "metric_id": pl.String,
+    "metric_location": pl.String,
+    "breakdown_properties": pl.String,
+    "view_date": pl.Datetime("us"),
+    "scenario_id": pl.Int64,
+    "metric_value": pl.Float64,
+    "scenario_stat": pl.String,
+}
+JAN_1 = datetime(2026, 1, 1)
+PER_SCENARIO = ("hourly_per_scenario", "hour", False)
+AREA_CATALOG = "antares_legacy_area_catalog"
+RENEWABLE_CATALOG = "antares_legacy_renewable_cluster_catalog"
+
+Row = tuple[str, str, str, datetime | None, int | None, float, str | None]
+
+
+def _add_view(
+    output_dir: Path,
+    view_id: str,
+    catalog: str,
+    metrics: list[str],
+    rows_by_pattern: dict[tuple[str, str, bool], list[Row]],
+) -> None:
+    config = {
+        "view": {
+            "id": view_id,
+            "scope": {"location": {"taxonomy-category": "balance"}},
+            "taxonomy": "antares_legacy_taxonomy",
+            "aggregations-patterns": [
+                {"id": pattern_id, "time-granularity": granularity, "scenario": scenario}
+                for pattern_id, granularity, scenario in rows_by_pattern
+            ],
+            "metrics": [{"id": f"{catalog}.{metric}"} for metric in metrics],
+        }
+    }
+    (output_dir / "views/input" / f"view_config_{view_id}.yml").write_text(yaml.safe_dump(config))
+    for (pattern_id, _, _), rows in rows_by_pattern.items():
+        frame = pl.DataFrame(rows, schema=SCHEMA, orient="row")
+        frame.write_parquet(output_dir / "views/output" / f"{view_id}--{pattern_id}.parquet")
+
+
+def test_aggregate_mc_all_thermal_details(output_dir: Path) -> None:
+    query = _query(MCAllAreasQueryFile.DETAILS, MatrixFrequency.ANNUAL, ids=("area1_node",), columns=("GENERATION",))
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == [
+        "area",
+        "cluster",
+        "timeId",
+        "GENERATION EXP",
+        "GENERATION STD",
+        "GENERATION MIN",
+        "GENERATION MAX",
+    ]
+    assert df.rows() == [
+        ("area1_node", "area1_thermal_gas", 1, 234221.5, 9476.5, 224745.0, 243698.0),
+        ("area1_node", "area1_thermal_nuclear", 1, 2214318.0, 91982.0, 2122336.0, 2306300.0),
+    ]
+
+
+def test_aggregate_mc_ind_storage_details(output_dir: Path) -> None:
+    query = _query(MCIndAreasQueryFile.DETAILS_ST_STORAGE, columns=("CASHFLOW",), mc_years=[2])
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == ["area", "cluster", "mcYear", "timeId", "CASHFLOW"]
+    assert df.rows() == [
+        ("area3_node", "area3_short_term_storage_st", 2, 1, 35.0),
+        ("area3_node", "area3_short_term_storage_st", 2, 2, 40.0),
+        ("area3_node", "area3_short_term_storage_st", 2, 3, 5.0),
+    ]
+
+
+def test_details_other_breakdown_properties_name_the_column(output_dir: Path) -> None:
+    rows: list[Row] = [("GEN", "area1_node", "{(name,c1),(company,A)}", JAN_1, 0, 7.0, None)]
+    _add_view(output_dir, "view_renewable", RENEWABLE_CATALOG, ["GEN"], {PER_SCENARIO: rows})
+
+    df = _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
+
+    assert df.columns == ["area", "cluster", "mcYear", "timeId", "A / GEN"]
+    assert df.rows() == [("area1_node", "c1", 1, 1, 7.0)]
+
+
+def test_details_without_name_is_invalid(output_dir: Path) -> None:
+    rows: list[Row] = [("GEN", "area1_node", "{(technology,wind)}", JAN_1, 0, 7.0, None)]
+    _add_view(output_dir, "view_renewable", RENEWABLE_CATALOG, ["GEN"], {PER_SCENARIO: rows})
+
+    with pytest.raises(InvalidGemsViewData, match="view_renewable--hourly_per_scenario.parquet"):
+        _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
