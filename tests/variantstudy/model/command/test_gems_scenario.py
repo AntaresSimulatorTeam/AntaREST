@@ -20,6 +20,7 @@ from antarest.study.storage.variantstudy.model.command.create_gems_scenario impo
 from antarest.study.storage.variantstudy.model.command.remove_gems_scenario import RemoveGemsScenario
 from antarest.study.storage.variantstudy.model.command.update_gems_scenario import UpdateGemsScenario
 from antarest.study.storage.variantstudy.model.command_context import CommandContext
+from tests.study.dao.conftest import add_taxonomy_file_to_study_dao
 
 
 @pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
@@ -73,7 +74,16 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
     )
 
     # Create a component that references the created scenario
-    dao.save_library(GemsLibrary.model_validate({"id": "library1", "models": [{"id": "model1"}]}))
+    add_taxonomy_file_to_study_dao(dao)
+    dao.save_library(
+        GemsLibrary.model_validate(
+            {
+                "id": "library1",
+                "taxonomy": "antares_legacy_taxonomy",
+                "models": [{"id": "model1", "taxonomy-category": "consumption"}],
+            }
+        )
+    )
     dao.save_system(
         GemsSystem(id="id", components=[GemsComponent(id="id", model="library1.model1", scenario_group="scenario_1")])
     )

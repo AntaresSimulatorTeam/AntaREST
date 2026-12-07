@@ -16,7 +16,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from typing_extensions import override
 
-from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyNotFound
+from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
 from antarest.study.business.model.gems.library import GemsLibrary
 from antarest.study.dao.api.gems_library_dao import GemsLibraryDao
 from antarest.study.dao.database.dao_context import DatabaseDaoBase
@@ -30,6 +30,7 @@ from antarest.study.dao.database.models.gems.library import (
     GEMS_MODELS_VARIABLES_TABLE,
     GEMS_PORT_TYPES_TABLE,
 )
+from antarest.study.dao.database.models.gems.taxonomy import GEMS_TAXONOMY_CATEGORIES_TABLE
 
 
 class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
@@ -174,9 +175,7 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
             session.execute(insert(GEMS_LIBRARY_METADATA_TABLE), metadata_values)
         except IntegrityError as e:
             session.rollback()
-            if library.taxonomy:
-                raise GemsTaxonomyNotFound(library.taxonomy, self._study_id) from e
-            raise e
+            raise GemsTaxonomyNotFound(library.taxonomy, library.id, self._study_id) from e
 
         port_type_values = [
             {
@@ -242,7 +241,18 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
             objective_contributions_values += _convert_model_to_rows(model.objective_contributions)
 
         if model_values:
-            session.execute(insert(GEMS_MODELS_TABLE), model_values)
+            try:
+                session.execute(insert(GEMS_MODELS_TABLE), model_values)
+            except IntegrityError as e:
+                session.rollback()
+                stmt = select(GEMS_TAXONOMY_CATEGORIES_TABLE.c.id).where(
+                    GEMS_TAXONOMY_CATEGORIES_TABLE.c.study_data_id == study_data_id
+                )
+                category_ids = set(session.scalars(stmt))
+                for model in library.models:
+                    if model.taxonomy_category not in category_ids:
+                        raise GemsTaxonomyCategoryNotFound(model.taxonomy_category, model.id, self._study_id) from e
+                raise
         if port_values:
             session.execute(insert(GEMS_MODELS_PORTS_TABLE), port_values)
         if parameter_values:

@@ -21,6 +21,7 @@ from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.dao.file.file_study_dao import FileStudyTreeDao
 from antarest.study.dao.study_conversion.study_converter import StudyConverter
 from antarest.study.model import STUDY_VERSION_10_2
+from tests.study.dao.conftest import add_taxonomy_file_to_study_dao
 
 SAMPLE_CALENDAR = GemsCalendar(
     data=[
@@ -46,7 +47,10 @@ def test_calendar_conversion_roundtrip(
 ) -> None:
     file_dao = filestudy_dao_v10_2
     db_dao = dao_10_2
-    file_dao.save_library(GemsLibrary(id="test_library"))  # To not skip the conversion phase
+    add_taxonomy_file_to_study_dao(file_dao)
+    file_dao.save_library(
+        GemsLibrary(id="test_library", taxonomy="antares_legacy_taxonomy")
+    )  # To not skip the conversion phase
     file_dao.save_gems_calendar(SAMPLE_CALENDAR)
 
     # Convert from file to db
@@ -58,6 +62,7 @@ def test_calendar_conversion_roundtrip(
     calendar_file.unlink()
     assert file_dao.get_gems_calendar() is None
     (file_dao.get_file_study().config.study_path / "input/model-libraries/library.yml").unlink(missing_ok=True)
+    (file_dao.get_file_study().config.study_path / "input/taxonomy.yml").unlink(missing_ok=True)
 
     StudyConverter(db_dao, file_dao, STUDY_VERSION_10_2, matrix_service)._convert_gems()
     assert file_dao.get_gems_calendar() == SAMPLE_CALENDAR
