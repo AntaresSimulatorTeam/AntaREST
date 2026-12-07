@@ -50,6 +50,7 @@ from antarest.launcher.model import LogType
 from antarest.matrixstore.in_memory import InMemorySimpleMatrixService
 from antarest.output.filestudy.aggregation import AggregatorManager
 from antarest.output.filestudy.download import build_matrix_aggregation_result
+from antarest.output.filestudy.gems.aggregation import GemsAggregationQuery, aggregate_gems_output
 from antarest.output.filestudy.gems.business_views import get_view_matrix
 from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.filestudy.matrixfiles import get_start_column, parse_output_file_as_pandas_dataframe
@@ -560,13 +561,15 @@ class AbstractFileOutputStorage(IOutputStorage):
         mc_years: Sequence[int] | None = None,
     ) -> Iterator[pl.DataFrame]:
         study_outputs = self._outputs_provider.get_outputs(study_id)
+        output_path = _output_path(study_outputs.outputs_path, output_id)
+        if OutputType.from_output_dir(output_path) == OutputType.GEMS_VIEWS:
+            views = self._repository.get_output_gems_views(study_id, output_id)
+            if views is None:
+                raise GemsViewsNotMaterialized(output_id)
+            query = GemsAggregationQuery(query_file, frequency, ids_to_consider, columns_names, mc_years)
+            return aggregate_gems_output(output_path, output_id, views, query)
         aggregator_manager = AggregatorManager(
-            _output_path(study_outputs.outputs_path, output_id),
-            query_file,
-            frequency,
-            ids_to_consider,
-            columns_names,
-            mc_years,
+            output_path, query_file, frequency, ids_to_consider, columns_names, mc_years
         )
         return aggregator_manager.aggregate_output_data()
 
