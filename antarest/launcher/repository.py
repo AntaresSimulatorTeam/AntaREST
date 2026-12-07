@@ -13,6 +13,7 @@
 import logging
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import joinedload
 
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.launcher.model import (
@@ -57,7 +58,7 @@ class JobResultRepository:
     def get_all(self, filter_orphan: bool = False, latest: int | None = None) -> list[JobResult]:
         logger.debug("Retrieving all JobResults")
 
-        stmt = select(JobResult)
+        stmt = select(JobResult).options(joinedload(JobResult.owner))
         if filter_orphan:
             stmt = stmt.join(Study, JobResult.study_id == Study.id)
 
@@ -74,7 +75,7 @@ class JobResultRepository:
 
     def find_by_study(self, study_id: str) -> list[JobResult]:
         logger.debug(f"Retrieving JobResults from study {study_id}")
-        stmt = select(JobResult).where(JobResult.study_id == study_id)
+        stmt = select(JobResult).options(joinedload(JobResult.owner)).where(JobResult.study_id == study_id)
         return list(db.session.scalars(stmt).all())
 
     def find_by_study_and_output_ids(self, study_id: str, output_ids: list[str]) -> list[JobResult]:

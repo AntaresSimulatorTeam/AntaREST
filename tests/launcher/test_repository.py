@@ -11,7 +11,11 @@
 # This file is part of the Antares project.
 
 import datetime
+from functools import partial
+from typing import Any
 from uuid import uuid4
+
+from sqlalchemy import event
 
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.launcher.model import JobLog, JobLogType, JobResult, JobStatus
@@ -154,3 +158,33 @@ def test_logs() -> None:
     assert b.logs[0].message == "a"
     assert b.logs[0].log_type == JobLogType.BEFORE
     assert b.logs[0].job_id == uuid
+
+
+@with_db_context
+def test_job_results_owner_is_eagerly_loaded() -> None:
+    """Building DTOs (which read `owner`) must not issue one query per job."""
+    repo = JobResultRepository()
+    study_id = str(uuid4())
+    StudyMetadataRepository().save(create_raw_study(id=study_id))
+    for i in range(5):
+        owner = Identity(id=i + 100, name=f"user{i}")
+        db.session.add(owner)
+        repo.save(JobResult(id=str(uuid4()), study_id=study_id, job_status=JobStatus.SUCCESS, owner_id=owner.id))
+    db.session.commit()
+    db.session.expire_all()
+
+    statements: list[str] = []
+
+    def count(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
+        statements.append(statement)
+
+    event.listen(db.session.get_bind(), "before_cursor_execute", count)
+    try:
+        for jobs_loader in (repo.get_all, partial(repo.find_by_study, study_id)):
+            statements.clear()
+            jobs = jobs_loader()
+            assert all(job.to_dto().owner is not None for job in jobs)
+            assert len(jobs) == 5
+            assert len(statements) == 1
+    finally:
+        event.remove(db.session.get_bind(), "before_cursor_execute", count)
