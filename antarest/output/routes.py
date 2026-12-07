@@ -383,6 +383,9 @@ def create_output_routes() -> APIRouter:
         - `download_expiration_time`: Expiration time for the download file (in minutes).
         - `export_format`: Returned file format (csv by default).
 
+        For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
+        Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+
         Returns:
             download id
         """
@@ -459,6 +462,9 @@ def create_output_routes() -> APIRouter:
         - `download_expiration_time`: Expiration time for the download file (in minutes).
         - `export_format`: Returned file format (csv by default).
 
+        For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
+        Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+
         Returns:
             download id
         """
@@ -534,6 +540,9 @@ def create_output_routes() -> APIRouter:
         - `download_expiration_time`: Expiration time for the download file (in minutes).
         - `export_format`: Returned file format (csv by default).
 
+        For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
+        Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+
         Returns:
             download id
         """
@@ -605,6 +614,9 @@ def create_output_routes() -> APIRouter:
         - `columns_names`: names or regexes (if `query_file` is of type `details`) to select columns (comma separated)
         - `download_expiration_time`: Expiration time for the download file (in minutes).
         - `export_format`: Returned file format (csv by default).
+
+        For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
+        Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
 
         Returns:
             download id
