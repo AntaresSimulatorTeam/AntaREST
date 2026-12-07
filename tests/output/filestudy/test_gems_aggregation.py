@@ -222,15 +222,17 @@ def test_aggregate_unknown_year(output_dir: Path) -> None:
         _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, mc_years=[3]))
 
 
-SCHEMA = {
-    "metric_id": pl.String,
-    "metric_location": pl.String,
-    "breakdown_properties": pl.String,
-    "view_date": pl.Datetime("us"),
-    "scenario_id": pl.Int64,
-    "metric_value": pl.Float64,
-    "scenario_stat": pl.String,
-}
+SCHEMA = pl.Schema(
+    {
+        "metric_id": pl.String(),
+        "metric_location": pl.String(),
+        "breakdown_properties": pl.String(),
+        "view_date": pl.Datetime("us"),
+        "scenario_id": pl.Int64(),
+        "metric_value": pl.Float64(),
+        "scenario_stat": pl.String(),
+    }
+)
 JAN_1 = datetime(2026, 1, 1)
 PER_SCENARIO = ("hourly_per_scenario", "hour", False)
 AREA_CATALOG = "antares_legacy_area_catalog"
