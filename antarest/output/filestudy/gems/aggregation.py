@@ -14,7 +14,7 @@
 Aggregation of the GEMS views of an output, shaped like the aggregation of legacy outputs.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -23,7 +23,21 @@ import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData, OutputAggregationError
 from antarest.output.filestudy.aggregation import AREA_COL, CLUSTER_ID_COL, LINK_COL
-from antarest.output.filestudy.gems.common import VIEW_DATE_COL, get_business_views_file
+from antarest.output.filestudy.gems.business_views import read_view_rows
+from antarest.output.filestudy.gems.common import (
+    BREAKDOWN_PROPERTIES_COL,
+    METRIC_ID_COL,
+    METRIC_LOCATION_COL,
+    METRIC_VALUE_COL,
+    NAME_PROPERTY,
+    SCENARIO_ID_COL,
+    SCENARIO_STAT_COL,
+    VIEW_DATE_COL,
+    breakdown_label,
+    get_business_views_file,
+    parse_breakdown,
+    sort_view_columns,
+)
 from antarest.output.filestudy.gems.views_materialization import parse_gems_view_configs
 from antarest.output.filestudy.model import (
     MCYEAR_COL,
@@ -45,6 +59,8 @@ AREA_CATALOGS: dict[str, str] = {
     MCIndAreasQueryFile.DETAILS_ST_STORAGE.value: "antares_legacy_short_term_storage_catalog",
     MCIndAreasQueryFile.DETAILS_RES.value: "antares_legacy_renewable_cluster_catalog",
 }
+_LABEL_KEYS = [METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL, SCENARIO_STAT_COL]
+_COLUMN_COL = "__column"
 GRANULARITIES: dict[MatrixFrequency, GemsTimeGranularity] = {
     MatrixFrequency.HOURLY: GemsTimeGranularity.HOUR,
     MatrixFrequency.DAILY: GemsTimeGranularity.DAY,
@@ -188,3 +204,120 @@ def _first_date(file: Path) -> datetime | None:
     except (pl.exceptions.PolarsError, OSError) as e:
         raise InvalidGemsViewData(file.name, "the file is not a valid view file") from e
     return first
+
+
+def aggregate_gems_output(
+    output_dir: Path, output_id: str, views: list[GemsTaxonomyViews], query: GemsAggregationQuery
+) -> Iterator[pl.DataFrame]:
+    """
+    Yields one dataframe per location, shaped like the aggregation of legacy outputs:
+    the id columns then one column per metric, breakdown and statistic.
+
+    Raises:
+        OutputAggregationError: if no view answers the query, or if no data matches it.
+        InvalidGemsViewData: if a view config or file is invalid.
+    """
+    selected = select_views(output_dir, output_id, views, query)
+    has_data = False
+    for location in _locations(selected, query.ids_to_consider):
+        frame = _location_frame(selected, location, query)
+        if frame.is_empty():
+            continue
+        has_data = True
+        yield frame
+    if not has_data:
+        raise OutputAggregationError(output_id, "No output data matching the criteria were found")
+
+
+def _locations(selected: list[SelectedView], ids_to_consider: Sequence[str]) -> list[str]:
+    wanted = {location.lower() for location in ids_to_consider}
+    locations = {location for view in selected for location in view.locations}
+    return sorted(location for location in locations if not wanted or location.lower() in wanted)
+
+
+def _location_frame(selected: list[SelectedView], location: str, query: GemsAggregationQuery) -> pl.DataFrame:
+    frames = [_view_frame(view, location, query) for view in selected if location in view.locations]
+    merged = frames[0]
+    for frame in frames[1:]:
+        new_columns = [column for column in frame.columns if column not in merged.columns]
+        merged = merged.join(
+            frame.select(*query.id_columns, *new_columns),
+            on=query.id_columns,
+            how="full",
+            coalesce=True,
+            nulls_equal=True,
+        )
+    return merged.sort(query.id_columns)
+
+
+def _view_frame(view: SelectedView, location: str, query: GemsAggregationQuery) -> pl.DataFrame:
+    rows = read_view_rows(view.file, _row_predicate(location, query))
+    if view.start_date is not None:
+        rows = rows.filter(pl.col(VIEW_DATE_COL).is_not_null())
+    rows = rows.filter(pl.col(METRIC_ID_COL).is_in(list(view.metric_ids)))
+    columns = _column_labels(view, rows, query)
+    rows = rows.join(columns, on=_LABEL_KEYS, nulls_equal=True).with_columns(
+        _id_expressions(location, view.start_date, query)
+    )
+    ids = rows.select(query.id_columns).unique()
+    values = rows.filter(_metric_filter(query))
+    if values.is_empty():
+        return ids
+    kept = set(values[_COLUMN_COL].to_list())
+    ordered = [column for column in columns[_COLUMN_COL].unique(maintain_order=True).to_list() if column in kept]
+    pivoted = values.pivot(on=_COLUMN_COL, index=query.id_columns, values=METRIC_VALUE_COL, aggregate_function="first")
+    return ids.join(pivoted.select(*query.id_columns, *ordered), on=query.id_columns, how="left", nulls_equal=True)
+
+
+def _row_predicate(location: str, query: GemsAggregationQuery) -> pl.Expr:
+    predicate = pl.col(METRIC_LOCATION_COL) == location
+    if not query.statistics and query.mc_years:
+        predicate &= pl.col(SCENARIO_ID_COL).is_in([mc_year - 1 for mc_year in query.mc_years])
+    return predicate
+
+
+def _metric_filter(query: GemsAggregationQuery) -> pl.Expr:
+    if not query.columns_names:
+        return pl.lit(True)
+    wanted = [name.lower() for name in query.columns_names]
+    metric = pl.col(METRIC_ID_COL).str.to_lowercase()
+    if query.statistics:
+        return pl.any_horizontal(metric.str.contains(name, literal=True) for name in wanted)
+    return metric.is_in(wanted)
+
+
+def _id_expressions(location: str, start: datetime | None, query: GemsAggregationQuery) -> list[pl.Expr]:
+    expressions = [
+        pl.lit(location, dtype=pl.String).alias(query.location_column),
+        time_id_expr(query.granularity, start).alias(TIME_ID_COL),
+    ]
+    if not query.statistics:
+        expressions.append((pl.col(SCENARIO_ID_COL) + 1).cast(pl.Int64).alias(MCYEAR_COL))
+    return expressions
+
+
+def _column_labels(view: SelectedView, rows: pl.DataFrame, query: GemsAggregationQuery) -> pl.DataFrame:
+    keys = sort_view_columns(rows.select(_LABEL_KEYS).unique())
+    labels = [
+        _column_label(view, metric_id, breakdown, stat, query.is_details) for metric_id, breakdown, stat in keys.rows()
+    ]
+    keys = keys.with_columns(pl.Series(_COLUMN_COL, [column for column, _ in labels], dtype=pl.String))
+    if query.is_details:
+        keys = keys.with_columns(pl.Series(CLUSTER_ID_COL, [cluster for _, cluster in labels], dtype=pl.String))
+    return keys
+
+
+def _column_label(
+    view: SelectedView, metric_id: str, breakdown: str, stat: str | None, is_details: bool
+) -> tuple[str, str | None]:
+    pairs = parse_breakdown(breakdown)
+    cluster = None
+    if is_details:
+        cluster = next((value for prop, value in pairs if prop == NAME_PROPERTY), None)
+        if cluster is None:
+            raise InvalidGemsViewData(
+                view.file.name, f"the metric '{metric_id}' has no '{NAME_PROPERTY}' breakdown property for its cluster"
+            )
+        pairs = [(prop, value) for prop, value in pairs if prop != NAME_PROPERTY]
+    column = breakdown_label(metric_id, [value for _, value in pairs])
+    return (f"{column} {stat.upper()}" if stat else column), cluster

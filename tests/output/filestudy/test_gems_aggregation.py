@@ -18,7 +18,12 @@ import polars as pl
 import pytest
 
 from antarest.core.exceptions import OutputAggregationError
-from antarest.output.filestudy.gems.aggregation import GemsAggregationQuery, select_views, time_id_expr
+from antarest.output.filestudy.gems.aggregation import (
+    GemsAggregationQuery,
+    aggregate_gems_output,
+    select_views,
+    time_id_expr,
+)
 from antarest.output.filestudy.gems.common import VIEW_DATE_COL
 from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.filestudy.model import (
@@ -138,3 +143,79 @@ def test_select_views_ignores_other_taxonomies(output_dir: Path) -> None:
 def test_select_views_ignores_views_not_materialized(output_dir: Path) -> None:
     with pytest.raises(OutputAggregationError, match="antares_legacy_area_catalog"):
         select_views(output_dir, "o", [], _query(MCIndAreasQueryFile.VALUES))
+
+
+def _aggregate(output_dir: Path, query: GemsAggregationQuery) -> pl.DataFrame:
+    frames = list(aggregate_gems_output(output_dir, "o", extract_gems_views(output_dir), query))
+    return pl.concat(frames, how="diagonal_relaxed")
+
+
+def test_aggregate_mc_ind_area_values(output_dir: Path) -> None:
+    query = _query(MCIndAreasQueryFile.VALUES, ids=("AREA1_NODE",), columns=("ov_cost", "dtg_by_technology"))
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == [
+        "area",
+        "mcYear",
+        "timeId",
+        "OV_COST",
+        "gas / DTG_BY_TECHNOLOGY",
+        "nuclear / DTG_BY_TECHNOLOGY",
+    ]
+    assert df["area"].unique().to_list() == ["area1_node"]
+    assert df["mcYear"].to_list() == [1, 1, 1, 2, 2, 2]
+    assert df["timeId"].to_list() == [1, 2, 3, 1, 2, 3]
+    assert df["OV_COST"].to_list() == [3950350.0, 3959353.0, 2248783.0, 3436552.0, 3415545.0, 36815.0]
+    assert df.row(0) == ("area1_node", 1, 1, 3950350.0, 324.0, 2930.0)
+
+
+def test_aggregate_mc_all_area_values(output_dir: Path) -> None:
+    query = _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL, ids=("area1_node",), columns=("OV_COST",))
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == ["area", "timeId", "OV_COST EXP", "OV_COST STD", "OV_COST MIN", "OV_COST MAX"]
+    assert df.rows() == [("area1_node", 1, 3649555811.5, 995431972.5, 2654123839.0, 4644987784.0)]
+
+
+def test_aggregate_mc_ind_link_values_of_one_year(output_dir: Path) -> None:
+    query = _query(MCIndLinksQueryFile.VALUES, ids=("area1_area2_link",), columns=("FLOW_LIN",), mc_years=[1])
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == ["link", "mcYear", "timeId", "FLOW_LIN"]
+    assert df.rows() == [("area1_area2_link", 1, t, -200.0) for t in (1, 2, 3)]
+
+
+def test_aggregate_all_locations_and_years(output_dir: Path) -> None:
+    df = _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES))
+
+    assert df["area"].unique().sort().to_list() == ["area1_node", "area2_node", "area3_node"]
+    assert df.height == 3 * 2 * 3
+
+
+def test_columns_filter_is_exact_in_mc_ind(output_dir: Path) -> None:
+    df = _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, ids=("area1_node",), columns=("cost",)))
+
+    assert df.columns == ["area", "mcYear", "timeId"]
+    assert df.height == 6
+
+
+def test_columns_filter_is_a_substring_in_mc_all(output_dir: Path) -> None:
+    query = _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL, ids=("area1_node",), columns=("cost",))
+
+    df = _aggregate(output_dir, query)
+
+    assert {"OV_COST EXP", "OP_COST EXP", "NP_COST EXP"} <= set(df.columns)
+    assert "LOAD EXP" not in df.columns
+
+
+def test_aggregate_unknown_location(output_dir: Path) -> None:
+    with pytest.raises(OutputAggregationError, match="No output data matching the criteria"):
+        _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, ids=("unknown",)))
+
+
+def test_aggregate_unknown_year(output_dir: Path) -> None:
+    with pytest.raises(OutputAggregationError, match="No output data matching the criteria"):
+        _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, mc_years=[3]))
