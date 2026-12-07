@@ -313,3 +313,40 @@ def test_details_without_name_is_invalid(output_dir: Path) -> None:
 
     with pytest.raises(InvalidGemsViewData, match="view_renewable--hourly_per_scenario.parquet"):
         _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
+
+
+def test_views_on_the_same_catalog_are_merged(output_dir: Path) -> None:
+    rows: list[Row] = [
+        ("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None),
+        ("OV_COST", "area1_node", "{}", JAN_1, 0, -1.0, None),
+    ]
+    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA", "OV_COST"], {PER_SCENARIO: rows})
+    query = _query(MCIndAreasQueryFile.VALUES, ids=("area1_node",), columns=("OV_COST", "EXTRA"))
+
+    df = _aggregate(output_dir, query)
+
+    assert df.columns == ["area", "mcYear", "timeId", "OV_COST", "EXTRA"]
+    assert df.row(0) == ("area1_node", 1, 1, 3950350.0, 7.0)
+    assert df["EXTRA"].to_list()[1:] == [None] * 5
+
+
+def test_merged_views_must_all_have_the_pattern(output_dir: Path) -> None:
+    rows: list[Row] = [("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None)]
+    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA"], {PER_SCENARIO: rows})
+
+    with pytest.raises(OutputAggregationError, match="view_costs"):
+        _aggregate(output_dir, _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL))
+
+
+def test_undated_rows_are_ignored(output_dir: Path) -> None:
+    rows: list[Row] = [
+        ("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None),
+        ("UNDATED", "area1_node", "{}", None, None, 0.0, None),
+    ]
+    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA", "UNDATED"], {PER_SCENARIO: rows})
+    query = _query(MCIndAreasQueryFile.VALUES, ids=("area1_node",), columns=("EXTRA", "UNDATED"))
+
+    df = _aggregate(output_dir, query)
+
+    assert "UNDATED" not in df.columns
+    assert df["mcYear"].null_count() == 0
