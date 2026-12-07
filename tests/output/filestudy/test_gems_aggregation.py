@@ -14,9 +14,17 @@ from datetime import datetime
 
 import polars as pl
 
-from antarest.output.filestudy.gems.aggregation import time_id_expr
+from antarest.output.filestudy.gems.aggregation import GemsAggregationQuery, time_id_expr
 from antarest.output.filestudy.gems.common import VIEW_DATE_COL
+from antarest.output.filestudy.model import (
+    MCAllAreasQueryFile,
+    MCAllLinksQueryFile,
+    MCIndAreasQueryFile,
+    MCIndLinksQueryFile,
+    QueryFileType,
+)
 from antarest.study.business.model.gems.view import GemsTimeGranularity
+from antarest.study.model import MatrixFrequency
 
 HOUR = GemsTimeGranularity.HOUR
 DAY = GemsTimeGranularity.DAY
@@ -44,3 +52,37 @@ def test_time_id_counts_periods_from_the_first_date() -> None:
 
 def test_time_id_of_an_undated_file_is_one() -> None:
     assert _time_ids(HOUR, [None]) == [1]
+
+
+def _query(
+    query_file: QueryFileType,
+    frequency: MatrixFrequency = MatrixFrequency.HOURLY,
+    ids: tuple[str, ...] = (),
+    columns: tuple[str, ...] = (),
+    mc_years: list[int] | None = None,
+) -> GemsAggregationQuery:
+    return GemsAggregationQuery(query_file, frequency, ids, columns, mc_years)
+
+
+def test_query_catalog() -> None:
+    assert _query(MCIndAreasQueryFile.VALUES).catalog == "antares_legacy_area_catalog"
+    assert _query(MCAllLinksQueryFile.VALUES).catalog == "antares_legacy_link_catalog"
+    assert _query(MCIndAreasQueryFile.DETAILS).catalog == "antares_legacy_thermal_cluster_catalog"
+    assert _query(MCAllAreasQueryFile.DETAILS_ST_STORAGE).catalog == "antares_legacy_short_term_storage_catalog"
+    assert _query(MCIndAreasQueryFile.DETAILS_RES).catalog == "antares_legacy_renewable_cluster_catalog"
+
+
+def test_query_id_columns() -> None:
+    assert _query(MCIndAreasQueryFile.VALUES).id_columns == ["area", "mcYear", "timeId"]
+    assert _query(MCAllAreasQueryFile.VALUES).id_columns == ["area", "timeId"]
+    assert _query(MCIndLinksQueryFile.VALUES).id_columns == ["link", "mcYear", "timeId"]
+    assert _query(MCAllLinksQueryFile.VALUES).id_columns == ["link", "timeId"]
+    assert _query(MCIndAreasQueryFile.DETAILS).id_columns == ["area", "cluster", "mcYear", "timeId"]
+    assert _query(MCAllAreasQueryFile.DETAILS_RES).id_columns == ["area", "cluster", "timeId"]
+
+
+def test_query_pattern() -> None:
+    assert _query(MCIndAreasQueryFile.VALUES, MatrixFrequency.DAILY).granularity is DAY
+    assert _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL).granularity is YEAR
+    assert _query(MCIndAreasQueryFile.VALUES).statistics is False
+    assert _query(MCAllAreasQueryFile.VALUES).statistics is True
