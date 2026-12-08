@@ -123,17 +123,17 @@ function FileTable(props: PropType) {
                   <TableCell component="th" scope="row" key="name">
                     <Box sx={{ display: "flex", alignItems: "center" }}>
                       {copyId && (
-                        <IconButton
-                          onClick={() => navigator.clipboard.writeText(row.id as string)}
-                          sx={{
-                            mx: 1,
-                            color: "action.active",
-                          }}
-                        >
-                          <Tooltip title={t("global.copyId") as string}>
+                        <Tooltip title={t("global.copyId")}>
+                          <IconButton
+                            onClick={() => navigator.clipboard.writeText(row.id as string)}
+                            sx={{
+                              mx: 1,
+                              color: "action.active",
+                            }}
+                          >
                             <ContentCopyIcon sx={{ height: "20px", width: "20px" }} />
-                          </Tooltip>
-                        </IconButton>
+                          </IconButton>
+                        </Tooltip>
                       )}
                       <Typography>{row.name}</Typography>
                     </Box>
@@ -148,16 +148,16 @@ function FileTable(props: PropType) {
                     }}
                     key="actions"
                   >
-                    <IconButton
-                      onClick={() => onRead(row.id as string)}
-                      sx={{
-                        color: "action.active",
-                      }}
-                    >
-                      <Tooltip title={t("global.view") as string}>
+                    <Tooltip title={t("global.view")}>
+                      <IconButton
+                        onClick={() => onRead(row.id as string)}
+                        sx={{
+                          color: "action.active",
+                        }}
+                      >
                         <VisibilityIcon />
-                      </Tooltip>
-                    </IconButton>
+                      </IconButton>
+                    </Tooltip>
                     {onFileDownload && (
                       <DownloadLink
                         title={t("global.download") as string}
@@ -167,29 +167,29 @@ function FileTable(props: PropType) {
                       </DownloadLink>
                     )}
                     {allowDelete && (
-                      <IconButton
-                        onClick={() => setOpenConfirmationModal(row.id as string)}
-                        sx={{
-                          color: "error.light",
-                        }}
-                      >
-                        <Tooltip title={t("global.delete") as string}>
+                      <Tooltip title={t("global.delete")}>
+                        <IconButton
+                          onClick={() => setOpenConfirmationModal(row.id as string)}
+                          sx={{
+                            color: "error.light",
+                          }}
+                        >
                           <DeleteIcon />
-                        </Tooltip>
-                      </IconButton>
+                        </IconButton>
+                      </Tooltip>
                     )}
                     {onAssign && (
-                      <IconButton
-                        onClick={() => onAssign(row.id as string)}
-                        sx={{
-                          ml: 1,
-                          color: "primary.main",
-                        }}
-                      >
-                        <Tooltip title={t("global.assign") as string}>
+                      <Tooltip title={t("global.assign")}>
+                        <IconButton
+                          onClick={() => onAssign(row.id as string)}
+                          sx={{
+                            ml: 1,
+                            color: "primary.main",
+                          }}
+                        >
                           <ArrowForwardIcon />
-                        </Tooltip>
-                      </IconButton>
+                        </IconButton>
+                      </Tooltip>
                     )}
                   </TableCell>
                 </TableRow>

@@ -985,6 +985,8 @@
   "studies.tree.error.folderUnavailable": "The folder is no longer available in the Study Explorer.",
   "studies.tree.unscannedStudyFolder": "Unscanned study",
   "studies.tree.addRootDirectory": "Add root directory",
+  "studies.tree.addSubDirectory": "Add subdirectory",
+  "studies.tree.renameDirectory": "Rename directory",
   "studies.tree.noDirectories": "No directories found",
   "studies.tree.deleteDirectory.title": "Delete directory",
   "studies.deleteDirectory.title": "Delete Directory",

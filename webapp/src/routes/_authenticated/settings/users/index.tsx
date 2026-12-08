@@ -34,6 +34,7 @@ import {
   ListItemIcon,
   ListItemText,
   Skeleton,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { createFileRoute } from "@tanstack/react-router";
@@ -205,12 +206,16 @@ function Users() {
                       </Box>
                     ) : (
                       <>
-                        <IconButton onClick={() => setUserToEdit(user)}>
-                          <EditIcon />
-                        </IconButton>
-                        <IconButton edge="end" onClick={() => setUserToDelete(user)}>
-                          <DeleteIcon />
-                        </IconButton>
+                        <Tooltip title={t("global.edit")}>
+                          <IconButton onClick={() => setUserToEdit(user)}>
+                            <EditIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t("global.delete")}>
+                          <IconButton edge="end" onClick={() => setUserToDelete(user)}>
+                            <DeleteIcon />
+                          </IconButton>
+                        </Tooltip>
                       </>
                     )
                   }

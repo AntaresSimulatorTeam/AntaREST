@@ -986,6 +986,8 @@
   "studies.tree.error.folderUnavailable": "Le dossier n’est plus disponible dans l’explorateur d’études.",
   "studies.tree.unscannedStudyFolder": "Étude non scannée",
   "studies.tree.addRootDirectory": "Ajouter un répertoire racine",
+  "studies.tree.addSubDirectory": "Ajouter un sous-répertoire",
+  "studies.tree.renameDirectory": "Renommer le répertoire",
   "studies.tree.deleteDirectory.title": "Supprimer le répertoire",
   "studies.tree.noDirectories": "Aucun répertoire trouvé",
   "studies.deleteDirectory.title": "Supprimer le répertoire",
