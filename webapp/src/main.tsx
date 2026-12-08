@@ -22,7 +22,6 @@ import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import PageNotFound from "./app/PageNotFound";
 import { routeTree } from "./routeTree.gen";
-import { preserveOutputSelectionIds } from "./routes/_authenticated/studies/$studyId/explore/outputs/$outputId/-search";
 
 if (import.meta.env.DEV) {
   // Remove message from Emotion library about unsafe usage in SSR
@@ -40,7 +39,6 @@ if (import.meta.env.DEV) {
 
 const router = createRouter({
   routeTree,
-  rewrite: { input: preserveOutputSelectionIds },
   context: {
     auth: {
       isAuthenticated: false,

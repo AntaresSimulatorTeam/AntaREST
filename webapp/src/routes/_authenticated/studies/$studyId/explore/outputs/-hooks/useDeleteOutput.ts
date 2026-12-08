@@ -28,7 +28,7 @@ function useDeleteOutput(studyId: Study["id"]) {
 
   return useMutation({
     ...outputMutations.delete(studyId),
-    onMutate: async (outputId) => {
+    onMutate: async ({ outputId }) => {
       await queryClient.cancelQueries({ queryKey: queryListKey });
 
       const prevOutputs = queryClient.getQueryData(queryListKey);
@@ -42,7 +42,7 @@ function useDeleteOutput(studyId: Study["id"]) {
 
       return { outputToDelete };
     },
-    onError: (error, outputId, onMutateResult) => {
+    onError: (error, { outputId }, onMutateResult) => {
       const { outputToDelete } = onMutateResult || {};
 
       if (outputToDelete) {

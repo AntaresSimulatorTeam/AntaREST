@@ -26,6 +26,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -54,13 +55,18 @@ test("switching studies dismisses an unconfirmed deletion and preserves a confir
     ]);
   }
 
-  const root = createRootRoute();
+  const root = createRootRoute({
+    component: () => (
+      <DialogProvider>
+        <Outlet />
+      </DialogProvider>
+    ),
+  });
   const authenticated = createRoute({ getParentRoute: () => root, id: "_authenticated" });
   const list = createRoute({
     getParentRoute: () => authenticated,
     path: "studies/$studyId/explore/outputs/",
     component: outputsRoute.options.component,
-    remountDeps: outputsRoute.options.remountDeps,
   });
   const router = createRouter({
     routeTree: root.addChildren([authenticated.addChildren([list])]),
@@ -70,9 +76,7 @@ test("switching studies dismisses an unconfirmed deletion and preserves a confir
 
   render(
     <ThemeProvider theme={createTheme({ cssVariables: true })}>
-      <DialogProvider>
-        <RouterProvider router={router} />
-      </DialogProvider>
+      <RouterProvider router={router} />
     </ThemeProvider>,
     { wrapper: createQueryWrapper(client) },
   );

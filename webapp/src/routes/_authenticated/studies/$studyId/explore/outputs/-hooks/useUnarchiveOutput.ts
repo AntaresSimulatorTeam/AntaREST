@@ -31,7 +31,7 @@ function useUnarchiveOutput(studyId: Study["id"]) {
 
   return useMutation({
     ...outputMutations.unarchive(studyId),
-    onMutate: async (outputId) => {
+    onMutate: async ({ outputId }) => {
       await queryClient.cancelQueries({ queryKey: queryListKey });
 
       const prevOutputs = queryClient.getQueryData(queryListKey);
@@ -49,7 +49,7 @@ function useUnarchiveOutput(studyId: Study["id"]) {
 
       return { outputToUnarchive };
     },
-    onSuccess: async (taskId, outputId, onMutateResult) => {
+    onSuccess: async (taskId, { outputId }, onMutateResult) => {
       const { outputToUnarchive } = onMutateResult || {};
 
       await waitForOutputArchiveTask(queryClient, taskId);
@@ -63,7 +63,7 @@ function useUnarchiveOutput(studyId: Study["id"]) {
         );
       }
     },
-    onError: (error, outputId, onMutateResult) => {
+    onError: (error, { outputId }, onMutateResult) => {
       const { outputToUnarchive } = onMutateResult || {};
 
       if (outputToUnarchive) {

@@ -13,7 +13,6 @@
  */
 
 import CustomScrollbar from "@/components/CustomScrollbar";
-import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import DigestDialog from "@/components/dialogs/DigestDialog";
 import ViewWrapper from "@/components/page/ViewWrapper";
 import RouterLink from "@/components/router/RouterLink";
@@ -49,7 +48,7 @@ import {
 } from "@mui/material";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import useArchiveOutput from "./-hooks/useArchiveOutput";
 import useDeleteOutput from "./-hooks/useDeleteOutput";
@@ -60,16 +59,13 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
   loader: async ({ context, params: { studyId } }) => {
     await context.queryClient.ensureQueryData(jobQueries.list(studyId));
   },
-  // Close the route's delete confirmation on a study change, even if both runs have the same ID.
-  remountDeps: ({ params }) => params.studyId,
   component: Outputs,
 });
 
 function Outputs() {
   const { studyId } = Route.useParams();
   const { t } = useTranslation();
-  const { openDialog } = useDialog();
-  const [outputToDelete, setOutputToDelete] = useState<Output>();
+  const { openDialog, confirm } = useDialog();
   const archiveOutput = useArchiveOutput(studyId);
   const unarchiveOutput = useUnarchiveOutput(studyId);
   const deleteOutput = useDeleteOutput(studyId);
@@ -102,12 +98,24 @@ function Outputs() {
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  const handleArchive = (output: Output) => {
-    archiveOutput.mutate(output.id);
+  const handleArchive = ({ id: outputId }: Output) => {
+    archiveOutput.mutate({ outputId });
   };
 
-  const handleUnarchive = (output: Output) => {
-    unarchiveOutput.mutate(output.id);
+  const handleUnarchive = ({ id: outputId }: Output) => {
+    unarchiveOutput.mutate({ outputId });
+  };
+
+  const handleDelete = async ({ id: outputId, name: outputName }: Output) => {
+    const isConfirmed = await confirm({
+      content: t("results.question.deleteOutput", { outputName }),
+      alert: "error",
+      titleIcon: DeleteIcon,
+    });
+
+    if (isConfirmed) {
+      deleteOutput.mutate({ outputId });
+    }
   };
 
   const handleDownload = (job: Job) => {
@@ -119,10 +127,6 @@ function Outputs() {
       <DigestDialog open studyId={job.studyId} outputId={job.outputId} onOk={onClose} />
     ));
   };
-
-  ////////////////////////////////////////////////////////////////
-  // Render helpers
-  ////////////////////////////////////////////////////////////////
 
   const renderCreationDate = (job: Job) => {
     return (
@@ -298,7 +302,7 @@ function Outputs() {
                         output,
                         tooltip: t("global.delete"),
                         icon: <DeleteIcon />,
-                        onClick: setOutputToDelete,
+                        onClick: handleDelete,
                       })}
                     </Stack>
                   </TableCell>
@@ -318,20 +322,6 @@ function Outputs() {
           </TableBody>
         </Table>
       </Paper>
-      {outputToDelete && (
-        <ConfirmationDialog
-          open
-          alert="error"
-          titleIcon={DeleteIcon}
-          onConfirm={() => {
-            deleteOutput.mutate(outputToDelete.id);
-            setOutputToDelete(undefined);
-          }}
-          onCancel={() => setOutputToDelete(undefined)}
-        >
-          {t("results.question.deleteOutput", { outputName: outputToDelete.name })}
-        </ConfirmationDialog>
-      )}
     </ViewWrapper>
   );
 }

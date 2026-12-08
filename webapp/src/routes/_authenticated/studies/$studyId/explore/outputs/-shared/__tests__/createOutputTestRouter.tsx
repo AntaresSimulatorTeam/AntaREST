@@ -19,7 +19,6 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { Route as outputRoute } from "../../$outputId/index";
-import { preserveOutputSelectionIds } from "../../$outputId/-search";
 
 export function createOutputTestRouter(href: string, component = outputRoute.options.component) {
   const root = createRootRoute();
@@ -42,7 +41,6 @@ export function createOutputTestRouter(href: string, component = outputRoute.opt
 
   return createRouter({
     routeTree,
-    rewrite: { input: preserveOutputSelectionIds },
     defaultPendingMinMs: 0,
     history: createMemoryHistory({ initialEntries: [href] }),
   });

@@ -31,7 +31,7 @@ function useArchiveOutput(studyId: Study["id"]) {
 
   return useMutation({
     ...outputMutations.archive(studyId),
-    onMutate: async (outputId) => {
+    onMutate: async ({ outputId }) => {
       await queryClient.cancelQueries({ queryKey: queryListKey });
 
       const prevOutputs = queryClient.getQueryData(queryListKey);
@@ -49,7 +49,7 @@ function useArchiveOutput(studyId: Study["id"]) {
 
       return { outputToArchive };
     },
-    onSuccess: async (taskId, outputId, onMutateResult) => {
+    onSuccess: async (taskId, { outputId }, onMutateResult) => {
       const { outputToArchive } = onMutateResult || {};
 
       await waitForOutputArchiveTask(queryClient, taskId);
@@ -61,7 +61,7 @@ function useArchiveOutput(studyId: Study["id"]) {
         );
       }
     },
-    onError: (error, outputId, onMutateResult) => {
+    onError: (error, { outputId }, onMutateResult) => {
       const { outputToArchive } = onMutateResult || {};
 
       if (outputToArchive) {

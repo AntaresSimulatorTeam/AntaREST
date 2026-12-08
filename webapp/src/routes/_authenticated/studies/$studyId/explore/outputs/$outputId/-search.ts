@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import { defaultParseSearch, getRouteApi } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import z from "zod";
 
 export const outputRoute = getRouteApi(
@@ -21,38 +21,15 @@ export const outputRoute = getRouteApi(
 
 const selectionId = z.string().min(1).optional().catch(undefined);
 
-const selectionSchema = z.object({
+const searchSchema = z.object({
   category: selectionId,
   view: selectionId,
   location: selectionId,
   aggregation: selectionId,
-});
-
-const searchSchema = selectionSchema.extend({
   mode: z.literal("files").optional().catch(undefined),
 });
 
 export type GemsOutputSearch = z.infer<typeof searchSchema>;
-
-export function preserveOutputSelectionIds({ url }: { url: URL }) {
-  if (!url.search || !/^\/studies\/[^/]+\/explore\/outputs\/[^/]+\/?$/i.test(url.pathname)) {
-    return url;
-  }
-
-  // TanStack reads unquoted values like 1.0 or true as JSON before route validation.
-  // Quote literal IDs from external links; links copied from the app already parse as strings.
-  const parsed: Record<string, unknown> = defaultParseSearch(url.search);
-
-  for (const key of Object.keys(selectionSchema.shape)) {
-    const values = url.searchParams.getAll(key);
-
-    if (values.length === 1 && typeof parsed[key] !== "string") {
-      url.searchParams.set(key, JSON.stringify(values[0]));
-    }
-  }
-
-  return url;
-}
 
 export function validateOutputSearch(search: Record<string, unknown>): GemsOutputSearch {
   return searchSchema.parse(search);

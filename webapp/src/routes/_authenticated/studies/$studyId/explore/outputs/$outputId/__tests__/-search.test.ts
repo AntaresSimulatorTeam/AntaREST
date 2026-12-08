@@ -12,38 +12,26 @@
  * This file is part of the Antares project.
  */
 
-import { defaultStringifySearch } from "@tanstack/react-router";
 import { createOutputTestRouter } from "../../-shared/__tests__/createOutputTestRouter";
 
-const selection = {
-  category: "true",
-  view: "1.0",
-  location: "9007199254740993",
-  aggregation: "null",
-};
-
-test.each([
-  ["hand-built", `?${new URLSearchParams(selection)}`],
-  ["copied", defaultStringifySearch(selection)],
-])("preserves literal selection IDs in a %s output link", async (_source, search) => {
-  const router = createOutputTestRouter(`/studies/study/explore/outputs/run${search}`, () => null);
-
+test("a copied output link preserves selection IDs that look like JSON values", async () => {
+  const selection = {
+    category: "true",
+    view: "1.0",
+    location: "9007199254740993",
+    aggregation: "null",
+  };
+  const router = createOutputTestRouter("/studies/study/explore/outputs", () => null);
   await router.load();
 
-  expect(router.state.matches.at(-1)?.search).toMatchObject(selection);
-});
+  await router.navigate({
+    to: "/studies/$studyId/explore/outputs/$outputId",
+    params: { studyId: "study", outputId: "run" },
+    search: selection,
+  });
 
-test("reapplies output ID parsing on Back without changing search parsing on other routes", async () => {
-  const outputs = "/studies/study/explore/outputs";
-  const router = createOutputTestRouter(`${outputs}/run?location=1.0`, () => null);
+  const reopened = createOutputTestRouter(router.history.location.href, () => null);
+  await reopened.load();
 
-  router.history.push(`${outputs}?location=1.0`);
-  await router.load();
-
-  expect(router.state.location.search).toMatchObject({ location: 1 });
-
-  router.history.back();
-  await router.load();
-
-  expect(router.state.matches.at(-1)?.search).toMatchObject({ location: "1.0" });
+  expect(reopened.state.matches.at(-1)?.search).toMatchObject(selection);
 });

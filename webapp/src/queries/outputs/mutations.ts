@@ -15,12 +15,14 @@
 import { archiveOutput, deleteOutput, unarchiveOutput } from "@/services/api/studies/outputs";
 import { materializeGemsViews } from "@/services/api/studies/outputs/gemsViews";
 import type { GemsViewsState } from "@/services/api/studies/outputs/gemsViews/types";
-import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
+import type { OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
 import { isTaskFinished } from "@/services/api/tasks/utils";
 import { mutationOptions } from "@tanstack/react-query";
 import { taskQueries } from "../tasks/queries";
 import { outputKeys } from "./keys";
+
+type OutputMutationVariables = Omit<OutputParams, "studyId">;
 
 export const outputMutations = {
   materializeGemsViews: (output: OutputParams) =>
@@ -68,8 +70,9 @@ export const outputMutations = {
   delete: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.delete(studyId),
-      mutationFn: async (outputId: Output["id"], { client }) => {
+      mutationFn: async ({ outputId }: OutputMutationVariables, { client }) => {
         const output = { studyId, outputId };
+
         await deleteOutput(output);
         client.removeQueries({ queryKey: outputKeys.detail(output) });
       },
@@ -78,13 +81,13 @@ export const outputMutations = {
   archive: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.archive(studyId),
-      mutationFn: (outputId: Output["id"]) => archiveOutput({ studyId, outputId }),
+      mutationFn: ({ outputId }: OutputMutationVariables) => archiveOutput({ studyId, outputId }),
     });
   },
   unarchive: (studyId: Study["id"]) => {
     return mutationOptions({
       mutationKey: outputKeys.unarchive(studyId),
-      mutationFn: (outputId: Output["id"]) => unarchiveOutput({ studyId, outputId }),
+      mutationFn: ({ outputId }: OutputMutationVariables) => unarchiveOutput({ studyId, outputId }),
     });
   },
 };

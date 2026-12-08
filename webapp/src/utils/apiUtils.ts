@@ -20,8 +20,10 @@ const INFINITY_LITERAL = "Infinity";
 const NEGATIVE_INFINITY_LITERAL = "-Infinity";
 
 /**
+ * Extracts an error message for display in the UI.
+ *
  * @param error - A caught request or application error.
- * @returns The backend description when available, otherwise the original error message.
+ * @returns The backend's non-blank `description` for Axios errors, otherwise the original error message.
  */
 export function getErrorMessage(error: unknown): string {
   if (isAxiosError<{ description?: unknown }>(error)) {

@@ -78,7 +78,8 @@ function ListPanel<TItem extends ListPanelItem>({
     return list.filter((item) => isSearchMatching(searches, item.label));
   }, [multipleSearch, searchValues, inputSearchValue, disableSearch, list]);
 
-  // A hidden panel can reactivate its effects. Clear the filter only when its search mode changes.
+  // An effect can run again even when `multipleSearch` hasn't changed.
+  // Compare modes during render to avoid clearing the user's filter in that case.
   if (previousMultipleSearch !== multipleSearch) {
     setPreviousMultipleSearch(multipleSearch);
     setSearchValues([]);
