@@ -1053,6 +1053,12 @@ class GemsParameterNotFound(HTTPException):
 
 
 class GemsTaxonomyNotFound(HTTPException):
-    def __init__(self, taxonomy: str, study_id: str) -> None:
-        message = f"Taxonomy '{taxonomy}' not found inside study {study_id}"
+    def __init__(self, taxonomy: str, library_id: str, study_id: str) -> None:
+        message = f"Taxonomy '{taxonomy}' referenced by library '{library_id}' not found inside study {study_id}"
+        super().__init__(HTTPStatus.CONFLICT, message)
+
+
+class GemsTaxonomyCategoryNotFound(HTTPException):
+    def __init__(self, category: str, model_id: str, study_id: str) -> None:
+        message = f"Taxonomy category '{category}' of model '{model_id}' not found inside study {study_id}"
         super().__init__(HTTPStatus.CONFLICT, message)

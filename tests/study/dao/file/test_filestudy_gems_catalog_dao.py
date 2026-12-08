@@ -87,7 +87,7 @@ def test_conversion_roundtrip(
     db_dao = dao_10_2
     file_dao = filestudy_dao_v10_2
     prepare_catalog_taxonomy(file_dao)
-    file_dao.save_library(GemsLibrary(id="test_library"))
+    file_dao.save_library(GemsLibrary(id="test_library", taxonomy="antares_legacy_taxonomy"))
     expected = []
     if with_catalogs:
         expected = [gems_catalog, gems_catalog.model_copy(update={"id": "second_catalog"})]

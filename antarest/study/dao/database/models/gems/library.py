@@ -25,7 +25,7 @@ GEMS_LIBRARY_METADATA_TABLE = Table(
     Column("id", String(255), primary_key=True),
     Column("description", String(), nullable=True),
     Column("version", String(36), nullable=True),
-    Column("taxonomy", String(255), nullable=True),
+    Column("taxonomy", String(255), nullable=False),
     ForeignKeyConstraint(["study_data_id"], ["study_data.study_data_id"], ondelete="CASCADE"),
     ForeignKeyConstraint(
         ["study_data_id", "taxonomy"],
@@ -58,7 +58,7 @@ GEMS_MODELS_TABLE = Table(
     Column("id", String(255), primary_key=True),
     Column("library_id", String(255), primary_key=True),
     Column("description", String(), nullable=True),
-    Column("taxonomy_category", String(), nullable=True),
+    Column("taxonomy_category", String(), nullable=False),
     Column("properties", String(), nullable=True),
     Column("binding_constraints", String(), nullable=False),
     Column("extra_outputs", String(), nullable=False),

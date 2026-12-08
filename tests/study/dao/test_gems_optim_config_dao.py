@@ -26,6 +26,7 @@ from antarest.study.storage.rawstudy.model.filesystem.factory import StudyFactor
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from antarest.study.storage.variantstudy.model.command_context import CommandContext
 from tests.conftest import build_filesystem_dao
+from tests.study.dao.conftest import add_taxonomy_file_to_study_dao
 
 ASSETS_PATH = Path(__file__).parent / "assets" / "gems" / "optim-config"
 EXAMPLES = ["frontal", "sequential", "parallel", "benders"]
@@ -56,12 +57,20 @@ def _build_library(config: GemsOptimConfig) -> GemsLibrary:
         models.append(
             {
                 "id": split_library_and_model_id(model.id)[1],
+                "taxonomy-category": "consumption",
                 "variables": [{"id": v, "variable-type": "continuous"} for v in variables],
                 "constraints": [{"id": c, "expression": "x = 0"} for c in constraints],
                 "objective-contributions": [{"id": o, "expression": "x"} for o in contributions],
             }
         )
-    return GemsLibrary.model_validate({"id": library_ids.pop(), "models": models})
+    return GemsLibrary.model_validate(
+        {"id": library_ids.pop(), "taxonomy": "antares_legacy_taxonomy", "models": models}
+    )
+
+
+def _save_library(dao: StudyDao, config: GemsOptimConfig) -> None:
+    add_taxonomy_file_to_study_dao(dao)
+    dao.save_library(_build_library(config))
 
 
 def _check_optim_config_equality(config: GemsOptimConfig | None, expected: GemsOptimConfig) -> None:
@@ -98,7 +107,7 @@ def test_roundtrip_on_real_examples(dao_10_2: StudyDao, example: str) -> None:
     assert dao.get_optim_config() is None
 
     config = _load_example(example)
-    dao.save_library(_build_library(config))
+    _save_library(dao, config)
     dao.save_optim_config(config)
     _check_optim_config_equality(dao.get_optim_config(), config)
 
@@ -116,7 +125,7 @@ def test_db_foreign_keys(dao_10_2: StudyDao) -> None:
     with pytest.raises(IntegrityError):
         dao.save_optim_config(config)
 
-    dao.save_library(_build_library(config))
+    _save_library(dao, config)
 
     # Fake constraint inside "out-of-bounds-processing" -> Should raise
     fake_constraint_oob = {"out-of-bounds-processing": {"constraints": [{"id": "unknown", "mode": "drop"}]}}
@@ -203,7 +212,7 @@ def test_conversion_always_write_a_file(
 ) -> None:
     dao = dao_10_2
     config = _load_example("frontal")
-    dao.save_library(_build_library(config))
+    _save_library(dao, config)
 
     assert dao.get_optim_config() is None
 
@@ -234,7 +243,6 @@ def test_heuristics(dao_10_2: StudyDao) -> None:
         ]
     }
     optim_config = GemsOptimConfig.model_validate(args)
-    library = _build_library(optim_config)
-    dao.save_library(library)
+    _save_library(dao, optim_config)
     dao.save_optim_config(optim_config)
     assert dao.get_optim_config() == optim_config

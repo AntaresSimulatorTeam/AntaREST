@@ -120,7 +120,7 @@ class _GemsModels(AntaresBaseModel):
 
     id: GemsId
     description: str | None = None
-    taxonomy_category: str | None = None
+    taxonomy_category: str = Field(min_length=1)
     properties: list[_GemsModelsProperties] = Field(default_factory=list)
     parameters: list[_GemsModelsParameters] = Field(default_factory=list)
     ports: list[_GemsModelsPorts] = Field(default_factory=list)
@@ -141,6 +141,6 @@ class GemsLibrary(AntaresBaseModel):
     id: str
     description: str | None = None
     version: str | None = None
-    taxonomy: str | None = None
+    taxonomy: str = Field(min_length=1)
     port_types: list[_GemsPortType] = Field(default_factory=list)
     models: list[_GemsModels] = Field(default_factory=list)
