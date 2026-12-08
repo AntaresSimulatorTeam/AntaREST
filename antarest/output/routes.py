@@ -392,9 +392,14 @@ def create_output_routes() -> APIRouter:
             study_id, output_id, view_id, time_granularity, metric_location, metric_id
         )
         buffer = BytesIO()
-        export_format.export_table(
-            pd.DataFrame(data=variable_view.data), buffer, with_header=with_header, with_index=with_index
-        )
+        df = pd.DataFrame(data=variable_view.data)
+        if with_header:
+            df.columns = variable_view.columns
+        if with_index:
+            matrix_index = variable_view.index
+            matrix_index.set_as_df_index(df)
+
+        export_format.export_table(df, buffer, with_header=with_header, with_index=with_index)
         return Response(status_code=HTTPStatus.OK, content=buffer.getvalue(), media_type=export_format.media_type)
 
     @bp.get(

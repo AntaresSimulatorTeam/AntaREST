@@ -13,6 +13,7 @@
 from datetime import datetime
 from typing import TypeAlias
 
+import pandas as pd
 from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -65,6 +66,13 @@ class GemsViewIndex(AntaresBaseModel):
     steps: int
     time_granularity: GemsTimeGranularity
     step_size: int = Field(description="Number of periods of the time granularity between two rows.")
+
+    def set_as_df_index(self, df: pd.DataFrame) -> None:
+        if self.start_date is None:
+            raise ValueError("'start_date' being None, we cannot set the DataFrame index based on it.")
+        start_date_as_str = self.start_date.strftime("%Y-%m-%d %H:%M:%S.%f")
+        time_column = pd.date_range(start=start_date_as_str, periods=len(df), freq=self.time_granularity.value[0])
+        df.index = time_column
 
 
 class GemsViewMatrix(AntaresBaseModel):
