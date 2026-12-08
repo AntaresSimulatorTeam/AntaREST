@@ -107,12 +107,16 @@ def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsVaria
 
     matrix = (
         rows.sort(VIEW_DATE_COL)
-        .pivot(on=SCENARIO_ID_COL, index=VIEW_DATE_COL, values=METRIC_VALUE_COL, sort_columns=True)
+        .pivot(on=SCENARIO_ID_COL, index=VIEW_DATE_COL, values=METRIC_VALUE_COL)
         .drop(VIEW_DATE_COL)
     )
-    return GemsVariablesViewMatrix(
-        index=index, columns=[str(i) for i in range(len(matrix.columns))], data=matrix.to_numpy()
-    )
+
+    # Sort columns by scenario and using integer sorting to have column "2" before "11"
+    sorted_columns: list[str] = sorted(matrix.columns, key=int)
+    matrix = matrix.select(sorted_columns)
+
+    # Returns the pydantic object
+    return GemsVariablesViewMatrix(index=index, columns=matrix.columns, data=matrix.to_numpy())
 
 
 def _get_index_and_rows(
