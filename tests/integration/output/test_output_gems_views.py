@@ -502,3 +502,5 @@ def test_output_gems_variables_view(
             content = res.content
             df = pd.read_csv(io.BytesIO(content), sep=",", header=0 if header else None, index_col=0 if index else None)
             assert df.to_numpy().tolist() == [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]]
+            if index:
+                assert df.index.tolist() == ["2026-01-01 00:00:00", "2026-01-01 01:00:00", "2026-01-01 02:00:00"]
