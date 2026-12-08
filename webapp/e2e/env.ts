@@ -22,5 +22,7 @@ export const E2E_ENV = {
   baseUrl: `http://localhost:${frontendPort}`,
   adminUsername: "admin",
   adminPassword: process.env.E2E_ADMIN_PWD || "admin-e2e-password",
-  authStatePath: "e2e/.auth/admin.json",
+  // Lets parallel runs use separate backend data and auth state (defaults match scripts/e2e_backend.py)
+  dataDir: process.env.E2E_DATA_DIR,
+  authStatePath: process.env.E2E_AUTH_STATE_PATH || "e2e/.auth/admin.json",
 } as const;

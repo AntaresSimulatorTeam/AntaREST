@@ -28,7 +28,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 def write_config(data_dir: Path, admin_pwd: str, jwt_key: str) -> Path:
     config = {
         "security": {"disabled": False, "jwt_key": jwt_key, "admin_pwd": admin_pwd},
-        "db": {"url": f"sqlite:///{data_dir / 'database.db'}"},
+        "db": {"url": f"sqlite:///{data_dir / 'database.db'}", "pool_use_null": True},
         "storage": {
             "tmp_dir": str(data_dir / "tmp"),
             "matrixstore": str(data_dir / "matrices"),
