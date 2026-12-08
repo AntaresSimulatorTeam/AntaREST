@@ -14,11 +14,9 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import OutputViewer from "./-components/OutputViewer";
-import { validateOutputSearch } from "./-search";
+import { searchSchema } from "./-searchParams";
 
-export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/outputs/$outputId/")(
-  {
-    validateSearch: validateOutputSearch,
-    component: OutputViewer,
-  },
-);
+export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/outputs/$outputId")({
+  validateSearch: searchSchema,
+  component: OutputViewer,
+});

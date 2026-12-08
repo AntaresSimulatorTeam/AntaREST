@@ -18,15 +18,16 @@ import studySyntheses from "@/redux/ducks/studySyntheses";
 import { getOutputs } from "@/services/api/studies/outputs";
 import type { Output } from "@/services/api/studies/outputs/types";
 import { getStudySynthesis } from "@/services/api/study";
-import { mockHTMLCanvasElement } from "@/tests/mocks/mockHTMLCanvasElement";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
 import { configureStore } from "@reduxjs/toolkit";
 import { RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
-import { Route as outputRoute } from "../../..";
-import { createOutputTestRouter } from "../../../../-shared/__tests__/createOutputTestRouter";
+import {
+  createOutputTestRouter,
+  preloadOutputViewer,
+} from "../../../../-shared/__tests__/createOutputTestRouter";
 import { output } from "../../../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/studies/outputs", () => ({ getOutputs: vi.fn() }));
@@ -48,13 +49,10 @@ vi.mock("../../OutputMatrixViewer", () => ({
   default: ({ item }: { item: { id: string } }) => <p>Matrix for {item.id}</p>,
 }));
 
-function openOutput(overrides: Partial<Output> = {}) {
-  vi.mocked(getOutputs).mockResolvedValue([
-    { ...output, ...overrides },
-    { ...output, id: "next" },
-  ]);
+function openOutput(overrides: Partial<Output> = {}, href = "/studies/study/explore/outputs/run") {
+  vi.mocked(getOutputs).mockResolvedValue([{ ...output, ...overrides }]);
   const store = configureStore({ reducer: { studySyntheses } });
-  const router = createOutputTestRouter("/studies/study/explore/outputs/run");
+  const router = createOutputTestRouter(href);
 
   render(
     <Provider store={store}>
@@ -66,26 +64,12 @@ function openOutput(overrides: Partial<Output> = {}) {
   return router;
 }
 
-beforeAll(async () => {
-  mockHTMLCanvasElement();
-  await outputRoute.options.component?.preload?.();
-});
+beforeAll(preloadOutputViewer);
 
-test("opens GEMS results from a direct link and resets Files when the study or run changes", async () => {
-  const router = openOutput();
+test("returns to the output list from a direct GEMS results link", async () => {
+  openOutput();
   const user = userEvent.setup();
-  const files = { name: "study.outputs.gems.openFiles" };
-
-  for (const params of [
-    { studyId: "another-study", outputId: "run" },
-    { studyId: "another-study", outputId: "next" },
-  ]) {
-    await user.click(await screen.findByRole("button", files));
-    await act(() => router.navigate({ to: "/studies/$studyId/explore/outputs/$outputId", params }));
-    expect(await screen.findByRole("button", files)).toBeVisible();
-  }
-
-  const backToOutputs = screen.getByRole("link", { name: "study.outputs.backToOutputs" });
+  const backToOutputs = await screen.findByRole("link", { name: "study.outputs.backToOutputs" });
 
   expect(backToOutputs).not.toHaveAttribute("aria-current");
 
@@ -94,12 +78,19 @@ test("opens GEMS results from a direct link and resets Files when the study or r
   expect(await screen.findByText("Output list")).toBeVisible();
 });
 
+test("a legacy Files link returns to the same output's results", async () => {
+  const router = openOutput({ outputType: "LEGACY" }, "/studies/study/explore/outputs/run/files");
+
+  expect(await screen.findByText("Matrix for north")).toBeVisible();
+  expect(router.state.location.pathname).toBe("/studies/study/explore/outputs/run");
+});
+
 test("keeps the legacy area search when switching to link results", async () => {
   openOutput({ outputType: "LEGACY", synthesis: false });
   const user = userEvent.setup();
 
   expect(await screen.findByText("Matrix for north")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "study.outputs.gems.openFiles" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "study.outputs.gems.openFiles" })).toBeNull();
 
   await user.type(screen.getByPlaceholderText("global.search"), "North{Enter}");
   await user.click(screen.getByDisplayValue("study.areas"));

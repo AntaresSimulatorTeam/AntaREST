@@ -27,14 +27,17 @@ interface ObservedTask {
   finishedTask?: Task;
 }
 
-function useGemsViewsMaterializationTask(
-  { studyId, outputId }: OutputParams,
-  metadata: GemsViewsState | undefined,
-) {
+interface Params extends OutputParams {
+  metadata: GemsViewsState | undefined;
+  active: boolean;
+}
+
+function useGemsViewsMaterializationTask({ studyId, outputId, metadata, active }: Params) {
   const client = useQueryClient();
   const [observedTask, setObservedTask] = useState<ObservedTask>();
   const taskId = observedTask?.id;
-  const queries = taskId && !observedTask.finishedTask ? [taskQueries.monitor(taskId)] : [];
+  const queries =
+    active && taskId && !observedTask.finishedTask ? [taskQueries.monitor(taskId)] : [];
   const task = useQueries({ queries }).at(0);
   const finishedTask = task?.data && isTaskFinished(task.data) ? task.data : undefined;
   const taskMissing = isAxiosError(task?.error) && task.error.response?.status === 404;

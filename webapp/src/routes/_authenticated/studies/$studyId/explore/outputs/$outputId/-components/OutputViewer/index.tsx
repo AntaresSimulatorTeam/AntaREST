@@ -13,15 +13,18 @@
  */
 
 import { isQueryListItemOptimistic } from "@/queries/utils";
-import { Navigate, useParams } from "@tanstack/react-router";
+import { Navigate, useMatch } from "@tanstack/react-router";
 import useOutput from "../../-hooks/useOutput";
+import { outputRoute } from "../../-searchParams";
 import GemsOutput from "../GemsOutput";
 import LegacyOutput from "../LegacyOutput";
 import OutputWorkspace from "../OutputWorkspace";
 
 function OutputViewer() {
-  const { studyId, outputId } = useParams({
-    from: "/_authenticated/studies/$studyId/explore/outputs/$outputId/",
+  const { studyId, outputId } = outputRoute.useParams();
+  const showFiles = !!useMatch({
+    from: "/_authenticated/studies/$studyId/explore/outputs/$outputId/files/",
+    shouldThrow: false,
   });
   const output = useOutput({ studyId, outputId });
 
@@ -40,6 +43,17 @@ function OutputViewer() {
         studyId={studyId}
         outputId={output.id}
         outputName={output.name || output.id}
+        showFiles={showFiles}
+      />
+    );
+  }
+
+  if (showFiles) {
+    return (
+      <Navigate
+        to="/studies/$studyId/explore/outputs/$outputId"
+        params={{ studyId, outputId }}
+        replace
       />
     );
   }

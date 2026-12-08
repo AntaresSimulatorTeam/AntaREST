@@ -28,14 +28,24 @@ import { useTranslation } from "react-i18next";
 import GemsResults from "../GemsResults";
 import useGemsViewsMaterializationTask from "./useGemsViewsMaterializationTask";
 
-function GemsViews({ studyId, outputId }: OutputParams) {
+interface Props extends OutputParams {
+  active: boolean;
+}
+
+function GemsViews({ studyId, outputId, active }: Props) {
   const { t } = useTranslation();
-  const metadata = useQuery(outputQueries.gemsViews({ studyId, outputId }));
+  const metadata = useQuery({
+    ...outputQueries.gemsViews({ studyId, outputId }),
+    enabled: active,
+    subscribed: active,
+  });
   const preparation = useMutation(outputMutations.materializeGemsViews({ studyId, outputId }));
-  const { task, lastFinishedTask } = useGemsViewsMaterializationTask(
-    { studyId, outputId },
-    metadata.data,
-  );
+  const { task, lastFinishedTask } = useGemsViewsMaterializationTask({
+    studyId,
+    outputId,
+    metadata: metadata.data,
+    active,
+  });
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
@@ -52,6 +62,10 @@ function GemsViews({ studyId, outputId }: OutputParams) {
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
+
+  if (!active) {
+    return null;
+  }
 
   if (metadata.data?.status === "READY") {
     return (

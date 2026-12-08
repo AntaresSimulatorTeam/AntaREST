@@ -12,39 +12,22 @@
  * This file is part of the Antares project.
  */
 
-import EmptyView from "@/components/page/EmptyView";
+import RouterButton from "@/components/router/RouterButton";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
-import { Button } from "@mui/material";
-import { Activity } from "react";
+import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { outputRoute } from "../../-search";
 import OutputWorkspace from "../OutputWorkspace";
 import GemsViews from "./GemsViews";
 
 interface Props extends OutputParams {
   outputName: string;
+  showFiles: boolean;
 }
 
-function GemsOutput({ studyId, outputId, outputName }: Props) {
+function GemsOutput({ studyId, outputId, outputName, showFiles }: Props) {
   const { t } = useTranslation();
-  const showFiles = outputRoute.useSearch({ select: (search) => search.mode === "files" });
-  const navigate = outputRoute.useNavigate();
-
-  ////////////////////////////////////////////////////////////////
-  // Event Handlers
-  ////////////////////////////////////////////////////////////////
-
-  function handleToggleFiles() {
-    void navigate({
-      search: (previous) => ({
-        ...previous,
-        mode: previous.mode === "files" ? undefined : "files",
-      }),
-      resetScroll: false,
-    });
-  }
 
   ////////////////////////////////////////////////////////////////
   // JSX
@@ -55,25 +38,24 @@ function GemsOutput({ studyId, outputId, outputName }: Props) {
       studyId={studyId}
       outputName={outputName}
       action={
-        <Button
+        <RouterButton
+          from="/studies/$studyId/explore/outputs/$outputId"
+          to={showFiles ? "." : "./files"}
+          search={true}
+          activeOptions={{ exact: true }}
+          resetScroll={false}
           variant="outlined"
           size="extra-small"
           sx={{ px: 1, py: 0.25, whiteSpace: "nowrap" }}
           startIcon={showFiles ? <ArrowBackIcon /> : <FolderOpenOutlinedIcon />}
-          onClick={handleToggleFiles}
         >
           {t(showFiles ? "study.outputs.gems.backToResults" : "study.outputs.gems.openFiles")}
-        </Button>
+        </RouterButton>
       }
     >
-      {/* Preserve the search and selection, but let the splitter measure its panes only while visible. */}
-      <Activity mode={showFiles ? "hidden" : "visible"}>
-        <GemsViews studyId={studyId} outputId={outputId} />
-      </Activity>
-      {showFiles && (
-        // TODO: Mount the output file browser here with studyId and outputId.
-        <EmptyView icon={FolderOpenOutlinedIcon} title={t("study.outputs.gems.filesUnavailable")} />
-      )}
+      {/* Keep the pending request and task outcome for this output when leaving Results. */}
+      <GemsViews studyId={studyId} outputId={outputId} active={!showFiles} />
+      <Outlet />
     </OutputWorkspace>
   );
 }

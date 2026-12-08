@@ -14,10 +14,9 @@
 
 import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import { useEffect } from "react";
-import { outputRoute, type GemsOutputSearch } from "../../../-search";
+import { outputRoute, type GemsOutputSearch } from "../../../-searchParams";
 
 type View = GemsViews[number]["viewIds"][string];
-type ResultSelection = Pick<GemsOutputSearch, "category" | "view" | "location" | "aggregation">;
 
 function hasResultsMetadata(view: View) {
   return view.metricsLocation.length > 0 && view.aggregationPatterns.length > 0;
@@ -27,7 +26,7 @@ function resolveId(id: string | undefined, options: string[], fallback = options
   return id !== undefined && options.includes(id) ? id : fallback;
 }
 
-function resolveResultSelection(views: GemsViews, requested: ResultSelection) {
+function resolveResultSelection(views: GemsViews, requested: GemsOutputSearch) {
   const categories = views.map(({ taxonomy }) => taxonomy);
   const category = resolveId(
     requested.category,
@@ -78,7 +77,7 @@ function useResultSelection(views: GemsViews) {
     }
   }, [search, category, view, location, aggregation, navigate]);
 
-  const select = (change: Partial<ResultSelection>) => {
+  const select = (change: GemsOutputSearch) => {
     void navigate({
       search: (prev) => ({
         ...prev,

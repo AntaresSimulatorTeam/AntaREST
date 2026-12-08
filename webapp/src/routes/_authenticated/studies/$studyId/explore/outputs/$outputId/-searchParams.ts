@@ -16,21 +16,16 @@ import { getRouteApi } from "@tanstack/react-router";
 import z from "zod";
 
 export const outputRoute = getRouteApi(
-  "/_authenticated/studies/$studyId/explore/outputs/$outputId/",
+  "/_authenticated/studies/$studyId/explore/outputs/$outputId",
 );
 
 const selectionId = z.string().min(1).optional().catch(undefined);
 
-const searchSchema = z.object({
+export const searchSchema = z.object({
   category: selectionId,
   view: selectionId,
   location: selectionId,
   aggregation: selectionId,
-  mode: z.literal("files").optional().catch(undefined),
 });
 
 export type GemsOutputSearch = z.infer<typeof searchSchema>;
-
-export function validateOutputSearch(search: Record<string, unknown>): GemsOutputSearch {
-  return searchSchema.parse(search);
-}

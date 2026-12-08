@@ -12,25 +12,38 @@
  * This file is part of the Antares project.
  */
 
+import { mockHTMLCanvasElement } from "@/tests/mocks/mockHTMLCanvasElement";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { Route as outputRoute } from "../../$outputId/index";
+import { Route as filesRoute } from "../../$outputId/files";
+import { Route as outputRoute } from "../../$outputId/route";
+
+export async function preloadOutputViewer() {
+  mockHTMLCanvasElement();
+  await outputRoute.options.component?.preload?.();
+}
 
 export function createOutputTestRouter(href: string, component = outputRoute.options.component) {
   const root = createRootRoute();
   const authenticated = createRoute({ getParentRoute: () => root, id: "_authenticated" });
+  const output = createRoute({
+    getParentRoute: () => authenticated,
+    path: "studies/$studyId/explore/outputs/$outputId",
+    validateSearch: outputRoute.options.validateSearch,
+    component,
+  });
+  const files = createRoute({
+    getParentRoute: () => output,
+    path: "files/",
+    component: filesRoute.options.component,
+  });
   const routeTree = root.addChildren([
     authenticated.addChildren([
-      createRoute({
-        getParentRoute: () => authenticated,
-        path: "studies/$studyId/explore/outputs/$outputId/",
-        validateSearch: outputRoute.options.validateSearch,
-        component,
-      }),
+      output.addChildren([files]),
       createRoute({
         getParentRoute: () => authenticated,
         path: "studies/$studyId/explore/outputs/",
