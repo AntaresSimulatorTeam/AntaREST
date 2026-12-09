@@ -35,6 +35,7 @@ export const taskSchema = z.object({
   id: z.string(),
   name: z.string(),
   status: z.enum(TaskStatus),
+  // The outer optional lets callers omit these keys from the inferred Task type.
   type: nullishToOptional(z.enum(TaskType)).optional(),
   owner: nullishToOptional(z.number()).optional(),
   refId: nullishToOptional(z.string()),

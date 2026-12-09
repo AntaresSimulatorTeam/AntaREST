@@ -1,0 +1,63 @@
+/**
+ * Copyright (c) 2026, RTE (https://www.rte-france.com)
+ *
+ * See AUTHORS.txt
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This file is part of the Antares project.
+ */
+
+import RouterButton from "@/components/router/RouterButton";
+import type { OutputParams } from "@/services/api/studies/outputs/types";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import { Outlet } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import OutputWorkspace from "../OutputWorkspace";
+import GemsViews from "./GemsViews";
+
+interface Props extends OutputParams {
+  outputName: string;
+  showFiles: boolean;
+}
+
+function GemsOutput({ studyId, outputId, outputName, showFiles }: Props) {
+  const { t } = useTranslation();
+
+  ////////////////////////////////////////////////////////////////
+  // JSX
+  ////////////////////////////////////////////////////////////////
+
+  return (
+    <OutputWorkspace
+      studyId={studyId}
+      outputName={outputName}
+      action={
+        <RouterButton
+          from="/studies/$studyId/explore/outputs/$outputId"
+          to={showFiles ? "." : "./files"}
+          search={true}
+          activeOptions={{ exact: true }}
+          resetScroll={false}
+          variant="outlined"
+          size="extra-small"
+          sx={{ px: 1, py: 0.25, whiteSpace: "nowrap" }}
+          startIcon={showFiles ? <ArrowBackIcon /> : <FolderOpenOutlinedIcon />}
+        >
+          {t(showFiles ? "study.outputs.gems.backToResults" : "study.outputs.gems.openFiles")}
+        </RouterButton>
+      }
+    >
+      {/* Keep the pending request and task outcome for this output when leaving Results. */}
+      <GemsViews studyId={studyId} outputId={outputId} active={!showFiles} />
+      <Outlet />
+    </OutputWorkspace>
+  );
+}
+
+export default GemsOutput;

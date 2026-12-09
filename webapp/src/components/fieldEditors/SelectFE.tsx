@@ -27,7 +27,11 @@ import {
   Tooltip,
   Typography,
   type SelectChangeEvent,
+  type SelectProps,
+  type SlotProps,
+  type TextFieldOwnerState,
   type TextFieldProps,
+  type TextFieldSelectSlotPropsOverrides,
 } from "@mui/material";
 import type { TFunction } from "i18next";
 import startCase from "lodash/startCase";
@@ -83,6 +87,18 @@ interface MultipleSelect<OptionValue extends AllowedValue, Value extends Allowed
   onDeselectAllOptions?: VoidFunction;
 }
 
+// SelectFE controls these values for both object and callback forms of slotProps.select.
+interface SelectFESlotOverrides extends TextFieldSelectSlotPropsOverrides {
+  onChange?: never;
+  renderValue?: never;
+  multiple?: never;
+  displayEmpty?: never;
+}
+
+type SelectFESlots = Omit<NonNullable<TextFieldProps["slotProps"]>, "select"> & {
+  select?: SlotProps<React.ElementType<SelectProps>, SelectFESlotOverrides, TextFieldOwnerState>;
+};
+
 export type SelectFEProps<
   OptionValue extends AllowedValue = AllowedValue,
   Value extends AllowedValue = AllowedValue,
@@ -90,10 +106,18 @@ export type SelectFEProps<
 > = {
   options?: Options<OptionValue>;
   startCaseLabel?: boolean;
+  slotProps?: SelectFESlots;
 } & (SingleSelect<OptionValue, EmptyValue> | MultipleSelect<OptionValue, Value>) &
   Omit<
     TextFieldProps,
-    "select" | "type" | "value" | "defaultValue" | "children" | "multiline" | "onChange"
+    | "select"
+    | "type"
+    | "value"
+    | "defaultValue"
+    | "children"
+    | "multiline"
+    | "onChange"
+    | "slotProps"
   >;
 
 function SelectFE<OptionValue extends AllowedValue = AllowedValue>({
@@ -239,12 +263,15 @@ function SelectFE<OptionValue extends AllowedValue = AllowedValue>({
       select
       slotProps={{
         ...slotProps,
-        select: {
+        select: (ownerState) => ({
+          ...(typeof slotProps?.select === "function"
+            ? slotProps.select(ownerState)
+            : slotProps?.select),
           onChange: handleChange,
           renderValue: multiple ? renderSelectedValueAsChip : renderValueAsText,
           multiple,
           displayEmpty: true,
-        },
+        }),
       }}
       helperText={
         helperText || hasOptionActions ? (
