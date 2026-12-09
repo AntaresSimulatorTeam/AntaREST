@@ -92,7 +92,7 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
                     },
                 )
             )
-            metric_locations_found.append(metric_location)
+        metric_locations_found.extend(by_location)
 
     return sorted(result, key=lambda metric: metric.id)
 
