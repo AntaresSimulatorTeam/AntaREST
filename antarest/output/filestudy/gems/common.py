@@ -17,7 +17,6 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
     <output>/views/output/<view_id>--<aggregation_id>--<timestamp>.parquet
 """
 
-import re
 from pathlib import Path
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
@@ -65,9 +64,6 @@ def get_business_views_file(
     return file_path
 
 
-_BREAKDOWN_PAIR_REGEX = re.compile(r"\(\s*([^,()]+?)\s*,\s*(.*?)\s*\)(?=\s*,\s*\(|\s*\})", re.DOTALL)
-
-
 def parse_breakdown_properties(content: str) -> dict[str, str]:
     """
     Assumes the content is a string representing breakdown properties enclosed in curly braces.
@@ -77,4 +73,16 @@ def parse_breakdown_properties(content: str) -> dict[str, str]:
     """
     if not content or content == "{}":
         return {}
-    return dict(_BREAKDOWN_PAIR_REGEX.findall(content))
+
+    content = content.strip()
+    if not (content.startswith("{(") and content.endswith(")}")):
+        raise ValueError(f"Invalid breakdown properties, expected '{{(key, value), ...}}': {content}")
+
+    result: dict[str, str] = {}
+    for pair in content.removeprefix("{").removesuffix("}").removesuffix(")").split("),"):
+        pair = pair.strip()
+        key, sep, value = pair.removeprefix("(").partition(",")
+        if not pair.startswith("(") or not sep:
+            raise ValueError(f"Invalid breakdown property, expected '(key, value)': {pair}")
+        result[key.strip()] = value.strip()
+    return result
