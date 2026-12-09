@@ -14,7 +14,6 @@
 Extraction of the GEMS views metadata of an output (file layout in `gems_view_files`).
 """
 
-import re
 from pathlib import Path
 
 import polars as pl
@@ -26,6 +25,7 @@ from antarest.output.filestudy.gems.common import (
     METRIC_LOCATION_COL,
     get_business_views_file,
     list_view_config_files,
+    parse_breakdown_properties,
 )
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
@@ -55,18 +55,6 @@ def parse_gems_view_configs(output_dir: Path) -> list[GemsViewConfig]:
     return configs
 
 
-_BREAKDOWN_PAIR_REGEX = re.compile(r"\(\s*([^,()]+?)\s*,\s*([^()]*?)\s*\)")
-
-
-def parse_breakdown_properties(raw: str | None) -> list[tuple[str, str]]:
-    """
-    Parses a breakdown properties string like `{(key1,value1),(key2,value2)}` (`{}` meaning no breakdown).
-    """
-    if not raw:
-        return []
-    return [(k, v) for k, v in _BREAKDOWN_PAIR_REGEX.findall(raw)]
-
-
 def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list[GemsMetricLocation]:
     """
     Returns the sorted, distinct locations (areas, links...) found in the files built for the given view.
@@ -90,7 +78,7 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
         by_location: dict[str, dict[str, dict[str, list[str]]]] = {}
         for metric_location, metric_id, breakdown in df.iter_rows():
             properties = by_location.setdefault(metric_location, {}).setdefault(metric_id, {})
-            for key, value in parse_breakdown_properties(breakdown):
+            for key, value in parse_breakdown_properties(breakdown).items():
                 values = properties.setdefault(key, [])
                 if value not in values:
                     values.append(value)

@@ -17,6 +17,7 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
     <output>/views/output/<view_id>--<aggregation_id>--<timestamp>.parquet
 """
 
+import re
 from pathlib import Path
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
@@ -62,3 +63,18 @@ def get_business_views_file(
         )
 
     return file_path
+
+
+_BREAKDOWN_PAIR_REGEX = re.compile(r"\(\s*([^,()]+?)\s*,\s*([^()]*?)\s*\)")
+
+
+def parse_breakdown_properties(content: str) -> dict[str, str]:
+    """
+    Assumes the content is a string representing breakdown properties enclosed in curly braces.
+    Such as `{(key1,value1),(key2,value2)}` or '{}'.
+    Returns a dictionary where each key-value pair is extracted from the content.
+    Such as {"key1": "value1", "key2": "value2"} or {}.
+    """
+    if not content or content == "{}":
+        return {}
+    return dict(_BREAKDOWN_PAIR_REGEX.findall(content))
