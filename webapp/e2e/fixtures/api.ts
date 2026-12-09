@@ -103,6 +103,76 @@ export interface Dataset {
   public: boolean;
 }
 
+export interface Area {
+  id: string;
+  name: string;
+}
+
+/** `GET /areas?ui=true` entry (not the `PUT /areas/{id}/ui` payload shape). */
+export interface AreaUi {
+  ui: { x: number; y: number; color_r: number; color_g: number; color_b: number; layers: string };
+  layerX: Record<string, number>;
+  layerY: Record<string, number>;
+  layerColor: Record<string, string>;
+}
+
+export interface LinkDto {
+  area1: string;
+  area2: string;
+}
+
+export interface Layer {
+  id: string;
+  name: string;
+  areas: string[];
+}
+
+export interface District {
+  id: string;
+  name: string;
+  areas: string[];
+  output: boolean;
+  comments: string;
+}
+
+/** Thermal, renewable and short-term storage list entries. */
+export interface Asset {
+  id: string;
+  name: string;
+}
+
+export interface BindingConstraint {
+  id: string;
+  name: string;
+}
+
+export type ConfigFormSection =
+  | "general"
+  | "optimization"
+  | "advancedparameters"
+  | "compatibility"
+  | "adequacypatch"
+  | "thematictrimming"
+  | "playlist";
+
+export interface TableModeDto {
+  table_id: string;
+  table_name: string;
+  table_type: string;
+  table_columns: string[];
+}
+
+export interface XpansionCandidate {
+  name: string;
+  link: string;
+}
+
+export interface Output {
+  id: string;
+  name: string;
+  archived: boolean;
+}
+
 type Params = Record<string, string | number | boolean>;
 
 /** Thin JWT-authenticated client over the AntaREST API, for test setup and backend assertions. */
@@ -204,6 +274,165 @@ export class ApiClient {
 
   listCommands(studyId: string) {
     return this.send<Command[]>("get", `/studies/${studyId}/commands`);
+  }
+
+  // Areas & topology
+
+  listAreas(studyId: string) {
+    return this.send<Area[]>("get", `/studies/${studyId}/areas`);
+  }
+
+  listAreasUi(studyId: string) {
+    return this.send<Record<string, AreaUi>>("get", `/studies/${studyId}/areas`, { ui: true });
+  }
+
+  createArea(studyId: string, name: string) {
+    return this.send<Area>("post", `/studies/${studyId}/areas`, undefined, { name, type: "AREA" });
+  }
+
+  getAreaProperties(studyId: string, areaId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/areas/${areaId}/properties/form`,
+    );
+  }
+
+  listLinks(studyId: string) {
+    return this.send<LinkDto[]>("get", `/studies/${studyId}/links`);
+  }
+
+  createLink(studyId: string, area1: string, area2: string) {
+    return this.send<LinkDto>("post", `/studies/${studyId}/links`, undefined, { area1, area2 });
+  }
+
+  listLayers(studyId: string) {
+    return this.send<Layer[]>("get", `/studies/${studyId}/layers`);
+  }
+
+  listDistricts(studyId: string) {
+    return this.send<District[]>("get", `/studies/${studyId}/districts`);
+  }
+
+  // Assets
+
+  listThermalClusters(studyId: string, areaId: string) {
+    return this.send<Asset[]>("get", `/studies/${studyId}/areas/${areaId}/clusters/thermal`);
+  }
+
+  listRenewableClusters(studyId: string, areaId: string) {
+    return this.send<Asset[]>("get", `/studies/${studyId}/areas/${areaId}/clusters/renewable`);
+  }
+
+  listStorages(studyId: string, areaId: string) {
+    return this.send<Asset[]>("get", `/studies/${studyId}/areas/${areaId}/storages`);
+  }
+
+  // Hydro & binding constraints
+
+  getHydroForm(studyId: string, areaId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/areas/${areaId}/hydro/form`,
+    );
+  }
+
+  getHydroInflowStructure(studyId: string, areaId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/areas/${areaId}/hydro/inflow-structure`,
+    );
+  }
+
+  getHydroAllocation(studyId: string, areaId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/areas/${areaId}/hydro/allocation/form`,
+    );
+  }
+
+  getHydroCorrelation(studyId: string, areaId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/areas/${areaId}/hydro/correlation/form`,
+    );
+  }
+
+  listBindingConstraints(studyId: string) {
+    return this.send<BindingConstraint[]>("get", `/studies/${studyId}/bindingconstraints`);
+  }
+
+  // Study configuration
+
+  getConfigForm<T = Record<string, unknown>>(studyId: string, section: ConfigFormSection) {
+    return this.send<T>("get", `/studies/${studyId}/config/${section}/form`);
+  }
+
+  // `renewableGenerationModelling` lives here
+  async updateAdvancedParameters(studyId: string, body: Record<string, unknown>) {
+    await this.send("put", `/studies/${studyId}/config/advancedparameters/form`, undefined, body);
+  }
+
+  // `hydroPmax` lives here
+  async updateCompatibilityParameters(studyId: string, body: Record<string, unknown>) {
+    await this.send("put", `/studies/${studyId}/config/compatibility/form`, undefined, body);
+  }
+
+  // Table modes
+
+  listTableModes() {
+    return this.send<TableModeDto[]>("get", "/tablemode");
+  }
+
+  async deleteTableMode(tableId: string) {
+    await this.send("delete", `/tablemode/${tableId}`);
+  }
+
+  // Xpansion
+
+  getXpansionSettings(studyId: string) {
+    return this.send<Record<string, unknown>>(
+      "get",
+      `/studies/${studyId}/extensions/xpansion/settings`,
+    );
+  }
+
+  async xpansionExists(studyId: string) {
+    const res = await this.fetch("get", `/studies/${studyId}/extensions/xpansion/settings`);
+    if (res.status() === 404) {
+      return false;
+    }
+    await ApiClient.json(res);
+    return true;
+  }
+
+  listXpansionCandidates(studyId: string) {
+    return this.send<XpansionCandidate[]>(
+      "get",
+      `/studies/${studyId}/extensions/xpansion/candidates`,
+    );
+  }
+
+  async deleteXpansion(studyId: string) {
+    await this.send("delete", `/studies/${studyId}/extensions/xpansion`);
+  }
+
+  // Outputs, copy & raw files
+
+  listOutputs(studyId: string) {
+    return this.send<Output[]>("get", `/studies/${studyId}/outputs`);
+  }
+
+  // Synchronous copy (`use_task: false`): returns the new study ID, not a task ID
+  copyStudy(studyId: string, studyName: string, withOutputs = true) {
+    return this.send<string>("post", `/studies/${studyId}/copy`, {
+      study_name: studyName,
+      with_outputs: withOutputs,
+      use_task: false,
+    });
+  }
+
+  getRaw<T = unknown>(studyId: string, path: string, depth = 1) {
+    return this.send<T>("get", `/studies/${studyId}/raw`, { path, depth });
   }
 
   // Directories
