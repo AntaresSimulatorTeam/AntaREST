@@ -20,13 +20,16 @@ import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData
 from antarest.output.filestudy.gems.common import (
+    BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
     get_business_views_file,
     list_view_config_files,
+    parse_breakdown_properties,
 )
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
+    GemsBreakdownProperties,
     GemsMetricLocation,
     GemsTaxonomyViews,
     GemsViewLocations,
@@ -60,20 +63,36 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     result = []
     for aggregation in view_config.aggregations_patterns:
         parquet_path = get_business_views_file(output_dir, view_config.id, aggregation.id)
-        # Lazy scan: only the `metric_location` and `metric_id` columns are actually read from the file
+        # Lazy scan: only `metric_location`, `breakdown_properties` and `metric_id` columns are actually read from the file
         df = (
             pl.scan_parquet(parquet_path, glob=False)
-            .select(METRIC_LOCATION_COL, METRIC_ID_COL)
+            .select(METRIC_LOCATION_COL, METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL)
             .filter(
                 ~pl.col(METRIC_LOCATION_COL).is_in(metric_locations_found)
             )  # A metric_location cannot have different metric_ids  depending on the aggregation
-            .group_by(METRIC_LOCATION_COL)
-            .agg(pl.col(METRIC_ID_COL).unique().sort())
+            .unique()
             .collect(engine="streaming")
+            .sort(METRIC_LOCATION_COL, METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL)
         )
-        for metric_location, metric_ids in df.iter_rows():
-            result.append(GemsMetricLocation(id=metric_location, metric_ids=metric_ids))
-            metric_locations_found.append(metric_location)
+        # location -> metric_id -> breakdown key -> values
+        by_location: dict[str, dict[str, dict[str, list[str]]]] = {}
+        for metric_location, metric_id, breakdown in df.iter_rows():
+            properties = by_location.setdefault(metric_location, {}).setdefault(metric_id, {})
+            for key, value in parse_breakdown_properties(breakdown).items():
+                values = properties.setdefault(key, [])
+                if value not in values:
+                    values.append(value)
+        for metric_location, metric_ids in by_location.items():
+            result.append(
+                GemsMetricLocation(
+                    id=metric_location,
+                    metric_ids={
+                        metric_id: [GemsBreakdownProperties(key=k, values=v) for k, v in props.items()]
+                        for metric_id, props in metric_ids.items()
+                    },
+                )
+            )
+        metric_locations_found.extend(by_location)
 
     return sorted(result, key=lambda metric: metric.id)
 

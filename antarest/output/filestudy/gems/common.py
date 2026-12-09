@@ -17,6 +17,7 @@ GEMS views files of an output, as written by the Simulator and the GEMS views bu
     <output>/views/output/<view_id>--<aggregation_id>--<timestamp>.parquet
 """
 
+import re
 from pathlib import Path
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
@@ -62,3 +63,35 @@ def get_business_views_file(
         )
 
     return file_path
+
+
+_PROPERTIES_REGEX = re.compile(r"\{\s*\((.*)\)\s*\}", re.DOTALL)  # '{(' ... ')}'
+_PAIR_SEPARATOR_REGEX = re.compile(r"\)\s*,\s*\(")  # '), ('
+_KEY_VALUE_REGEX = re.compile(r"([^,]+),(.*)", re.DOTALL)  # 'key, value' (value may contain commas/parentheses)
+
+
+def parse_breakdown_properties(content: str) -> dict[str, str]:
+    """
+    Assumes the content is a string representing breakdown properties enclosed in curly braces.
+    Such as `{(key1,value1),(key2,value2)}` or '{}'.
+    Returns a dictionary where each key-value pair is extracted from the content.
+    Such as {"key1": "value1", "key2": "value2"} or {}.
+
+    Raises:
+        ValueError: if the content does not follow the expected pattern.
+    """
+    content = content.strip()
+    if content in ("", "{}"):
+        return {}
+
+    match = _PROPERTIES_REGEX.fullmatch(content)
+    if not match:
+        raise ValueError(f"Invalid breakdown properties, expected '{{(key, value), ...}}': {content}")
+
+    result: dict[str, str] = {}
+    for pair in _PAIR_SEPARATOR_REGEX.split(match.group(1)):
+        key_value = _KEY_VALUE_REGEX.fullmatch(pair)
+        if not key_value:
+            raise ValueError(f"Invalid breakdown property, expected '(key, value)': ({pair})")
+        result[key_value.group(1).strip()] = key_value.group(2).strip()
+    return result
