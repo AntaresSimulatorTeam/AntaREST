@@ -14,11 +14,17 @@
 
 import type { ListViewItem } from "@/components/page/list/ListView";
 import type { Output } from "@/services/api/studies/outputs/types";
+import type { Study } from "@/services/api/studies/types";
 import type { AreaWithId, District, LinkElement } from "@/types/types";
 
 ////////////////////////////////////////////////////////////////
 // Types
 ////////////////////////////////////////////////////////////////
+
+export interface LegacyOutputProps {
+  studyId: Study["id"];
+  output: Output;
+}
 
 export type ListType = "areas" | "links" | "synthesis";
 export type DataType = "values" | "details" | "details-res" | "id" | "details-STstorage";

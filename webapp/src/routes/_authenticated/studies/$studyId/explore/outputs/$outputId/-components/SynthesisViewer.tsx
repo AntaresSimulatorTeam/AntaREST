@@ -16,17 +16,14 @@ import DataGridSkeleton from "@/components/DataGridSkeleton";
 import DataGridViewer from "@/components/DataGridViewer";
 import { generateCustomColumns } from "@/components/Matrix/shared/utils";
 import EmptyView from "@/components/page/EmptyView";
-import ViewWrapper from "@/components/page/ViewWrapper";
 import UsePromiseCond from "@/components/utils/UsePromiseCond";
 import usePromise from "@/hooks/usePromise";
 import { getStudyData } from "@/services/api/study";
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { useTranslation } from "react-i18next";
-import useOutput from "../-hooks/useOutput";
-import { createOutputDataPath, type GridType } from "../-utils";
-import useStudy from "../../../../-hooks/useStudy";
+import { createOutputDataPath, type GridType, type LegacyOutputProps } from "../-utils";
 
-interface SynthesisViewerProps {
+interface SynthesisViewerProps extends LegacyOutputProps {
   gridType: GridType;
 }
 
@@ -35,20 +32,18 @@ interface SynthesisData {
   data: string[][];
 }
 
-function SynthesisViewer({ gridType }: SynthesisViewerProps) {
+function SynthesisViewer({ studyId, output, gridType }: SynthesisViewerProps) {
   const { t } = useTranslation();
-  const study = useStudy();
-  const output = useOutput();
 
   const response = usePromise(
     () => {
       return getStudyData<SynthesisData | null>(
-        study.id,
+        studyId,
         createOutputDataPath({ output, gridType }),
       );
     },
     {
-      deps: [study.id, output, gridType],
+      deps: [studyId, output, gridType],
     },
   );
 
@@ -57,26 +52,24 @@ function SynthesisViewer({ gridType }: SynthesisViewerProps) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper flex>
-      <UsePromiseCond
-        response={response}
-        ifPending={() => <DataGridSkeleton />}
-        ifFulfilled={(matrix) => {
-          if (!matrix) {
-            return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
-          }
+    <UsePromiseCond
+      response={response}
+      ifPending={() => <DataGridSkeleton />}
+      ifFulfilled={(matrix) => {
+        if (!matrix) {
+          return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
+        }
 
-          return (
-            <DataGridViewer
-              data={matrix.data}
-              columns={generateCustomColumns({
-                titles: matrix.columns,
-              })}
-            />
-          );
-        }}
-      />
-    </ViewWrapper>
+        return (
+          <DataGridViewer
+            data={matrix.data}
+            columns={generateCustomColumns({
+              titles: matrix.columns,
+            })}
+          />
+        );
+      }}
+    />
   );
 }
 

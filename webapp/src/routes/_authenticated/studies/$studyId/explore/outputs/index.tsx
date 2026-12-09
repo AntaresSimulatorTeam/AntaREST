@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import CustomScrollbar from "@/components/CustomScrollbar";
 import DigestDialog from "@/components/dialogs/DigestDialog";
 import ViewWrapper from "@/components/page/ViewWrapper";
 import RouterLink from "@/components/router/RouterLink";
@@ -40,7 +41,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
@@ -65,10 +65,10 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
 function Outputs() {
   const { studyId } = Route.useParams();
   const { t } = useTranslation();
-  const { confirm, openDialog } = useDialog();
-  const archiveOutput = useArchiveOutput();
-  const unarchiveOutput = useUnarchiveOutput();
-  const deleteOutput = useDeleteOutput();
+  const { openDialog, confirm } = useDialog();
+  const archiveOutput = useArchiveOutput(studyId);
+  const unarchiveOutput = useUnarchiveOutput(studyId);
+  const deleteOutput = useDeleteOutput(studyId);
 
   const {
     data: { jobsByOutputId, runningJobs },
@@ -98,23 +98,23 @@ function Outputs() {
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  const handleArchive = (output: Output) => {
-    archiveOutput.mutate({ studyId, outputId: output.id });
+  const handleArchive = ({ id: outputId }: Output) => {
+    archiveOutput.mutate({ outputId });
   };
 
-  const handleUnarchive = (output: Output) => {
-    unarchiveOutput.mutate({ studyId, outputId: output.id });
+  const handleUnarchive = ({ id: outputId }: Output) => {
+    unarchiveOutput.mutate({ outputId });
   };
 
-  const handleDelete = async (output: Output) => {
+  const handleDelete = async ({ id: outputId, name: outputName }: Output) => {
     const isConfirmed = await confirm({
-      content: t("results.question.deleteOutput", { outputName: output.name }),
+      content: t("results.question.deleteOutput", { outputName }),
       alert: "error",
       titleIcon: DeleteIcon,
     });
 
     if (isConfirmed) {
-      deleteOutput.mutate({ studyId, outputId: output.id });
+      deleteOutput.mutate({ outputId });
     }
   };
 
@@ -127,10 +127,6 @@ function Outputs() {
       <DigestDialog open studyId={job.studyId} outputId={job.outputId} onOk={onClose} />
     ));
   };
-
-  ////////////////////////////////////////////////////////////////
-  // Render helpers
-  ////////////////////////////////////////////////////////////////
 
   const renderCreationDate = (job: Job) => {
     return (
@@ -204,8 +200,8 @@ function Outputs() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper>
-      <TableContainer component={Paper} elevation={2} sx={{ height: 1 }}>
+    <ViewWrapper flex>
+      <Paper component={CustomScrollbar} elevation={2} sx={{ height: 1 }}>
         <Table stickyHeader>
           <TableHead>
             <TableRow>
@@ -325,7 +321,7 @@ function Outputs() {
             )}
           </TableBody>
         </Table>
-      </TableContainer>
+      </Paper>
     </ViewWrapper>
   );
 }

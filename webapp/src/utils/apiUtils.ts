@@ -12,9 +12,30 @@
  * This file is part of the Antares project.
  */
 
+import { isAxiosError } from "axios";
+import { toError } from "./fnUtils";
+
 const NAN_LITERAL = "NaN";
 const INFINITY_LITERAL = "Infinity";
 const NEGATIVE_INFINITY_LITERAL = "-Infinity";
+
+/**
+ * Extracts an error message for display in the UI.
+ *
+ * @param error - A caught request or application error.
+ * @returns The backend's non-blank `description` for Axios errors, otherwise the original error message.
+ */
+export function getErrorMessage(error: unknown): string {
+  if (isAxiosError<{ description?: unknown }>(error)) {
+    const description = error.response?.data?.description;
+
+    if (typeof description === "string" && description.trim()) {
+      return description;
+    }
+  }
+
+  return toError(error).message;
+}
 
 /**
  * Sanitizes JSON responses containing invalid NaN/Infinity literals.
