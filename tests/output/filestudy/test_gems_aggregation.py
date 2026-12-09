@@ -105,17 +105,19 @@ def _select(output_dir: Path, query: GemsAggregationQuery) -> SelectedView:
 
 
 def test_select_view_without_the_pattern(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="view_area.*year statistics.*hour per scenario"):
+    with pytest.raises(
+        OutputAggregationError, match="no aggregation pattern 'day per scenario' in view 'view_area'\\.$"
+    ):
         _select(output_dir, _query(MCIndAreasQueryFile.VALUES, MatrixFrequency.DAILY))
 
 
 def test_select_view_missing_from_the_output(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="no materialized view 'view_renewable'"):
+    with pytest.raises(OutputAggregationError, match="view 'view_renewable' not found in the output"):
         _select(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
 
 
 def test_select_view_not_materialized(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="no materialized view 'view_area'"):
+    with pytest.raises(OutputAggregationError, match="view 'view_area' not found in the output"):
         select_view(output_dir, "o", [], _query(MCIndAreasQueryFile.VALUES))
 
 
@@ -186,8 +188,13 @@ def test_columns_filter_is_a_substring_in_mc_all(output_dir: Path) -> None:
 
 
 def test_aggregate_unknown_location(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="No output data matching the criteria"):
-        _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, ids=("unknown",)))
+    ids = ("AREA1_NODE", "not_existing_area", "another_missing_area")
+    with pytest.raises(
+        OutputAggregationError, match="unknown areas in view 'view_area': another_missing_area, not_existing_area"
+    ):
+        _aggregate(output_dir, _query(MCIndAreasQueryFile.VALUES, ids=ids))
+    with pytest.raises(OutputAggregationError, match="unknown links in view 'view_link': not_existing_link"):
+        _aggregate(output_dir, _query(MCIndLinksQueryFile.VALUES, ids=("not_existing_link",)))
 
 
 def test_aggregate_unknown_year(output_dir: Path) -> None:
