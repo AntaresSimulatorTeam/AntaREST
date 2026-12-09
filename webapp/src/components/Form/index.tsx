@@ -320,14 +320,22 @@ function Form<TFieldValues extends FieldValues, TContext>({
                 <>
                   <Tooltip title={t("global.undo")}>
                     <span>
-                      <IconButton onClick={undo} disabled={!canUndo || isSubmitting}>
+                      <IconButton
+                        aria-label={t("global.undo")}
+                        onClick={undo}
+                        disabled={!canUndo || isSubmitting}
+                      >
                         <UndoIcon />
                       </IconButton>
                     </span>
                   </Tooltip>
                   <Tooltip title={t("global.redo")}>
                     <span>
-                      <IconButton onClick={redo} disabled={!canRedo || isSubmitting}>
+                      <IconButton
+                        aria-label={t("global.redo")}
+                        onClick={redo}
+                        disabled={!canRedo || isSubmitting}
+                      >
                         <RedoIcon />
                       </IconButton>
                     </span>

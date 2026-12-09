@@ -14,7 +14,8 @@
 
 import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
-import { Box, Button, Typography } from "@mui/material";
+import DeleteIcon from "@mui/icons-material/Delete";
+import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
 import type { AxiosError } from "axios";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,7 +31,6 @@ import {
   setCurrentLink,
 } from "../../../../../../../../../redux/ducks/studySyntheses";
 import useAppDispatch from "../../../../../../../../../redux/hooks/useAppDispatch";
-import { AreaDeleteIcon } from "./style";
 
 interface Props {
   currentLink?: StudyMapLink;
@@ -95,7 +95,11 @@ function DeleteAreaDialog(props: Props) {
         >
           {t("button.back")}
         </Button>
-        <AreaDeleteIcon onClick={() => setOpenConfirmationModal(true)} />
+        <Tooltip title={t("global.delete")}>
+          <IconButton color="error" onClick={() => setOpenConfirmationModal(true)}>
+            <DeleteIcon />
+          </IconButton>
+        </Tooltip>
       </Box>
       {openConfirmationModal && (
         <ConfirmationDialog
