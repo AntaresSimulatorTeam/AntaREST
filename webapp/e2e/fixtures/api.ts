@@ -77,9 +77,18 @@ export interface FileDownload {
 export const RoleType = { READER: 10, RUNNER: 20, WRITER: 30, ADMIN: 40 } as const;
 export type RoleType = (typeof RoleType)[keyof typeof RoleType];
 
+export interface UserRole {
+  group_id: string | null;
+  group_name: string;
+  identity_id: number;
+  type: RoleType;
+}
+
 export interface User {
   id: number;
   name: string;
+  /** Only present when listed with `details`. */
+  roles?: UserRole[];
 }
 
 export interface Group {
@@ -171,6 +180,22 @@ export interface Output {
   id: string;
   name: string;
   archived: boolean;
+}
+
+export type JobStatus = "pending" | "running" | "success" | "failed";
+export type LogType = "STDOUT" | "STDERR";
+
+export interface Job {
+  id: string;
+  study_id: string;
+  launcher: string | null;
+  status: JobStatus;
+  creation_date: string;
+  completion_date: string | null;
+  msg: string | null;
+  output_id: string | null;
+  exit_code: number | null;
+  owner: User | null;
 }
 
 type Params = Record<string, string | number | boolean>;
@@ -478,6 +503,24 @@ export class ApiClient {
     return this.send<FileDownload[]>("get", "/downloads");
   }
 
+  // Launcher jobs
+
+  listJobs(studyId?: string) {
+    return this.send<Job[]>("get", "/launcher/jobs", studyId ? { study: studyId } : undefined);
+  }
+
+  getJob(jobId: string) {
+    return this.send<Job>("get", `/launcher/jobs/${jobId}`);
+  }
+
+  getJobLog(jobId: string, logType: LogType = "STDOUT") {
+    return this.send<string | null>("get", `/launcher/jobs/${jobId}/logs`, { log_type: logType });
+  }
+
+  killJob(jobId: string) {
+    return this.send<Job>("post", `/launcher/jobs/${jobId}/kill`);
+  }
+
   // Matrix datasets
 
   searchDatasets(name = "") {
@@ -490,8 +533,8 @@ export class ApiClient {
 
   // Users, groups, roles, bots
 
-  listUsers() {
-    return this.send<User[]>("get", "/users");
+  listUsers(details = false) {
+    return this.send<User[]>("get", "/users", { details });
   }
 
   createUser(name: string, password: string) {
