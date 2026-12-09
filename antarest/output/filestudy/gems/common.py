@@ -65,7 +65,7 @@ def get_business_views_file(
     return file_path
 
 
-_BREAKDOWN_PAIR_REGEX = re.compile(r"\(\s*([^,()]+?)\s*,\s*([^()]*?)\s*\)")
+_BREAKDOWN_PAIR_REGEX = re.compile(r"\(\s*([^,()]+?)\s*,\s*(.*?)\s*\)(?=\s*,\s*\(|\s*\})", re.DOTALL)
 
 
 def parse_breakdown_properties(content: str) -> dict[str, str]:

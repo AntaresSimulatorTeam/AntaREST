@@ -20,3 +20,4 @@ def test_parse_breakdown_properties() -> None:
         "name": "cluster_X",
         "technology": "oil",
     }
+    assert parse_breakdown_properties("{(prop, battery (li-ion))}") == {"prop": "battery (li-ion)"}
