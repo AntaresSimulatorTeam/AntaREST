@@ -104,7 +104,9 @@ def _views(
     """
     pattern = GemsAggregationPattern(id="pattern", scenario=scenario, time_granularity=time_granularity)
     view = GemsViewLocations(
-        metrics_location=[GemsMetricLocation(id=location, metric_ids=["LOLD", "NODU"]) for location in locations],
+        metrics_location=[
+            GemsMetricLocation(id=location, metric_ids={"LOLD": [], "NODU": []}) for location in locations
+        ],
         aggregation_patterns=[pattern],
     )
     return [GemsTaxonomyViews(taxonomy="balance", view_ids={"view_area": view})]
