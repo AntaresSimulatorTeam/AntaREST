@@ -13,6 +13,7 @@
  */
 
 import DataGridForm from "@/components/DataGridForm";
+import type { GridColumnWithId } from "@/components/DataGridForm/types";
 import type { SubmitHandlerPlus } from "@/components/Form/types";
 import EmptyView from "@/components/page/EmptyView";
 import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
@@ -21,7 +22,7 @@ import type {
   Level1Display,
   ScenarioType,
 } from "@/services/api/studies/config/scenarioBuilder/types";
-import { GridCellKind, type GridColumn, type Item } from "@glideapps/glide-data-grid";
+import { GridCellKind, type Item } from "@glideapps/glide-data-grid";
 import * as R from "ramda";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ function Table({ config, type, areaId }: Props) {
 
   const rowNames = useMemo(() => R.keys(config), [config]);
 
-  const columns = useMemo<Array<GridColumn & { id: string }>>(() => {
+  const columns = useMemo<GridColumnWithId[]>(() => {
     if (rowNames.length === 0) {
       return [];
     }

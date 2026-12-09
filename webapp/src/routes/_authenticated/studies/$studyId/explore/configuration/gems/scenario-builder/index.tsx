@@ -81,6 +81,7 @@ function ScenarioBuilder() {
       title: t("study.configuration.gems.tab.scenarioBuilder.column", {
         number: mcScenario + 1,
       }),
+      trailingRowOptions: { disabled: true },
     }));
   }, [mcScenarioCount, t]);
 
@@ -190,7 +191,6 @@ function ScenarioBuilder() {
         trailingRowOptions={{
           hint: t("dataGrid.newRow"),
           sticky: true,
-          targetColumn: 0,
         }}
         onSubmit={handleSubmit}
         getRowDeletionConfirmation={(rowsToDelete) => ({

@@ -68,9 +68,11 @@ export interface RowAppendedParams<TData extends Data> {
   data: TData;
 }
 
+export type GridColumnWithId = GridColumn & { id: string };
+
 export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue = unknown> {
   defaultData: TData;
-  columns: ReadonlyArray<GridColumn & { id: keyof TData[string] }>;
+  columns: readonly GridColumnWithId[];
   rowMarkers?: DataGridProps["rowMarkers"];
   allowedFillDirections?: DataGridProps["allowedFillDirections"];
   onRowAppended?: (
