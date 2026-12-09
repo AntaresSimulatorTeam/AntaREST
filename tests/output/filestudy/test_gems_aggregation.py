@@ -21,8 +21,9 @@ import yaml
 from antarest.core.exceptions import InvalidGemsViewData, OutputAggregationError
 from antarest.output.filestudy.gems.aggregation import (
     GemsAggregationQuery,
+    SelectedView,
     aggregate_gems_output,
-    select_views,
+    select_view,
     time_id_expr,
 )
 from antarest.output.filestudy.gems.common import VIEW_DATE_COL
@@ -75,12 +76,12 @@ def _query(
     return GemsAggregationQuery(query_file, frequency, ids, columns, mc_years)
 
 
-def test_query_catalog() -> None:
-    assert _query(MCIndAreasQueryFile.VALUES).catalog == "antares_legacy_area_catalog"
-    assert _query(MCAllLinksQueryFile.VALUES).catalog == "antares_legacy_link_catalog"
-    assert _query(MCIndAreasQueryFile.DETAILS).catalog == "antares_legacy_thermal_cluster_catalog"
-    assert _query(MCAllAreasQueryFile.DETAILS_ST_STORAGE).catalog == "antares_legacy_short_term_storage_catalog"
-    assert _query(MCIndAreasQueryFile.DETAILS_RES).catalog == "antares_legacy_renewable_cluster_catalog"
+def test_query_view_id() -> None:
+    assert _query(MCIndAreasQueryFile.VALUES).view_id == "view_area"
+    assert _query(MCAllLinksQueryFile.VALUES).view_id == "view_link"
+    assert _query(MCIndAreasQueryFile.DETAILS).view_id == "view_thermal"
+    assert _query(MCAllAreasQueryFile.DETAILS_ST_STORAGE).view_id == "view_storage"
+    assert _query(MCIndAreasQueryFile.DETAILS_RES).view_id == "view_renewable"
 
 
 def test_query_id_columns() -> None:
@@ -92,13 +93,6 @@ def test_query_id_columns() -> None:
     assert _query(MCAllAreasQueryFile.DETAILS_RES).id_columns == ["area", "cluster", "timeId"]
 
 
-def test_query_pattern() -> None:
-    assert _query(MCIndAreasQueryFile.VALUES, MatrixFrequency.DAILY).granularity is DAY
-    assert _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL).granularity is YEAR
-    assert _query(MCIndAreasQueryFile.VALUES).statistics is False
-    assert _query(MCAllAreasQueryFile.VALUES).statistics is True
-
-
 @pytest.fixture
 def output_dir(gems_views_output_dir: Path, tmp_path: Path) -> Path:
     target = tmp_path / gems_views_output_dir.name
@@ -106,44 +100,23 @@ def output_dir(gems_views_output_dir: Path, tmp_path: Path) -> Path:
     return target
 
 
-def _selected_ids(output_dir: Path, query: GemsAggregationQuery) -> list[str]:
-    return [view.view_id for view in select_views(output_dir, "o", extract_gems_views(output_dir), query)]
+def _select(output_dir: Path, query: GemsAggregationQuery) -> SelectedView:
+    return select_view(output_dir, "o", extract_gems_views(output_dir), query)
 
 
-def test_select_views_by_catalog(output_dir: Path) -> None:
-    assert _selected_ids(output_dir, _query(MCIndAreasQueryFile.VALUES)) == ["view_area"]
-    assert _selected_ids(output_dir, _query(MCIndAreasQueryFile.DETAILS)) == ["view_thermal"]
-    assert _selected_ids(output_dir, _query(MCIndAreasQueryFile.DETAILS_ST_STORAGE)) == ["view_storage"]
-    assert _selected_ids(output_dir, _query(MCIndLinksQueryFile.VALUES)) == ["view_link"]
-
-
-def test_selected_view_keeps_only_the_metrics_of_the_catalog(output_dir: Path) -> None:
-    [view] = select_views(output_dir, "o", extract_gems_views(output_dir), _query(MCIndAreasQueryFile.DETAILS))
-    assert view.metric_ids == frozenset({"GENERATION", "MIN_GEN", "PROFIT", "NODU", "NP_COST"})
-    assert view.locations == frozenset({"area1_node", "area2_node", "area3_node"})
-    assert view.start_date == datetime(2026, 1, 1)
-
-
-def test_select_views_without_the_pattern(output_dir: Path) -> None:
+def test_select_view_without_the_pattern(output_dir: Path) -> None:
     with pytest.raises(OutputAggregationError, match="view_area.*year statistics.*hour per scenario"):
-        _selected_ids(output_dir, _query(MCIndAreasQueryFile.VALUES, MatrixFrequency.DAILY))
+        _select(output_dir, _query(MCIndAreasQueryFile.VALUES, MatrixFrequency.DAILY))
 
 
-def test_select_views_without_view_on_the_catalog(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="antares_legacy_renewable_cluster_catalog"):
-        _selected_ids(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
+def test_select_view_missing_from_the_output(output_dir: Path) -> None:
+    with pytest.raises(OutputAggregationError, match="no materialized view 'view_renewable'"):
+        _select(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
 
 
-def test_select_views_ignores_other_taxonomies(output_dir: Path) -> None:
-    config = output_dir / "views/input/view_config_area.yml"
-    config.write_text(config.read_text().replace("taxonomy: antares_legacy_taxonomy", "taxonomy: my_taxonomy"))
-    with pytest.raises(OutputAggregationError, match="antares_legacy_area_catalog"):
-        _selected_ids(output_dir, _query(MCIndAreasQueryFile.VALUES))
-
-
-def test_select_views_ignores_views_not_materialized(output_dir: Path) -> None:
-    with pytest.raises(OutputAggregationError, match="antares_legacy_area_catalog"):
-        select_views(output_dir, "o", [], _query(MCIndAreasQueryFile.VALUES))
+def test_select_view_not_materialized(output_dir: Path) -> None:
+    with pytest.raises(OutputAggregationError, match="no materialized view 'view_area'"):
+        select_view(output_dir, "o", [], _query(MCIndAreasQueryFile.VALUES))
 
 
 def _aggregate(output_dir: Path, query: GemsAggregationQuery) -> pl.DataFrame:
@@ -235,35 +208,22 @@ SCHEMA = pl.Schema(
 )
 JAN_1 = datetime(2026, 1, 1)
 PER_SCENARIO = ("hourly_per_scenario", "hour", False)
-AREA_CATALOG = "antares_legacy_area_catalog"
-RENEWABLE_CATALOG = "antares_legacy_renewable_cluster_catalog"
 
 Row = tuple[str, str, str, datetime | None, int | None, float, str | None]
 
 
-def _add_view(
-    output_dir: Path,
-    view_id: str,
-    catalog: str,
-    metrics: list[str],
-    rows_by_pattern: dict[tuple[str, str, bool], list[Row]],
-) -> None:
+def _add_renewable_view(output_dir: Path, rows: list[Row]) -> None:
+    pattern_id, granularity, scenario = PER_SCENARIO
     config = {
         "view": {
-            "id": view_id,
+            "id": "view_renewable",
             "scope": {"location": {"taxonomy-category": "balance"}},
-            "taxonomy": "antares_legacy_taxonomy",
-            "aggregations-patterns": [
-                {"id": pattern_id, "time-granularity": granularity, "scenario": scenario}
-                for pattern_id, granularity, scenario in rows_by_pattern
-            ],
-            "metrics": [{"id": f"{catalog}.{metric}"} for metric in metrics],
+            "aggregations-patterns": [{"id": pattern_id, "time-granularity": granularity, "scenario": scenario}],
         }
     }
-    (output_dir / "views/input" / f"view_config_{view_id}.yml").write_text(yaml.safe_dump(config))
-    for (pattern_id, _, _), rows in rows_by_pattern.items():
-        frame = pl.DataFrame(rows, schema=SCHEMA, orient="row")
-        frame.write_parquet(output_dir / "views/output" / f"{view_id}--{pattern_id}.parquet")
+    (output_dir / "views/input/view_config_renewable.yml").write_text(yaml.safe_dump(config))
+    frame = pl.DataFrame(rows, schema=SCHEMA, orient="row")
+    frame.write_parquet(output_dir / f"views/output/view_renewable--{pattern_id}.parquet")
 
 
 def test_aggregate_mc_all_thermal_details(output_dir: Path) -> None:
@@ -300,8 +260,7 @@ def test_aggregate_mc_ind_storage_details(output_dir: Path) -> None:
 
 
 def test_details_other_breakdown_properties_name_the_column(output_dir: Path) -> None:
-    rows: list[Row] = [("GEN", "area1_node", "{(name,c1),(company,A)}", JAN_1, 0, 7.0, None)]
-    _add_view(output_dir, "view_renewable", RENEWABLE_CATALOG, ["GEN"], {PER_SCENARIO: rows})
+    _add_renewable_view(output_dir, [("GEN", "area1_node", "{(name,c1),(company,A)}", JAN_1, 0, 7.0, None)])
 
     df = _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
 
@@ -310,45 +269,20 @@ def test_details_other_breakdown_properties_name_the_column(output_dir: Path) ->
 
 
 def test_details_without_name_is_invalid(output_dir: Path) -> None:
-    rows: list[Row] = [("GEN", "area1_node", "{(technology,wind)}", JAN_1, 0, 7.0, None)]
-    _add_view(output_dir, "view_renewable", RENEWABLE_CATALOG, ["GEN"], {PER_SCENARIO: rows})
+    _add_renewable_view(output_dir, [("GEN", "area1_node", "{(technology,wind)}", JAN_1, 0, 7.0, None)])
 
     with pytest.raises(InvalidGemsViewData, match="view_renewable--hourly_per_scenario.parquet"):
         _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
 
 
-def test_views_on_the_same_catalog_are_merged(output_dir: Path) -> None:
-    rows: list[Row] = [
-        ("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None),
-        ("OV_COST", "area1_node", "{}", JAN_1, 0, -1.0, None),
-    ]
-    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA", "OV_COST"], {PER_SCENARIO: rows})
-    query = _query(MCIndAreasQueryFile.VALUES, ids=("area1_node",), columns=("OV_COST", "EXTRA"))
-
-    df = _aggregate(output_dir, query)
-
-    assert df.columns == ["area", "mcYear", "timeId", "OV_COST", "EXTRA"]
-    assert df.row(0) == ("area1_node", 1, 1, 3950350.0, 7.0)
-    assert df["EXTRA"].to_list()[1:] == [None] * 5
-
-
-def test_merged_views_must_all_have_the_pattern(output_dir: Path) -> None:
-    rows: list[Row] = [("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None)]
-    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA"], {PER_SCENARIO: rows})
-
-    with pytest.raises(OutputAggregationError, match="view_costs"):
-        _aggregate(output_dir, _query(MCAllAreasQueryFile.VALUES, MatrixFrequency.ANNUAL))
-
-
 def test_undated_rows_are_ignored(output_dir: Path) -> None:
     rows: list[Row] = [
-        ("EXTRA", "area1_node", "{}", JAN_1, 0, 7.0, None),
-        ("UNDATED", "area1_node", "{}", None, None, 0.0, None),
+        ("GEN", "area1_node", "{(name,c1)}", JAN_1, 0, 7.0, None),
+        ("UNDATED", "area1_node", "{(name,c1)}", None, None, 0.0, None),
     ]
-    _add_view(output_dir, "view_costs", AREA_CATALOG, ["EXTRA", "UNDATED"], {PER_SCENARIO: rows})
-    query = _query(MCIndAreasQueryFile.VALUES, ids=("area1_node",), columns=("EXTRA", "UNDATED"))
+    _add_renewable_view(output_dir, rows)
 
-    df = _aggregate(output_dir, query)
+    df = _aggregate(output_dir, _query(MCIndAreasQueryFile.DETAILS_RES))
 
-    assert "UNDATED" not in df.columns
-    assert df["mcYear"].null_count() == 0
+    assert df.columns == ["area", "cluster", "mcYear", "timeId", "GEN"]
+    assert df.rows() == [("area1_node", "c1", 1, 1, 7.0)]

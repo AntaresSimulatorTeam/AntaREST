@@ -115,7 +115,7 @@ def test_aggregate_gems_output(
     )
     res = wait_download_error(client, download_id)
     assert res.status_code == 422
-    assert "antares_legacy_renewable_cluster_catalog" in res.json()["description"]
+    assert "no materialized view 'view_renewable'" in res.json()["description"]
 
     res = client.get(
         f"/v1/studies/{internal_study_id}/outputs/{output_id}/aggregate/areas/mc-ind",

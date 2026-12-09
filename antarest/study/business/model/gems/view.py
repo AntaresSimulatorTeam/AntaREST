@@ -53,29 +53,9 @@ class _GemsViewConfigAggregationPattern(AntaresBaseModel):
     time_granularity: GemsTimeGranularity
 
 
-class GemsViewConfigMetric(AntaresBaseModel):
-    """
-    A metric of a view, referenced as `<catalog>.<metric_id>`.
-    """
-
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    id: str
-
-    @property
-    def catalog(self) -> str:
-        return self.id.partition(".")[0]
-
-    @property
-    def metric_id(self) -> str:
-        return self.id.partition(".")[2]
-
-
 class GemsViewConfig(AntaresBaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore", alias_generator=to_kebab_case)
 
     id: str
     taxonomy_category: str = Field(validation_alias=AliasPath("scope", "location", "taxonomy-category"))
-    taxonomy: str | None = None
-    metrics: list[GemsViewConfigMetric] = Field(default_factory=list)
     aggregations_patterns: list[_GemsViewConfigAggregationPattern]

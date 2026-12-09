@@ -38,7 +38,6 @@ from antarest.output.filestudy.gems.common import (
     parse_breakdown,
     sort_view_columns,
 )
-from antarest.output.filestudy.gems.views_materialization import parse_gems_view_configs
 from antarest.output.filestudy.model import (
     MCYEAR_COL,
     TIME_ID_COL,
@@ -51,13 +50,12 @@ from antarest.output.model.gems_views import GemsAggregationPattern, GemsTaxonom
 from antarest.study.business.model.gems.view import GemsTimeGranularity
 from antarest.study.model import MatrixFrequency
 
-LEGACY_TAXONOMY = "antares_legacy_taxonomy"
-LINK_CATALOG = "antares_legacy_link_catalog"
-AREA_CATALOGS: dict[str, str] = {
-    MCIndAreasQueryFile.VALUES.value: "antares_legacy_area_catalog",
-    MCIndAreasQueryFile.DETAILS.value: "antares_legacy_thermal_cluster_catalog",
-    MCIndAreasQueryFile.DETAILS_ST_STORAGE.value: "antares_legacy_short_term_storage_catalog",
-    MCIndAreasQueryFile.DETAILS_RES.value: "antares_legacy_renewable_cluster_catalog",
+LINK_VIEW = "view_link"
+AREA_VIEWS: dict[str, ViewId] = {
+    MCIndAreasQueryFile.VALUES.value: "view_area",
+    MCIndAreasQueryFile.DETAILS.value: "view_thermal",
+    MCIndAreasQueryFile.DETAILS_ST_STORAGE.value: "view_storage",
+    MCIndAreasQueryFile.DETAILS_RES.value: "view_renewable",
 }
 _LABEL_KEYS = [METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL, SCENARIO_STAT_COL]
 _COLUMN_COL = "__column"
@@ -98,8 +96,8 @@ class GemsAggregationQuery:
         return not self.is_link and self.query_file.value != MCIndAreasQueryFile.VALUES.value
 
     @property
-    def catalog(self) -> str:
-        return LINK_CATALOG if self.is_link else AREA_CATALOGS[self.query_file.value]
+    def view_id(self) -> ViewId:
+        return LINK_VIEW if self.is_link else AREA_VIEWS[self.query_file.value]
 
     @property
     def granularity(self) -> GemsTimeGranularity:
@@ -143,50 +141,37 @@ def time_id_expr(granularity: GemsTimeGranularity, start: datetime | None) -> pl
 @dataclass(frozen=True)
 class SelectedView:
     """
-    A view answering an aggregation query, with the file of its matching pattern.
+    The view answering an aggregation query, with the file of its matching pattern.
     """
 
-    view_id: ViewId
     file: Path
-    metric_ids: frozenset[str]
     locations: frozenset[str]
     start_date: datetime | None
 
 
-def select_views(
+def select_view(
     output_dir: Path, output_id: str, views: list[GemsTaxonomyViews], query: GemsAggregationQuery
-) -> list[SelectedView]:
+) -> SelectedView:
     """
-    Returns the materialized legacy-taxonomy views having metrics of the catalog of the query.
+    Returns the materialized view of the query, found by its id.
 
     Raises:
-        OutputAggregationError: if no view uses the catalog, or if one of them has no pattern for the query.
-        InvalidGemsViewData: if a view config or file is invalid.
+        OutputAggregationError: if the view is not materialized, or if it has no pattern for the query.
+        InvalidGemsViewData: if the view file is invalid.
     """
-    materialized = {view_id: view for taxonomy in views for view_id, view in taxonomy.view_ids.items()}
-    selected: list[SelectedView] = []
-    missing: list[str] = []
-    for config in parse_gems_view_configs(output_dir):
-        view = materialized.get(config.id)
-        metric_ids = frozenset(m.metric_id for m in config.metrics if m.catalog == query.catalog)
-        if config.taxonomy != LEGACY_TAXONOMY or view is None or not metric_ids:
-            continue
-        pattern = _find_pattern(view, query)
-        if pattern is None:
-            available = ", ".join(_describe_pattern(p) for p in view.aggregation_patterns) or "none"
-            missing.append(f"'{config.id}' (available: {available})")
-            continue
-        file = get_business_views_file(output_dir, config.id, pattern.id)
-        locations = frozenset(location.id for location in view.metrics_location)
-        selected.append(SelectedView(config.id, file, metric_ids, locations, _first_date(file)))
-    if missing:
+    view = next((taxonomy.view_ids[query.view_id] for taxonomy in views if query.view_id in taxonomy.view_ids), None)
+    if view is None:
+        raise OutputAggregationError(output_id, f"no materialized view '{query.view_id}'")
+    pattern = _find_pattern(view, query)
+    if pattern is None:
         wanted = f"{query.granularity} {'statistics' if query.statistics else 'per scenario'}"
-        raise OutputAggregationError(output_id, f"no aggregation pattern '{wanted}' in views {'; '.join(missing)}")
-    if not selected:
+        available = ", ".join(_describe_pattern(p) for p in view.aggregation_patterns) or "none"
         raise OutputAggregationError(
-            output_id, f"no materialized view of taxonomy '{LEGACY_TAXONOMY}' uses the catalog '{query.catalog}'"
+            output_id, f"no aggregation pattern '{wanted}' in view '{query.view_id}' (available: {available})"
         )
-    return selected
+    file = get_business_views_file(output_dir, query.view_id, pattern.id)
+    locations = frozenset(location.id for location in view.metrics_location)
+    return SelectedView(file, locations, _first_date(file))
 
 
 def _find_pattern(view: GemsViewLocations, query: GemsAggregationQuery) -> GemsAggregationPattern | None:
@@ -215,12 +200,12 @@ def aggregate_gems_output(
 
     Raises:
         OutputAggregationError: if no view answers the query, or if no data matches it.
-        InvalidGemsViewData: if a view config or file is invalid.
+        InvalidGemsViewData: if the view file is invalid.
     """
-    selected = select_views(output_dir, output_id, views, query)
+    view = select_view(output_dir, output_id, views, query)
     has_data = False
-    for location in _locations(selected, query.ids_to_consider):
-        frame = _location_frame(selected, location, query)
+    for location in _locations(view, query.ids_to_consider):
+        frame = _view_frame(view, location, query)
         if frame.is_empty():
             continue
         has_data = True
@@ -229,44 +214,33 @@ def aggregate_gems_output(
         raise OutputAggregationError(output_id, "No output data matching the criteria were found")
 
 
-def _locations(selected: list[SelectedView], ids_to_consider: Sequence[str]) -> list[str]:
+def _locations(view: SelectedView, ids_to_consider: Sequence[str]) -> list[str]:
     wanted = {location.lower() for location in ids_to_consider}
-    locations = {location for view in selected for location in view.locations}
-    return sorted(location for location in locations if not wanted or location.lower() in wanted)
-
-
-def _location_frame(selected: list[SelectedView], location: str, query: GemsAggregationQuery) -> pl.DataFrame:
-    frames = [_view_frame(view, location, query) for view in selected if location in view.locations]
-    merged = frames[0]
-    for frame in frames[1:]:
-        new_columns = [column for column in frame.columns if column not in merged.columns]
-        merged = merged.join(
-            frame.select(*query.id_columns, *new_columns),
-            on=query.id_columns,
-            how="full",
-            coalesce=True,
-            nulls_equal=True,
-        )
-    return merged.sort(query.id_columns)
+    return sorted(location for location in view.locations if not wanted or location.lower() in wanted)
 
 
 def _view_frame(view: SelectedView, location: str, query: GemsAggregationQuery) -> pl.DataFrame:
     rows = read_view_rows(view.file, _row_predicate(location, query))
     if view.start_date is not None:
         rows = rows.filter(pl.col(VIEW_DATE_COL).is_not_null())
-    rows = rows.filter(pl.col(METRIC_ID_COL).is_in(list(view.metric_ids)))
     columns = _column_labels(view, rows, query)
     rows = rows.join(columns, on=_LABEL_KEYS, nulls_equal=True).with_columns(
         _id_expressions(location, view.start_date, query)
     )
-    ids = rows.select(query.id_columns).unique()
+    ids = rows.select(query.id_columns).unique().sort(query.id_columns)
     values = rows.filter(_metric_filter(query))
     if values.is_empty():
         return ids
     kept = set(values[_COLUMN_COL].to_list())
     ordered = [column for column in columns[_COLUMN_COL].unique(maintain_order=True).to_list() if column in kept]
     pivoted = values.pivot(on=_COLUMN_COL, index=query.id_columns, values=METRIC_VALUE_COL, aggregate_function="first")
-    return ids.join(pivoted.select(*query.id_columns, *ordered), on=query.id_columns, how="left", nulls_equal=True)
+    return ids.join(
+        pivoted.select(*query.id_columns, *ordered),
+        on=query.id_columns,
+        how="left",
+        nulls_equal=True,
+        maintain_order="left",
+    )
 
 
 def _row_predicate(location: str, query: GemsAggregationQuery) -> pl.Expr:

@@ -385,6 +385,7 @@ def create_output_routes() -> APIRouter:
 
         For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
         Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+        The data is read from the views `view_area`, `view_link`, `view_thermal`, `view_storage` and `view_renewable`.
 
         Returns:
             download id
@@ -464,6 +465,7 @@ def create_output_routes() -> APIRouter:
 
         For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
         Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+        The data is read from the views `view_area`, `view_link`, `view_thermal`, `view_storage` and `view_renewable`.
 
         Returns:
             download id
@@ -542,6 +544,7 @@ def create_output_routes() -> APIRouter:
 
         For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
         Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+        The data is read from the views `view_area`, `view_link`, `view_thermal`, `view_storage` and `view_renewable`.
 
         Returns:
             download id
@@ -617,6 +620,7 @@ def create_output_routes() -> APIRouter:
 
         For a GEMS output, materialize the views first (`POST .../gems-views/materialize`).
         Ids, column names and available frequencies are those of the GEMS views (`area1_node`, `OV_COST`).
+        The data is read from the views `view_area`, `view_link`, `view_thermal`, `view_storage` and `view_renewable`.
 
         Returns:
             download id
