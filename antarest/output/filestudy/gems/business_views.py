@@ -38,6 +38,7 @@ from antarest.output.filestudy.gems.common import (
 )
 from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
+    GemsBreakdownProperties,
     GemsTaxonomyViews,
     GemsVariablesViewMatrix,
     GemsViewColumn,
@@ -98,7 +99,7 @@ def get_variables_view_matrix(
     breakdown_properties: dict[str, str] | None = None,
 ) -> GemsVariablesViewMatrix:
     view_file = _find_view_file(
-        output_dir, output_id, views, view_id, time_granularity, False, metric_location, metric_id
+        output_dir, output_id, views, view_id, time_granularity, False, metric_location, metric_id, breakdown_properties
     )
     predicate = (pl.col(METRIC_LOCATION_COL) == metric_location) & (pl.col(METRIC_ID_COL) == metric_id)
     index, rows = _get_index_and_rows(view_file, time_granularity, predicate)
@@ -114,26 +115,11 @@ def _get_variables_matrix(
     if rows.is_empty():
         return GemsVariablesViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
 
-    file_has_breakdown_properties = (rows[BREAKDOWN_PROPERTIES_COL] != "{}").any()
-    if not breakdown_properties and file_has_breakdown_properties:
-        message = (
-            f"column '{BREAKDOWN_PROPERTIES_COL}' contains non-empty values but no breakdown properties were given"
-        )
-        raise InvalidGemsVariablesRequest(message)
-
-    if breakdown_properties and not file_has_breakdown_properties:
-        message = f"breakdown properties were given but column '{BREAKDOWN_PROPERTIES_COL}' contains only empty values"
-        raise InvalidGemsVariablesRequest(message)
-
     if breakdown_properties:
         # Filter rows based on the given breakdown properties to keep only the matching ones
         expected = breakdown_properties.items()
         mask = [expected <= parse_breakdown_properties(content).items() for content in rows[BREAKDOWN_PROPERTIES_COL]]
         rows = rows.filter(pl.Series(mask, dtype=pl.Boolean))
-        if rows.is_empty():
-            raise InvalidGemsVariablesRequest(
-                f"no rows of column '{BREAKDOWN_PROPERTIES_COL}' match the breakdown properties {breakdown_properties}"
-            )
 
     matrix = (
         rows.sort(VIEW_DATE_COL)
@@ -196,6 +182,7 @@ def _find_view_file(
     scenario: bool,
     metric_location: str,
     metric_id: str | None = None,
+    breakdown_properties: dict[str, str] | None = None,
 ) -> Path:
     view = next((taxonomy.view_ids[view_id] for taxonomy in views if view_id in taxonomy.view_ids), None)
     if view is None:
@@ -216,13 +203,44 @@ def _find_view_file(
     if not metric_loc:
         raise GemsViewMatrixNotFound(f"Location '{metric_location}' not found in view '{view_id}'")
 
-    # Ensures the metric_id (if provided) exists in the view.
-    if metric_id and metric_id not in metric_loc.metric_ids:
-        raise GemsViewMatrixNotFound(
-            f"Metric '{metric_id}' not found in location '{metric_location}' of view '{view_id}'"
+    if metric_id:
+        # Ensures the metric_id (if provided) exists in the view.
+        if metric_id not in metric_loc.metric_ids:
+            raise GemsViewMatrixNotFound(
+                f"Metric '{metric_id}' not found in location '{metric_location}' of view '{view_id}'"
+            )
+
+        # Checks breakdown_properties coherence with their relative metric_id.
+        _check_breakdown_properties_and_metric_id_coherence(
+            metric_id, metric_loc.metric_ids[metric_id], breakdown_properties
         )
 
     return get_business_views_file(output_dir, view_id, aggregation.id)
+
+
+def _check_breakdown_properties_and_metric_id_coherence(
+    metric_id: str,
+    existing_properties: list[GemsBreakdownProperties],
+    breakdown_properties: dict[str, str] | None = None,
+) -> None:
+    if breakdown_properties and not existing_properties:
+        message = f"breakdown properties were given for metric '{metric_id}' but it does not have any"
+        raise InvalidGemsVariablesRequest(message)
+
+    if not breakdown_properties and existing_properties:
+        message = f"No breakdown properties were given for metric '{metric_id}' even if they are mandatory for it"
+        raise InvalidGemsVariablesRequest(message)
+
+    if breakdown_properties:
+        for key, value in breakdown_properties.items():
+            existing_prop = next((prop for prop in existing_properties if prop.key == key), None)
+            if not existing_prop:
+                raise InvalidGemsVariablesRequest(
+                    f"breakdown property '{key}' is not defined in the metric '{metric_id}'"
+                )
+            if value not in existing_prop.values:
+                message = f"breakdown property value '{value}' does not exist for key '{key}' and metric '{metric_id}'"
+                raise InvalidGemsVariablesRequest(message)
 
 
 def _read_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:

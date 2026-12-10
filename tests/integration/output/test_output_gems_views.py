@@ -626,7 +626,7 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.status_code == 417
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
-        "description": "column 'breakdown_properties' contains non-empty values but no breakdown properties were given",
+        "description": "No breakdown properties were given for metric 'CASHFLOW' even if they are mandatory for it",
     }
 
     # Breakdown with a key that does not exist
@@ -639,7 +639,7 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.status_code == 417
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
-        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'non_existent_key': 'area3_short_term_storage_st'}",
+        "description": "breakdown property 'non_existent_key' is not defined in the metric 'CASHFLOW'",
     }
 
     # Breakdown with a value that does not exist
@@ -652,7 +652,7 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.status_code == 417
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
-        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'name': 'non_existing_name'}",
+        "description": "breakdown property value 'non_existing_name' does not exist for key 'name' and metric 'CASHFLOW'",
     }
 
     # Breakdown with 1 good key and with a 2nd one that does not exist
@@ -665,7 +665,7 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.status_code == 417
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
-        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'name': 'area3_short_term_storage_st', 'non_existent_key': 'value'}",
+        "description": "breakdown property 'non_existent_key' is not defined in the metric 'CASHFLOW'",
     }
 
     # Provide a breakdown on a metric_id that does not have one
@@ -674,7 +674,7 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.status_code == 417
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
-        "description": "breakdown properties were given but column 'breakdown_properties' contains only empty values",
+        "description": "breakdown properties were given for metric 'OV_COST' but it does not have any",
     }
 
 
