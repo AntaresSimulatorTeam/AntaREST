@@ -410,7 +410,7 @@ def create_output_routes() -> APIRouter:
         df = pd.DataFrame(data=variable_view.data)
         if with_header:
             df.columns = variable_view.columns
-        if with_index:
+        if with_index and variable_view.index.start_date is not None:
             variable_view.index.set_as_df_index(df)
 
         export_format.export_table(df, buffer, with_header=with_header, with_index=with_index)
