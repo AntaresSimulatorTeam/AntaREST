@@ -54,7 +54,6 @@ jobs:
         run: uv run --frozen pytest --cov antarest --cov-report xml -n 4 --dist=worksteal
       - name: Test with pytest
         if: matrix.os != 'ubuntu-22.04'
-        # The default temp dir is on the slow C: drive, which makes file-heavy tests stall
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
