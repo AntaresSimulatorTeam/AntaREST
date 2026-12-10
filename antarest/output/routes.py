@@ -64,8 +64,8 @@ MetricLocation: TypeAlias = Annotated[
 ]
 MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
 BreakdownProperties: TypeAlias = Annotated[
-    dict[str, str],
-    Query(description="Breakdown properties as key-value pairs, e.g. `{'name': 'cluster X', 'technology': 'oil'}`"),
+    str | None,
+    Query(description='Breakdown properties as a JSON object, e.g. `{"name": "cluster X", "technology": "oil"}`'),
 ]
 
 
@@ -121,6 +121,12 @@ def _to_item_id(
             }
         )
     )
+
+
+def _parse_breakdown_properties(breakdown_properties: BreakdownProperties = None) -> dict[str, str] | None:
+    if not breakdown_properties:
+        return None
+    return TypeAdapter(dict[str, str]).validate_json(breakdown_properties)
 
 
 def create_output_routes() -> APIRouter:
@@ -367,14 +373,15 @@ def create_output_routes() -> APIRouter:
         time_granularity: TimeGranularity,
         metric_location: MetricLocation,
         metric_id: MetricId,
-        breakdown_properties: BreakdownProperties | None = None,
+        breakdown_properties: BreakdownProperties = None,
     ) -> GemsVariablesViewMatrix:
         logger.info(
             f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
             f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"
         )
+        parsed_breakdown_properties = _parse_breakdown_properties(breakdown_properties)
         return output_service.get_gems_variable_view(
-            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, parsed_breakdown_properties
         )
 
     @bp.get(
@@ -390,13 +397,14 @@ def create_output_routes() -> APIRouter:
         time_granularity: TimeGranularity,
         metric_location: MetricLocation,
         metric_id: MetricId,
-        breakdown_properties: BreakdownProperties | None = None,
+        breakdown_properties: BreakdownProperties = None,
         export_format: TableExportFormat = TableExportFormat.CSV,
         with_header: Header = True,
         with_index: Index = True,
     ) -> Response:
+        parsed_breakdown_properties = _parse_breakdown_properties(breakdown_properties)
         variable_view = output_service.get_gems_variable_view(
-            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, parsed_breakdown_properties
         )
         buffer = BytesIO()
         df = pd.DataFrame(data=variable_view.data)

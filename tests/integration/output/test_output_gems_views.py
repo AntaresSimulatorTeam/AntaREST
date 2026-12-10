@@ -571,8 +571,20 @@ def test_output_gems_variables_view(
 
     matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
 
+    # Todo: Tests to add
+    # Test on the area file for both cases: breakdown and no breakdown
+    # Error cases:
+    # - No bk but were needed -> Easy with cashflow
+    # - Bk but not needed -> On area file
+    # - Bk but with a key does no exist -> Cashflow
+    # - Bk but with a value does not exist -> Cashflow
+
     # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
-    res = client.get(variables_data_url, params={**params, "metric_id": "CASHFLOW"})
+    breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
+    res = client.get(
+        variables_data_url,
+        params={**breakdown_params, "metric_id": "CASHFLOW"},
+    )
     assert res.status_code == 200, res.json()
     assert res.json() == {
         "index": matrix_index,
@@ -581,7 +593,7 @@ def test_output_gems_variables_view(
     }
 
     # Another metric
-    res = client.get(variables_data_url, params={**params, "metric_id": "LEVELS"})
+    res = client.get(variables_data_url, params={**breakdown_params, "metric_id": "LEVELS"})
     assert res.status_code == 200, res.json()
     assert res.json() == {
         "index": matrix_index,
@@ -592,7 +604,9 @@ def test_output_gems_variables_view(
     # Export the variables view in different formats. The content is not checked, only the response status and headers.
     export_url = f"{variables_url}/export"
     for export_format in ("xlsx", "tsv", "csv", "parquet"):
-        res = client.get(export_url, params={**params, "metric_id": "CASHFLOW", "export_format": export_format})
+        res = client.get(
+            export_url, params={**breakdown_params, "metric_id": "CASHFLOW", "export_format": export_format}
+        )
         assert res.status_code == 200, res.json()
         content_type = res.headers["content-type"]
 
@@ -610,7 +624,13 @@ def test_output_gems_variables_view(
         for index in [True, False]:
             res = client.get(
                 export_url,
-                params={**params, "metric_id": "CASHFLOW", "export_format": "csv", "header": header, "index": index},
+                params={
+                    **breakdown_params,
+                    "metric_id": "CASHFLOW",
+                    "export_format": "csv",
+                    "header": header,
+                    "index": index,
+                },
             )
             assert res.status_code == 200, res.json()
             content = res.content

@@ -34,6 +34,7 @@ from antarest.output.filestudy.gems.common import (
     SCENARIO_STAT_COL,
     VIEW_DATE_COL,
     get_business_views_file,
+    parse_breakdown_properties,
 )
 from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
@@ -123,6 +124,15 @@ def _get_variables_matrix(
     if breakdown_properties and not file_has_breakdown_properties:
         message = f"breakdown properties were given but column '{BREAKDOWN_PROPERTIES_COL}' contains only empty values"
         raise InvalidGemsVariablesRequest(message)
+
+    if breakdown_properties:
+        expected = breakdown_properties.items()
+        mask = [expected <= parse_breakdown_properties(content).items() for content in rows[BREAKDOWN_PROPERTIES_COL]]
+        rows = rows.filter(pl.Series(mask, dtype=pl.Boolean))
+        if rows.is_empty():
+            raise InvalidGemsVariablesRequest(
+                f"no rows of column '{BREAKDOWN_PROPERTIES_COL}' match the breakdown properties {breakdown_properties}"
+            )
 
     matrix = (
         rows.sort(VIEW_DATE_COL)
