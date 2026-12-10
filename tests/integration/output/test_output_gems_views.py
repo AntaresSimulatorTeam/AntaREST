@@ -562,7 +562,7 @@ def test_output_gems_view_matrix(
 
 
 @pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
-def test_output_gems_variables_view(
+def test_variables(
     user_client: TestClient,
     internal_study_id: str,
     gems_views_output_dir: Path,
@@ -607,9 +607,7 @@ def test_output_gems_variables_view(
     }
 
 
-def test_output_gems_variables_view_export(
-    user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path
-) -> None:
+def test_variables_export(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
     client = user_client
     variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
