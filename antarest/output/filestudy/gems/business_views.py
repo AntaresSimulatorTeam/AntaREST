@@ -19,7 +19,12 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from antarest.core.exceptions import GemsViewMatrixNotFound, GemsViewNotFound, InvalidGemsViewData
+from antarest.core.exceptions import (
+    GemsViewMatrixNotFound,
+    GemsViewNotFound,
+    InvalidGemsVariablesRequest,
+    InvalidGemsViewData,
+)
 from antarest.output.filestudy.gems.common import (
     BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
@@ -107,6 +112,17 @@ def _get_variables_matrix(
     """
     if rows.is_empty():
         return GemsVariablesViewMatrix(index=index, columns=[], data=np.empty((0, 0)))
+
+    file_has_breakdown_properties = (rows[BREAKDOWN_PROPERTIES_COL] != "{}").any()
+    if not breakdown_properties and file_has_breakdown_properties:
+        message = (
+            f"column '{BREAKDOWN_PROPERTIES_COL}' contains non-empty values but no breakdown properties were given"
+        )
+        raise InvalidGemsVariablesRequest(message)
+
+    if breakdown_properties and not file_has_breakdown_properties:
+        message = f"breakdown properties were given but column '{BREAKDOWN_PROPERTIES_COL}' contains only empty values"
+        raise InvalidGemsVariablesRequest(message)
 
     matrix = (
         rows.sort(VIEW_DATE_COL)
