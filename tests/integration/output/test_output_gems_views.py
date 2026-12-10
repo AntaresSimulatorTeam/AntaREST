@@ -603,9 +603,7 @@ def test_output_gems_variables_view(
 
 
 def test_output_gems_variables_view_export(
-    user_client: TestClient,
-    internal_study_id: str,
-    gems_views_output_dir: Path,
+    user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path
 ) -> None:
     client = user_client
     variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
