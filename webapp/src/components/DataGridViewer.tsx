@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import DataGrid, { type RowMarkers } from "@/components/DataGrid";
+import DataGrid from "@/components/DataGrid";
 import { isNumericValue } from "@/utils/numberUtils";
 import {
   GridCellKind,
@@ -22,6 +22,7 @@ import {
   type TextCell,
 } from "@glideapps/glide-data-grid";
 import { useMemo } from "react";
+import type { RowMarkers } from "./DataGrid/types";
 import { formatGridNumber } from "./Matrix/shared/utils";
 
 type CellValue = number | string;

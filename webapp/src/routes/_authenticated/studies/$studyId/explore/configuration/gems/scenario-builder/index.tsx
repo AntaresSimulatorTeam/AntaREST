@@ -188,6 +188,9 @@ function ScenarioBuilder() {
         columns={columns}
         getCellContent={getCellContent}
         onRowAppended={handleRowAppended}
+        rowMarkers="string-checkbox-visible"
+        rowSelectionMode="multi"
+        allowedFillDirections="any"
         trailingRowOptions={{
           hint: t("dataGrid.newRow"),
           sticky: true,
