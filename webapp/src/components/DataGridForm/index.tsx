@@ -37,8 +37,8 @@ import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
 import useUndo from "use-undo";
 import DataGrid from "../DataGrid";
-import type { RowMarkers, RowMarkersOptions, StringRowMarkerOptions } from "../DataGrid/types";
-import { isStringRowMarkerOptions, toRowMarkerOptions } from "../DataGrid/utils";
+import type { EnhancedRowMarkers, StringRowMarkerOptions } from "../DataGrid/types";
+import { isStringRowMarkerKind } from "../DataGrid/utils";
 import type {
   Changes,
   Data,
@@ -139,30 +139,29 @@ function DataGridForm<TData extends Data>({
 
   const columnIds = useMemo(() => columns.map((column) => column.id), [columns]);
 
-  const rowMarkers = useMemo<RowMarkers>(() => {
-    const options = rowMarkersFromProps && toRowMarkerOptions(rowMarkersFromProps);
-
-    const newOptions: RowMarkersOptions = {
-      ...options,
-      kind: options?.kind ?? "clickable-string",
-    };
-
-    if (isStringRowMarkerOptions(newOptions)) {
-      return {
-        ...newOptions,
-        getTitle: (index) => rowNames[index],
-        width:
-          options?.width ??
-          getColumnWidth({ title: "", id: "" }, () => [
-            ...rowNames,
-            // The trailing row hint is displayed in this column too, after the add icon.
-            // `###` stands in for that icon so its width is included.
-            trailingRowOptions?.hint ? `### ${trailingRowOptions.hint}` : "",
-          ]),
-      } satisfies StringRowMarkerOptions;
+  const rowMarkers = useMemo<EnhancedRowMarkers>(() => {
+    // Options object: fully configured by the caller, pass it through
+    if (rowMarkersFromProps && typeof rowMarkersFromProps !== "string") {
+      return rowMarkersFromProps;
     }
 
-    return newOptions;
+    const kind = rowMarkersFromProps ?? "clickable-string";
+
+    // Not a string row marker kind: nothing to add
+    if (!isStringRowMarkerKind(kind)) {
+      return kind;
+    }
+
+    return {
+      kind,
+      getTitle: (index) => rowNames[index],
+      width: getColumnWidth({ title: "", id: "" }, () => [
+        ...rowNames,
+        // The trailing row hint is displayed in this column too, after the add icon.
+        // `###` stands in for that icon so its width is included.
+        trailingRowOptions?.hint ? `### ${trailingRowOptions.hint}` : "",
+      ]),
+    } satisfies StringRowMarkerOptions;
   }, [rowMarkersFromProps, rowNames, trailingRowOptions?.hint]);
 
   ////////////////////////////////////////////////////////////////
