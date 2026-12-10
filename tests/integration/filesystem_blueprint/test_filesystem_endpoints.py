@@ -434,7 +434,8 @@ class TestFilesystemEndpoints:
             sizes.append(actual[0]["size_bytes"])
 
         # Check the sizes
-        # The size of the new study should be between 140 and 350 KB.
+        # Directory entries count in the total and their size depends on the filesystem, hence the ranges.
+        # The size of the new study should be between 130 and 350 KB.
         # The suze of 'STA-mini' should be between 9 and 11 MB.
         sizes.sort()
-        assert sizes == [IntegerRange(140_000, 350_000), IntegerRange(9_000_000, 11_000_000)]
+        assert sizes == [IntegerRange(130_000, 350_000), IntegerRange(9_000_000, 11_000_000)]
