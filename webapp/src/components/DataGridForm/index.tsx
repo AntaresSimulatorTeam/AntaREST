@@ -36,7 +36,9 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
 import useUndo from "use-undo";
-import DataGrid, { type RowMarkers } from "../DataGrid";
+import DataGrid from "../DataGrid";
+import type { RowMarkers, RowMarkersOptions, StringRowMarkerOptions } from "../DataGrid/types";
+import { isStringRowMarkerOptions, toRowMarkerOptions } from "../DataGrid/utils";
 import type {
   Changes,
   Data,
@@ -137,20 +139,31 @@ function DataGridForm<TData extends Data>({
 
   const columnIds = useMemo(() => columns.map((column) => column.id), [columns]);
 
-  const rowMarkers = useMemo<RowMarkers>(
-    () =>
-      rowMarkersFromProps || {
-        kind: "clickable-string",
+  const rowMarkers = useMemo<RowMarkers>(() => {
+    const options = rowMarkersFromProps && toRowMarkerOptions(rowMarkersFromProps);
+
+    const newOptions: RowMarkersOptions = {
+      ...options,
+      kind: options?.kind ?? "clickable-string",
+    };
+
+    if (isStringRowMarkerOptions(newOptions)) {
+      return {
+        ...newOptions,
         getTitle: (index) => rowNames[index],
-        width: getColumnWidth({ title: "", id: "" }, () => [
-          ...rowNames,
-          // Also measure the trailing row hint, displayed in this column.
-          // `##` stands for the add icon drawn before the hint, so its width is included.
-          trailingRowOptions?.hint ? `### ${trailingRowOptions.hint}` : "",
-        ]),
-      },
-    [rowMarkersFromProps, rowNames, trailingRowOptions?.hint],
-  );
+        width:
+          options?.width ??
+          getColumnWidth({ title: "", id: "" }, () => [
+            ...rowNames,
+            // The trailing row hint is displayed in this column too, after the add icon.
+            // `###` stands in for that icon so its width is included.
+            trailingRowOptions?.hint ? `### ${trailingRowOptions.hint}` : "",
+          ]),
+      } satisfies StringRowMarkerOptions;
+    }
+
+    return newOptions;
+  }, [rowMarkersFromProps, rowNames, trailingRowOptions?.hint]);
 
   ////////////////////////////////////////////////////////////////
   // Utils
