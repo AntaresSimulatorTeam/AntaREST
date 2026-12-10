@@ -29,10 +29,11 @@ import GemsResults from "../GemsResults";
 import useGemsViewsMaterializationTask from "./useGemsViewsMaterializationTask";
 
 interface Props extends OutputParams {
+  nbYears: number;
   active: boolean;
 }
 
-function GemsViews({ studyId, outputId, active }: Props) {
+function GemsViews({ studyId, outputId, nbYears, active }: Props) {
   const { t } = useTranslation();
   const metadata = useQuery({
     ...outputQueries.gemsViews({ studyId, outputId }),
@@ -80,7 +81,12 @@ function GemsViews({ studyId, outputId, active }: Props) {
           }
         />
         <Box sx={{ flex: 1, minHeight: 0 }}>
-          <GemsResults views={metadata.data.views} />
+          <GemsResults
+            studyId={studyId}
+            outputId={outputId}
+            nbYears={nbYears}
+            views={metadata.data.views}
+          />
         </Box>
       </Stack>
     );

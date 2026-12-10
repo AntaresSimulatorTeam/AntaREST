@@ -14,11 +14,13 @@
 
 import z from "zod";
 
+const timeGranularitySchema = z.enum(["hour", "day", "week", "month", "year"]);
+
 const aggregationPatternSchema = z.object({
   id: z.string(),
   /** True when the pattern aggregates across scenarios. */
   scenario: z.boolean(),
-  timeGranularity: z.enum(["hour", "day", "week", "month", "year"]),
+  timeGranularity: timeGranularitySchema,
 });
 
 const viewLocationsSchema = z.object({
@@ -33,6 +35,31 @@ export const gemsViewsSchema = z.array(
     viewIds: z.record(z.string(), viewLocationsSchema),
   }),
 );
+
+export const gemsViewMatrixSchema = z
+  .object({
+    index: z.object({
+      startDate: z.iso.datetime({ local: true }).nullable(),
+      steps: z.int().nonnegative(),
+      timeGranularity: timeGranularitySchema,
+      stepSize: z.int().positive(),
+    }),
+    /** Variable (including any breakdown), unit and statistic, in display order. */
+    columns: z.array(z.tuple([z.string(), z.string(), z.string()])),
+    data: z.array(z.array(z.number().nullable())),
+  })
+  .refine(({ index, columns, data }) => {
+    if (index.steps === 0) {
+      return index.startDate === null && columns.length === 0 && data.length === 0;
+    }
+
+    return (
+      (index.startDate !== null || index.steps === 1) &&
+      data.length === index.steps &&
+      columns.length > 0 &&
+      data.every((row) => row.length === columns.length)
+    );
+  }, "GEMS matrix data does not match the row index and columns");
 
 // The backend serializes preparation responses separately from the camelCase metadata.
 export const gemsViewsPreparationSchema = z

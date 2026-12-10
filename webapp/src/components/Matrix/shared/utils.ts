@@ -89,6 +89,16 @@ export function parseClipboardNumber(raw: string): number {
 }
 
 /**
+ * Normalize missing numbers for display, copying, and selection statistics.
+ *
+ * @param value - Matrix cell value, with NaN representing a missing number.
+ * @returns The original number or undefined for a missing cell.
+ */
+export function getGridNumber(value: number | undefined): number | undefined {
+  return Number.isNaN(value) ? undefined : value;
+}
+
+/**
  * Formats a number for display in a grid cell by adding thousand separators and handling decimals.
  *
  * This function is particularly useful for displaying load factors,
@@ -157,20 +167,20 @@ export function getLocale(): Locale {
 }
 
 /**
- * Generates an array of formatted date/time strings based on the provided configuration
- *
- * This function handles various time frequencies, with special attention to weekly formatting.
- * For weekly frequency, it respects custom week starts while maintaining ISO week numbering.
+ * Generates UTC row dates for a regularly spaced matrix.
  *
  * @param config - Configuration object for date/time generation
  * @param config.start_date - The starting date for generation
- * @param config.steps - Number of increments to generate
- * @param config.first_week_size - Defines the number of days for the first the week (from 1 to 7)
+ * @param config.steps - Number of rows to generate
+ * @param config.first_week_size - Number of days in the first week (from 1 to 7)
  * @param config.level - The time frequency level (ANNUAL, MONTHLY, WEEKLY, DAILY, HOURLY)
- * @returns An array of formatted date/time strings
+ * @param stepSize - Number of periods between consecutive rows.
+ * @returns Row dates and the metadata used for formatting them.
  */
-export const generateDateTime = (config: MatrixIndex): DateTimes => {
-  const { start_date, steps, first_week_size, level } = config;
+export function generateDateTime(
+  { start_date, steps, first_week_size, level }: MatrixIndex,
+  stepSize = 1,
+): DateTimes {
   const { increment } = TIME_FREQUENCY_CONFIG[level];
 
   /**
@@ -203,9 +213,12 @@ export const generateDateTime = (config: MatrixIndex): DateTimes => {
 
   const initialDate = new UTCDate(dateStr);
 
-  const values = Array.from({ length: steps }, (_, index) => increment(initialDate, index));
+  const values = Array.from({ length: steps }, (_, index) =>
+    increment(initialDate, index * stepSize),
+  );
+
   return { values, first_week_size, level };
-};
+}
 
 /**
  * Generates an array of EnhancedGridColumn objects representing time series data columns.

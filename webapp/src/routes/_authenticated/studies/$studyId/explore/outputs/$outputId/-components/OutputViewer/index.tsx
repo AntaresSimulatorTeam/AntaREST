@@ -41,8 +41,7 @@ function OutputViewer() {
       <GemsOutput
         key={`${studyId}/${output.id}`}
         studyId={studyId}
-        outputId={output.id}
-        outputName={output.name || output.id}
+        output={output}
         showFiles={showFiles}
       />
     );

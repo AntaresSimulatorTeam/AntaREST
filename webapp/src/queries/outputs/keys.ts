@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsViews/types";
 import type { OutputFileParams } from "@/services/api/studies/outputs/rawFiles/types";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
@@ -23,6 +24,8 @@ export const outputKeys = {
   detail: ({ studyId, outputId }: OutputParams) =>
     [...outputKeys.all(), "detail", { studyId, outputId }] as const,
   gemsViews: (output: OutputParams) => [...outputKeys.detail(output), "gemsViews"] as const,
+  gemsViewMatrix: ({ studyId, outputId, ...selection }: GemsViewMatrixParams) =>
+    [...outputKeys.gemsViews({ studyId, outputId }), "matrix", selection] as const,
   materializeGemsViews: (output: OutputParams) =>
     [...outputKeys.gemsViews(output), "materialize"] as const,
   rawFiles: (output: OutputParams) => [...outputKeys.detail(output), "rawFiles"] as const,

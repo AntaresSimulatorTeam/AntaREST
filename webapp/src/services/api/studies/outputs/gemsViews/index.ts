@@ -17,8 +17,8 @@ import type { Task } from "@/services/api/tasks/types";
 import { isAxiosError } from "axios";
 import z from "zod";
 import type { OutputParams } from "../types";
-import { gemsViewsPreparationSchema, gemsViewsSchema } from "./schemas";
-import type { GemsViewsState } from "./types";
+import { gemsViewMatrixSchema, gemsViewsPreparationSchema, gemsViewsSchema } from "./schemas";
+import type { GemsViewMatrix, GemsViewMatrixParams, GemsViewsState } from "./types";
 
 /**
  * GET /v1/studies/{studyId}/outputs/{outputId}/gems-views - Reads the output's navigation metadata.
@@ -53,6 +53,39 @@ export async function getGemsViews(
 
     throw error;
   }
+}
+
+/**
+ * GET /v1/studies/{studyId}/outputs/{outputId}/gems-views/{viewId}/matrix - Reads one location's results.
+ *
+ * @param params - Output and result selection.
+ * @param params.studyId - Study identifier.
+ * @param params.outputId - Output identifier.
+ * @param params.viewId - View identifier.
+ * @param params.metricLocation - Exact location identifier from the view metadata.
+ * @param params.timeGranularity - Time granularity of the selected aggregation pattern.
+ * @param params.mcYear - One-based Monte Carlo year, omitted for statistics across years.
+ * @param signal - Cancels the request when the selection changes.
+ * @returns The result matrix, possibly empty if the selection has no matching rows.
+ * @throws If the response is invalid or the request fails.
+ */
+export async function getGemsViewMatrix(
+  { studyId, outputId, viewId, metricLocation, timeGranularity, mcYear }: GemsViewMatrixParams,
+  signal?: AbortSignal,
+): Promise<GemsViewMatrix> {
+  const { data } = await client.get(
+    `/v1/studies/${studyId}/outputs/${encodeURIComponent(outputId)}/gems-views/${encodeURIComponent(viewId)}/matrix`,
+    {
+      params: {
+        time_granularity: timeGranularity,
+        metric_location: metricLocation,
+        mc_year: mcYear,
+      },
+      signal,
+    },
+  );
+
+  return gemsViewMatrixSchema.parse(data);
 }
 
 /**

@@ -13,7 +13,8 @@
  */
 
 import { getOutputs } from "@/services/api/studies/outputs";
-import { getGemsViews } from "@/services/api/studies/outputs/gemsViews";
+import { getGemsViewMatrix, getGemsViews } from "@/services/api/studies/outputs/gemsViews";
+import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsViews/types";
 import { getOutputFileContent, getOutputFilesTree } from "@/services/api/studies/outputs/rawFiles";
 import type { OutputFileParams } from "@/services/api/studies/outputs/rawFiles/types";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
@@ -35,6 +36,11 @@ export const outputQueries = {
       queryKey: outputKeys.gemsViews(output),
       queryFn: ({ signal }) => getGemsViews(output, signal),
       staleTime: ({ state }) => (state.data?.status === "READY" ? DEFAULT_STALE_TIME_MS : 0),
+    }),
+  gemsViewMatrix: (params: GemsViewMatrixParams) =>
+    queryOptions({
+      queryKey: outputKeys.gemsViewMatrix(params),
+      queryFn: ({ signal }) => getGemsViewMatrix(params, signal),
     }),
   rawFiles: (output: OutputParams) =>
     queryOptions({

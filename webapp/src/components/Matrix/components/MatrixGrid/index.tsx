@@ -36,7 +36,7 @@ import type {
   MatrixAggregates,
   NonEmptyMatrix,
 } from "../../shared/types";
-import { computeColumnWidths, formatGridNumber } from "../../shared/utils";
+import { computeColumnWidths, formatGridNumber, getGridNumber } from "../../shared/utils";
 import MatrixStats from "../MatrixStats";
 import { EMPTY_SELECTION, normalizeSelection } from "./selectionUtils";
 
@@ -177,11 +177,12 @@ function MatrixGrid({
       const column = columns[col];
 
       if (column?.type === Column.Aggregate) {
-        return aggregates?.[column.id as keyof MatrixAggregates]?.[row];
+        return getGridNumber(aggregates?.[column.id as keyof MatrixAggregates]?.[row]);
       }
 
       const coordinates = gridToData(originalCell);
-      return coordinates ? data[coordinates[1]]?.[coordinates[0]] : undefined;
+
+      return coordinates ? getGridNumber(data[coordinates[1]]?.[coordinates[0]]) : undefined;
     },
     [getOriginalCell, columns, aggregates, gridToData, data],
   );

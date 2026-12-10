@@ -1,0 +1,49 @@
+/**
+ * Copyright (c) 2026, RTE (https://www.rte-france.com)
+ *
+ * See AUTHORS.txt
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This file is part of the Antares project.
+ */
+
+import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
+import { getResultGrid } from "../adapter";
+
+vi.mock("@/utils/domUtils", () => ({ measureTextWidth: () => 0 }));
+
+const matrix: GemsViewMatrix = {
+  index: { startDate: "2026-03-29T00:00:00", timeGranularity: "hour", stepSize: 2, steps: 3 },
+  columns: [["storage / LEVELS", "MWh", ""]],
+  data: [[0], [null], [12]],
+};
+
+test("aligns dated values and filters across missing cells and multi-hour steps", () => {
+  const grid = getResultGrid(matrix, false, "Date");
+
+  expect(grid.rowHeaders).toEqual(["2026-03-29 00:00", "2026-03-29 02:00", "2026-03-29 04:00"]);
+  expect(grid.dateTime?.values[2].getHours()).toBe(4);
+  expect(grid.columns.map(({ title }) => title)).toEqual(["Date", "storage / LEVELS (MWh)"]);
+  expect(grid.data).toEqual([[0], [Number.NaN], [12]]);
+});
+
+test("keeps an undated statistic without inventing a date column", () => {
+  const grid = getResultGrid(
+    {
+      index: { ...matrix.index, startDate: null, steps: 1, timeGranularity: "year" },
+      columns: [["CASHFLOW", "Euro", "exp"]],
+      data: [[35]],
+    },
+    false,
+    "Date",
+  );
+
+  expect(grid.dateTime).toBeUndefined();
+  expect(grid.columns).toMatchObject([{ group: "CASHFLOW (Euro)", title: "exp", editable: false }]);
+  expect(grid.data).toEqual([[35]]);
+});

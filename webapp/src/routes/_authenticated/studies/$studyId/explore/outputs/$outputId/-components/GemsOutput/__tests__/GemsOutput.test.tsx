@@ -16,17 +16,27 @@ import "../../../../-shared/__tests__/setup";
 
 import { outputQueries } from "@/queries/outputs/queries";
 import { taskQueries } from "@/queries/tasks/queries";
-import { getGemsViews, materializeGemsViews } from "@/services/api/studies/outputs/gemsViews";
-import type { GemsViewsState } from "@/services/api/studies/outputs/gemsViews/types";
+import matrixFilters from "@/redux/ducks/matrixFilters";
+import {
+  getGemsViewMatrix,
+  getGemsViews,
+  materializeGemsViews,
+} from "@/services/api/studies/outputs/gemsViews";
+import type {
+  GemsViewMatrix,
+  GemsViewsState,
+} from "@/services/api/studies/outputs/gemsViews/types";
 import { getTask } from "@/services/api/tasks";
 import { TaskStatus } from "@/services/api/tasks/constants";
 import { taskSchema } from "@/services/api/tasks/schemas";
 import type { Task } from "@/services/api/tasks/types";
 import { createQueryClient, createQueryWrapper, deferred } from "@/tests/queryUtils";
+import { configureStore } from "@reduxjs/toolkit";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
+import { Provider } from "react-redux";
 import {
   createOutputTestRouter,
   preloadOutputViewer,
@@ -48,6 +58,11 @@ const completedTask = taskSchema.parse({
 const inProgress: GemsViewsState = { status: "IN_PROGRESS", taskId: completedTask.id };
 const annual = { id: "annual_all_scenario", scenario: true, timeGranularity: "year" } as const;
 const hourly = { id: "hourly_per_scenario", scenario: false, timeGranularity: "hour" } as const;
+const emptyMatrix: GemsViewMatrix = {
+  index: { startDate: null, steps: 0, timeGranularity: "year", stepSize: 1 },
+  columns: [],
+  data: [],
+};
 const area = {
   metricsLocation: [{ id: "area1_node" }, { id: "area2_node" }],
   aggregationPatterns: [annual, hourly],
@@ -81,12 +96,18 @@ function openWorkspace(href = outputPath) {
   const client = createQueryClient();
   const user = userEvent.setup();
 
-  client.setQueryData(outputQueries.list(outputParams.studyId).queryKey, [output]);
+  client.setQueryData(outputQueries.list(outputParams.studyId).queryKey, [
+    { ...output, nbYears: 2 },
+  ]);
 
   const router = createOutputTestRouter(href);
-  const { unmount } = render(<RouterProvider router={router} />, {
-    wrapper: createQueryWrapper(client),
-  });
+  const store = configureStore({ reducer: { matrixFilters } });
+  const { unmount } = render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>,
+    { wrapper: createQueryWrapper(client) },
+  );
 
   async function chooseOption(field: HTMLElement, name: string) {
     await user.click(field);
@@ -100,6 +121,7 @@ beforeAll(preloadOutputViewer);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getGemsViewMatrix).mockResolvedValue(emptyMatrix);
   vi.mocked(getGemsViews).mockResolvedValue(ready);
 });
 
@@ -186,6 +208,10 @@ test("opens a copied Files URL with its result selection intact", async () => {
     screen.getByRole("combobox", { name: "study.outputs.gems.aggregation" }),
     hourly.id,
   );
+  const year = screen.getByRole("spinbutton", { name: "study.outputs.gems.mcYear" });
+
+  await user.clear(year);
+  await user.type(year, "2{Enter}");
   await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
   await screen.findByText("study.outputs.gems.filesUnavailable");
 
@@ -197,21 +223,34 @@ test("opens a copied Files URL with its result selection intact", async () => {
     view: "view_area",
     location: "area2_node",
     aggregation: hourly.id,
+    mcYear: 2,
   });
 
   unmount();
 
   vi.mocked(getGemsViews).mockClear();
+  vi.mocked(getGemsViewMatrix).mockClear();
   const reopened = openWorkspace(copiedUrl);
   const back = await screen.findByRole("link", { name: "study.outputs.gems.backToResults" });
 
   expect(back).not.toHaveAttribute("aria-current");
   expect(getGemsViews).not.toHaveBeenCalled();
+  expect(getGemsViewMatrix).not.toHaveBeenCalled();
 
   await reopened.user.click(back);
 
   expect(await screen.findByRole("button", { name: "area2_node" })).toHaveAttribute("aria-current");
   expect(reopened.router.state.location.pathname).toBe(outputPath);
+  expect(getGemsViewMatrix).toHaveBeenLastCalledWith(
+    {
+      ...outputParams,
+      viewId: "view_area",
+      metricLocation: "area2_node",
+      timeGranularity: "hour",
+      mcYear: 2,
+    },
+    expect.any(AbortSignal),
+  );
   expect(screen.getByRole("combobox", { name: "study.outputs.category" })).toHaveValue("balance");
   expect(screen.getByRole("combobox", { name: "study.outputs.gems.view" })).toHaveTextContent(
     "view_area",
@@ -255,6 +294,7 @@ test("restores dependent selections through history and replaces them when metad
 
   expect(await screen.findByRole("button", { name: "area1_node" })).toHaveAttribute("aria-current");
   expect(category).toHaveValue("balance");
+  expect(screen.queryByRole("spinbutton", { name: "study.outputs.gems.mcYear" })).toBeNull();
   await waitFor(() =>
     expect(router.state.location.search).toEqual({
       category: "balance",
@@ -264,6 +304,85 @@ test("restores dependent selections through history and replaces them when metad
     }),
   );
   expect(router.history.length).toBe(historyLength);
+});
+
+test("restores column filters after Files but isolates a location with reordered metrics", async () => {
+  const matrix: GemsViewMatrix = {
+    index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "year", stepSize: 1 },
+    columns: [
+      ["LOAD", "MWh", "exp"],
+      ["COST", "Euro", "exp"],
+    ],
+    data: [[12, 8]],
+  };
+  vi.mocked(getGemsViewMatrix)
+    .mockResolvedValueOnce(matrix)
+    .mockResolvedValue({
+      ...matrix,
+      columns: [...matrix.columns].reverse(),
+      data: [[8, 12]],
+    });
+  const { user } = openWorkspace();
+
+  async function openFilter() {
+    await user.click(await screen.findByRole("button", { name: "matrix.filter.filterData" }));
+  }
+
+  await openFilter();
+
+  expect(getGemsViewMatrix).toHaveBeenCalledWith(
+    expect.objectContaining({ timeGranularity: "year", mcYear: undefined }),
+    expect.any(AbortSignal),
+  );
+
+  await user.click(screen.getByRole("button", { name: "matrix.filter.inactive" }));
+  await user.type(screen.getAllByPlaceholderText("matrix.filter.enterValue")[0], "2{Enter}");
+  await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
+  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
+  await user.click(await screen.findByRole("link", { name: "study.outputs.gems.backToResults" }));
+  await openFilter();
+
+  expect(screen.getByRole("button", { name: "matrix.filter.active" })).toBeVisible();
+  expect(screen.getByText("matrix.filter.selectedColumns").parentElement).toHaveTextContent("1");
+
+  await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
+  await user.click(screen.getByRole("button", { name: "area2_node" }));
+  await openFilter();
+
+  expect(screen.getByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
+  expect(screen.getByText("matrix.filter.selectedColumns").parentElement).toHaveTextContent("2");
+});
+
+test("repairs an unavailable year and distinguishes a missing file from an empty matrix", async () => {
+  const request = deferred<GemsViewMatrix>();
+  vi.mocked(getGemsViewMatrix)
+    .mockRejectedValueOnce(requestError(404, "Missing view file"))
+    .mockReturnValueOnce(request.promise);
+  const { user, router } = openWorkspace(`${outputPath}?aggregation=${hourly.id}&mcYear=3`);
+
+  expect(await screen.findByText("Missing view file")).toBeVisible();
+  expect(router.state.location.search.mcYear).toBe(1);
+  expect(getGemsViewMatrix).toHaveBeenCalledWith(
+    expect.objectContaining({ mcYear: 1, timeGranularity: "hour" }),
+    expect.any(AbortSignal),
+  );
+
+  const year = screen.getByRole("spinbutton", { name: "study.outputs.gems.mcYear" });
+
+  await user.clear(year);
+  await user.type(year, "3");
+  await user.tab();
+
+  expect(year).toHaveValue(1);
+
+  await user.click(screen.getByRole("button", { name: "global.retry" }));
+
+  expect(await screen.findByRole("progressbar")).toBeVisible();
+
+  await act(() => request.resolve(emptyMatrix));
+
+  expect(await screen.findByText("global.noData")).toBeVisible();
+  expect(materializeGemsViews).not.toHaveBeenCalled();
 });
 
 test("explains the missing aggregation when a view also has no locations", async () => {

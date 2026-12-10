@@ -13,7 +13,7 @@
  */
 
 import RouterButton from "@/components/router/RouterButton";
-import type { OutputParams } from "@/services/api/studies/outputs/types";
+import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import { Outlet } from "@tanstack/react-router";
@@ -21,12 +21,13 @@ import { useTranslation } from "react-i18next";
 import OutputWorkspace from "../OutputWorkspace";
 import GemsViews from "./GemsViews";
 
-interface Props extends OutputParams {
-  outputName: string;
+interface Props {
+  studyId: OutputParams["studyId"];
+  output: Output;
   showFiles: boolean;
 }
 
-function GemsOutput({ studyId, outputId, outputName, showFiles }: Props) {
+function GemsOutput({ studyId, output, showFiles }: Props) {
   const { t } = useTranslation();
 
   ////////////////////////////////////////////////////////////////
@@ -36,7 +37,7 @@ function GemsOutput({ studyId, outputId, outputName, showFiles }: Props) {
   return (
     <OutputWorkspace
       studyId={studyId}
-      outputName={outputName}
+      outputName={output.name || output.id}
       action={
         <RouterButton
           from="/studies/$studyId/explore/outputs/$outputId"
@@ -54,7 +55,12 @@ function GemsOutput({ studyId, outputId, outputName, showFiles }: Props) {
       }
     >
       {/* Keep the pending request and task outcome for this output when leaving Results. */}
-      <GemsViews studyId={studyId} outputId={outputId} active={!showFiles} />
+      <GemsViews
+        studyId={studyId}
+        outputId={output.id}
+        nbYears={output.nbYears}
+        active={!showFiles}
+      />
       <Outlet />
     </OutputWorkspace>
   );
