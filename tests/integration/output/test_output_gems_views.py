@@ -22,27 +22,36 @@ from antarest.core.tasks.model import TaskStatus
 from tests.integration.utils import wait_task_completion
 
 
-def _zip_directory(directory: Path) -> io.BytesIO:
+def _import_output(
+    client: TestClient,
+    user_access_token: str,
+    internal_study_id: str,
+    gems_views_output_dir: Path,
+    output_storage: str | None = None,
+) -> str:
+    client.headers = {"Authorization": f"Bearer {user_access_token}"}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
-        for path in directory.rglob("*"):
+        for path in gems_views_output_dir.rglob("*"):
             if path.is_file():
-                zf.write(path, path.relative_to(directory).as_posix())
+                zf.write(path, path.relative_to(gems_views_output_dir).as_posix())
     buffer.seek(0)
-    return buffer
+
+    res = client.post(
+        f"/v1/studies/{internal_study_id}/output",
+        files={"output": buffer},
+        params={"storage_type": output_storage} if output_storage else None,
+    )
+    assert res.status_code == 202, res.json()
+    output_id = res.json()
+    assert isinstance(output_id, str)
+    return output_id
 
 
 def test_output_gems_views(
     client: TestClient, user_access_token: str, internal_study_id: str, gems_views_output_dir: Path, tmp_path: Path
 ) -> None:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
-
-    # Import an output containing GEMS views
-    res = client.post(
-        f"/v1/studies/{internal_study_id}/output", files={"output": _zip_directory(gems_views_output_dir)}
-    )
-    assert res.status_code == 202, res.json()
-    output_id = res.json()
+    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir)
 
     res = client.get(f"/v1/studies/{internal_study_id}/outputs")
     assert res.status_code == 200, res.json()
@@ -440,14 +449,7 @@ def test_output_gems_view_matrix(
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
-    res = client.post(
-        f"/v1/studies/{internal_study_id}/output",
-        files={"output": _zip_directory(gems_views_output_dir)},
-        params={"storage_type": output_storage},
-    )
-    assert res.status_code == 202, res.json()
-    output_id = res.json()
+    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir, output_storage)
     outputs = client.get(f"/v1/studies/{internal_study_id}/outputs").json()
     assert next(output for output in outputs if output["id"] == output_id)["storageType"] == output_storage
     views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
@@ -554,14 +556,7 @@ def test_output_gems_variables_view(
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
-    res = client.post(
-        f"/v1/studies/{internal_study_id}/output",
-        files={"output": _zip_directory(gems_views_output_dir)},
-        params={"storage_type": output_storage},
-    )
-    assert res.status_code == 202, res.json()
-    output_id = res.json()
+    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir, output_storage)
     views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
     task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
     assert task.status == TaskStatus.COMPLETED
@@ -578,6 +573,7 @@ def test_output_gems_variables_view(
     # - Bk but not needed -> On area file
     # - Bk but with a key does no exist -> Cashflow
     # - Bk but with a value does not exist -> Cashflow
+    # - Bk but with another key that does not exist , what happens ? Should crash -> Cashflow
 
     # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
@@ -600,6 +596,21 @@ def test_output_gems_variables_view(
         "columns": ["0", "1"],
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
     }
+
+
+def test_output_gems_variables_view_export(
+    client: TestClient,
+    user_access_token: str,
+    internal_study_id: str,
+    gems_views_output_dir: Path,
+) -> None:
+    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir)
+    views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
+    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+    assert task.status == TaskStatus.COMPLETED
+    variables_url = f"{views_url}/view_storage/variables-views"
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+    breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
 
     # Export the variables view in different formats. The content is not checked, only the response status and headers.
     export_url = f"{variables_url}/export"
