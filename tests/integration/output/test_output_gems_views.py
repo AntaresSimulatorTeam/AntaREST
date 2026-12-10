@@ -570,8 +570,7 @@ def test_variables(
 ) -> None:
     client = user_client
     views_url = _import_output(client, internal_study_id, gems_views_output_dir, output_storage, materialize=True)
-    variables_url = f"{views_url}/view_storage/variables-views"
-    variables_data_url = f"{variables_url}/data"
+    variables_data_url = f"{views_url}/view_storage/variables-views/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
     matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
@@ -600,13 +599,15 @@ def test_variables(
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
     }
 
+    # Test on the `view_area` file
+    # variables_url = f"{views_url}/view_area/variables-views"
+
 
 def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
     # todo: add this error case:     # - Bk but not needed -> On area file
     client = user_client
     views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
-    variables_url = f"{views_url}/view_storage/variables-views"
-    variables_data_url = f"{variables_url}/data"
+    variables_data_url = f"{views_url}/view_storage/variables-views/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
     # No breakdown but were needed
@@ -660,12 +661,11 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
 def test_variables_export(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
     client = user_client
     views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
-    variables_url = f"{views_url}/view_storage/variables-views"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
 
     # Export the variables view in different formats. The content is not checked, only the response status and headers.
-    export_url = f"{variables_url}/export"
+    export_url = f"{views_url}/view_storage/variables-views/export"
     for export_format in ("xlsx", "tsv", "csv", "parquet"):
         res = client.get(
             export_url, params={**breakdown_params, "metric_id": "CASHFLOW", "export_format": export_format}
