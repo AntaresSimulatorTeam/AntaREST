@@ -616,7 +616,6 @@ def test_variables(
 
 
 def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
-    # todo: add this error case:     # - Bk but not needed -> On area file
     client = user_client
     views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
     variables_data_url = f"{views_url}/view_storage/variables-views/data"
@@ -667,6 +666,15 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
     assert res.json() == {
         "exception": "InvalidGemsVariablesRequest",
         "description": "no rows of column 'breakdown_properties' match the breakdown properties {'name': 'area3_short_term_storage_st', 'non_existent_key': 'value'}",
+    }
+
+    # Provide a breakdown on a metric_id that does not have one
+    error_params = {**params, "breakdown_properties": '{"name": "foo"}', "metric_id": "OV_COST"}
+    res = client.get(f"{views_url}/view_area/variables-views/data", params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "breakdown properties were given but column 'breakdown_properties' contains only empty values",
     }
 
 
