@@ -126,6 +126,7 @@ def _get_variables_matrix(
         raise InvalidGemsVariablesRequest(message)
 
     if breakdown_properties:
+        # Filter rows based on the given breakdown properties to keep only the matching ones
         expected = breakdown_properties.items()
         mask = [expected <= parse_breakdown_properties(content).items() for content in rows[BREAKDOWN_PROPERTIES_COL]]
         rows = rows.filter(pl.Series(mask, dtype=pl.Boolean))
