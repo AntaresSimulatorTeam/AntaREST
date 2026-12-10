@@ -28,6 +28,7 @@ def _import_output(
     internal_study_id: str,
     gems_views_output_dir: Path,
     output_storage: str | None = None,
+    materialize: bool = False,
 ) -> str:
     client.headers = {"Authorization": f"Bearer {user_access_token}"}
     buffer = io.BytesIO()
@@ -44,8 +45,16 @@ def _import_output(
     )
     assert res.status_code == 202, res.json()
     output_id = res.json()
-    assert isinstance(output_id, str)
-    return output_id
+
+    if not materialize:
+        assert isinstance(output_id, str)
+        return output_id
+
+    else:
+        views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
+        task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+        assert task.status == TaskStatus.COMPLETED
+        return f"{views_url}/view_storage/variables-views"
 
 
 def test_output_gems_views(
@@ -556,11 +565,9 @@ def test_output_gems_variables_view(
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir, output_storage)
-    views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
-    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
-    assert task.status == TaskStatus.COMPLETED
-    variables_url = f"{views_url}/view_storage/variables-views"
+    variables_url = _import_output(
+        client, user_access_token, internal_study_id, gems_views_output_dir, output_storage, materialize=True
+    )
     variables_data_url = f"{variables_url}/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
@@ -604,11 +611,9 @@ def test_output_gems_variables_view_export(
     internal_study_id: str,
     gems_views_output_dir: Path,
 ) -> None:
-    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir)
-    views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
-    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
-    assert task.status == TaskStatus.COMPLETED
-    variables_url = f"{views_url}/view_storage/variables-views"
+    variables_url = _import_output(
+        client, user_access_token, internal_study_id, gems_views_output_dir, materialize=True
+    )
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
 
