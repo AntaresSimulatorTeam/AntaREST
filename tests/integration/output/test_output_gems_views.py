@@ -29,6 +29,11 @@ def _import_output(
     output_storage: str | None = None,
     materialize: bool = False,
 ) -> str:
+    """
+    Imports the GEMS views output for a given study.
+    If called with materialize=True, the output will be materialized.
+    Returns the output ID when materialize=False, otherwise returns the URL to the materialized views.
+    """
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
         for path in gems_views_output_dir.rglob("*"):
