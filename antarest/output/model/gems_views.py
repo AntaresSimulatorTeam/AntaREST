@@ -26,11 +26,18 @@ ViewId: TypeAlias = str
 GemsViewColumn: TypeAlias = tuple[str, str, str]
 
 
+class GemsBreakdownProperties(AntaresBaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_camel)
+
+    key: str
+    values: list[str]
+
+
 class GemsMetricLocation(AntaresBaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_camel)
 
     id: str
-    metric_ids: list[str]
+    metric_ids: dict[str, list[GemsBreakdownProperties]]
 
 
 class GemsAggregationPattern(AntaresBaseModel):

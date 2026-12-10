@@ -25,7 +25,7 @@ import {
 } from "@mui/material";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useUpdateEffect } from "react-use";
+import CustomScrollbar from "./CustomScrollbar";
 import SearchFE from "./fieldEditors/SearchFE";
 import SearchMultipleFE from "./fieldEditors/SearchMultipleFE";
 
@@ -63,6 +63,7 @@ function ListPanel<TItem extends ListPanelItem>({
   const [searchValues, setSearchValues] = useState<string[]>([]);
   // Used when `multipleSearch` is true to keep track of the current input value
   const [inputSearchValue, setInputSearchValue] = useState("");
+  const [previousMultipleSearch, setPreviousMultipleSearch] = useState(multipleSearch);
   const { t } = useTranslation();
   const hasActions = !!onAdd || !!actions;
 
@@ -77,18 +78,20 @@ function ListPanel<TItem extends ListPanelItem>({
     return list.filter((item) => isSearchMatching(searches, item.label));
   }, [multipleSearch, searchValues, inputSearchValue, disableSearch, list]);
 
-  // Reset search values when switching between single and multiple search modes
-  useUpdateEffect(() => {
+  // An effect can run again even when `multipleSearch` hasn't changed.
+  // Compare modes during render to avoid clearing the user's filter in that case.
+  if (previousMultipleSearch !== multipleSearch) {
+    setPreviousMultipleSearch(multipleSearch);
     setSearchValues([]);
     setInputSearchValue("");
-  }, [multipleSearch]);
+  }
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack direction="column">
+    <Stack direction="column" sx={{ minHeight: 0, minWidth: 0 }}>
       {hasActions && (
         <Stack
           spacing={1}
@@ -125,23 +128,25 @@ function ListPanel<TItem extends ListPanelItem>({
             sx={{ p: 1, pb: 0 }}
           />
         ))}
-      <List dense sx={{ overflow: "auto" }}>
-        {filteredList.map((item) => (
-          <Tooltip key={item.id} title={item.label} placement="right">
-            <ListItem
-              disablePadding
-              secondaryAction={
-                item.loading && (
-                  <CircularProgress color="inherit" size={16} sx={{ verticalAlign: "middle" }} />
-                )
-              }
-              {...slotProps?.listItem}
-            >
-              {renderItem(item)}
-            </ListItem>
-          </Tooltip>
-        ))}
-      </List>
+      <CustomScrollbar style={{ flex: 1, minHeight: 0 }}>
+        <List dense>
+          {filteredList.map((item) => (
+            <Tooltip key={item.id} title={item.label} placement="right">
+              <ListItem
+                disablePadding
+                secondaryAction={
+                  item.loading && (
+                    <CircularProgress color="inherit" size={16} sx={{ verticalAlign: "middle" }} />
+                  )
+                }
+                {...slotProps?.listItem}
+              >
+                {renderItem(item)}
+              </ListItem>
+            </Tooltip>
+          ))}
+        </List>
+      </CustomScrollbar>
     </Stack>
   );
 }

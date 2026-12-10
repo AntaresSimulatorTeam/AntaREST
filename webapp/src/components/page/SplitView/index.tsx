@@ -25,6 +25,7 @@ export interface SplitViewProps {
   direction?: SplitProps["direction"];
   sizes?: SplitProps["sizes"];
   minSize?: SplitProps["minSize"];
+  maxSize?: SplitProps["maxSize"];
   gutterSize?: SplitProps["gutterSize"];
 }
 
@@ -44,6 +45,7 @@ export interface SplitViewProps {
  * @param [props.direction=horizontal] - The orientation of the split view ("horizontal" or "vertical").
  * @param [props.sizes] - Initial sizes of each view in percentages. The array must sum to 100 and match the number of children.
  * @param [props.minSize=[150, 150]] - Minimum sizes of the elements, specified as pixel values.
+ * @param [props.maxSize] - Maximum pane sizes in pixels while dragging.
  * @param [props.gutterSize=3] - The size of the gutter between split views.
  * @returns A React component displaying a split layout view with resizable panes.
  */
@@ -53,6 +55,7 @@ function SplitView({
   direction = "horizontal",
   sizes = [10, 90], // Most common split ratio: small sidebar (10%) + main content area (90%)
   minSize = [150, 150],
+  maxSize,
   gutterSize = 3,
 }: SplitViewProps) {
   const numberOfChildren = Children.count(children);
@@ -87,6 +90,7 @@ function SplitView({
       direction={direction}
       sizes={activeSizes ?? defaultSizes}
       minSize={minSize}
+      maxSize={maxSize}
       onDragEnd={setActiveSizes}
       gutterSize={gutterSize}
       style={{

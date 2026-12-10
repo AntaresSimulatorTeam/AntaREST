@@ -43,6 +43,7 @@ import { Route as AuthenticatedStudiesStudyIdExploreXpansionWeightsRouteImport }
 import { Route as AuthenticatedStudiesStudyIdExploreXpansionConstraintsRouteImport } from './routes/_authenticated/studies/$studyId/explore/xpansion/constraints'
 import { Route as AuthenticatedStudiesStudyIdExploreXpansionCapacitiesRouteImport } from './routes/_authenticated/studies/$studyId/explore/xpansion/capacities'
 import { Route as AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRouteImport } from './routes/_authenticated/studies/$studyId/explore/configuration/eco-options'
+import { Route as AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/outputs/$outputId/route'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingLinksRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/links/route'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/binding-constraints/route'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingAreasRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/areas/route'
@@ -52,7 +53,6 @@ import { Route as AuthenticatedStudiesStudyIdExploreConfigurationAdequacyPatchRo
 import { Route as AuthenticatedStudiesStudyIdExploreXpansionSettingsIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/xpansion/settings/index'
 import { Route as AuthenticatedStudiesStudyIdExploreXpansionCandidatesIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/xpansion/candidates/index'
 import { Route as AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/table-modes/$tableModeId/index'
-import { Route as AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/outputs/$outputId/index'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingMapIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/map/index'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/binding-constraints/index'
 import { Route as AuthenticatedStudiesStudyIdExploreConfigurationTsGenerationIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/configuration/ts-generation/index'
@@ -70,6 +70,7 @@ import { Route as AuthenticatedStudiesStudyIdExploreConfigurationAdequacyPatchPe
 import { Route as AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/links/$linkId/route'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsBindingConstraintIdRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/route'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdRouteRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/route'
+import { Route as AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/outputs/$outputId/files/index'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/links/$linkId/index'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsBindingConstraintIdIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/index'
 import { Route as AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdIndexRouteImport } from './routes/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/index'
@@ -346,6 +347,12 @@ const AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRoute =
     getParentRoute: () =>
       AuthenticatedStudiesStudyIdExploreConfigurationRouteRoute,
   } as any)
+const AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute =
+  AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteImport.update({
+    id: '/outputs/$outputId',
+    path: '/outputs/$outputId',
+    getParentRoute: () => AuthenticatedStudiesStudyIdExploreRouteRoute,
+  } as any)
 const AuthenticatedStudiesStudyIdExploreModelingLinksRouteRoute =
   AuthenticatedStudiesStudyIdExploreModelingLinksRouteRouteImport.update({
     id: '/links',
@@ -413,12 +420,6 @@ const AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRoute =
         AuthenticatedStudiesStudyIdExploreTableModesRouteRoute,
     } as any,
   )
-const AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute =
-  AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRouteImport.update({
-    id: '/outputs/$outputId/',
-    path: '/outputs/$outputId/',
-    getParentRoute: () => AuthenticatedStudiesStudyIdExploreRouteRoute,
-  } as any)
 const AuthenticatedStudiesStudyIdExploreModelingMapIndexRoute =
   AuthenticatedStudiesStudyIdExploreModelingMapIndexRouteImport.update({
     id: '/map/',
@@ -563,6 +564,15 @@ const AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdRouteRoute =
     getParentRoute: () =>
       AuthenticatedStudiesStudyIdExploreModelingAreasRouteRoute,
   } as any)
+const AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute =
+  AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRouteImport.update(
+    {
+      id: '/files/',
+      path: '/files/',
+      getParentRoute: () =>
+        AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute,
+    } as any,
+  )
 const AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRoute =
   AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRouteImport.update({
     id: '/',
@@ -1249,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/studies/$studyId/explore/modeling/areas': typeof AuthenticatedStudiesStudyIdExploreModelingAreasRouteRouteWithChildren
   '/studies/$studyId/explore/modeling/binding-constraints': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsRouteRouteWithChildren
   '/studies/$studyId/explore/modeling/links': typeof AuthenticatedStudiesStudyIdExploreModelingLinksRouteRouteWithChildren
+  '/studies/$studyId/explore/outputs/$outputId': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren
   '/studies/$studyId/explore/configuration/eco-options': typeof AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRoute
   '/studies/$studyId/explore/xpansion/capacities': typeof AuthenticatedStudiesStudyIdExploreXpansionCapacitiesRoute
   '/studies/$studyId/explore/xpansion/constraints': typeof AuthenticatedStudiesStudyIdExploreXpansionConstraintsRoute
@@ -1277,7 +1288,6 @@ export interface FileRoutesByFullPath {
   '/studies/$studyId/explore/configuration/ts-generation': typeof AuthenticatedStudiesStudyIdExploreConfigurationTsGenerationIndexRoute
   '/studies/$studyId/explore/modeling/binding-constraints/': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsIndexRoute
   '/studies/$studyId/explore/modeling/map': typeof AuthenticatedStudiesStudyIdExploreModelingMapIndexRoute
-  '/studies/$studyId/explore/outputs/$outputId': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute
   '/studies/$studyId/explore/table-modes/$tableModeId': typeof AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRoute
   '/studies/$studyId/explore/xpansion/candidates': typeof AuthenticatedStudiesStudyIdExploreXpansionCandidatesIndexRoute
   '/studies/$studyId/explore/xpansion/settings': typeof AuthenticatedStudiesStudyIdExploreXpansionSettingsIndexRoute
@@ -1296,6 +1306,7 @@ export interface FileRoutesByFullPath {
   '/studies/$studyId/explore/modeling/areas/$areaId/': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdIndexRoute
   '/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsBindingConstraintIdIndexRoute
   '/studies/$studyId/explore/modeling/links/$linkId/': typeof AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRoute
+  '/studies/$studyId/explore/outputs/$outputId/files': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute
   '/studies/$studyId/explore/modeling/areas/$areaId/renewables/$renewableId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdRenewablesRenewableIdRouteRouteWithChildren
   '/studies/$studyId/explore/modeling/areas/$areaId/storages/$storageId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdStoragesStorageIdRouteRouteWithChildren
   '/studies/$studyId/explore/modeling/areas/$areaId/thermals/$thermalId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdThermalsThermalIdRouteRouteWithChildren
@@ -1374,6 +1385,7 @@ export interface FileRoutesByTo {
   '/studies/$studyId/explore': typeof AuthenticatedStudiesStudyIdExploreIndexRoute
   '/studies/$studyId/explore/modeling/areas': typeof AuthenticatedStudiesStudyIdExploreModelingAreasRouteRouteWithChildren
   '/studies/$studyId/explore/modeling/links': typeof AuthenticatedStudiesStudyIdExploreModelingLinksRouteRouteWithChildren
+  '/studies/$studyId/explore/outputs/$outputId': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren
   '/studies/$studyId/explore/configuration/eco-options': typeof AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRoute
   '/studies/$studyId/explore/xpansion/capacities': typeof AuthenticatedStudiesStudyIdExploreXpansionCapacitiesRoute
   '/studies/$studyId/explore/xpansion/constraints': typeof AuthenticatedStudiesStudyIdExploreXpansionConstraintsRoute
@@ -1399,7 +1411,6 @@ export interface FileRoutesByTo {
   '/studies/$studyId/explore/configuration/ts-generation': typeof AuthenticatedStudiesStudyIdExploreConfigurationTsGenerationIndexRoute
   '/studies/$studyId/explore/modeling/binding-constraints': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsIndexRoute
   '/studies/$studyId/explore/modeling/map': typeof AuthenticatedStudiesStudyIdExploreModelingMapIndexRoute
-  '/studies/$studyId/explore/outputs/$outputId': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute
   '/studies/$studyId/explore/table-modes/$tableModeId': typeof AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRoute
   '/studies/$studyId/explore/xpansion/candidates': typeof AuthenticatedStudiesStudyIdExploreXpansionCandidatesIndexRoute
   '/studies/$studyId/explore/xpansion/settings': typeof AuthenticatedStudiesStudyIdExploreXpansionSettingsIndexRoute
@@ -1415,6 +1426,7 @@ export interface FileRoutesByTo {
   '/studies/$studyId/explore/modeling/areas/$areaId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdIndexRoute
   '/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsBindingConstraintIdIndexRoute
   '/studies/$studyId/explore/modeling/links/$linkId': typeof AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRoute
+  '/studies/$studyId/explore/outputs/$outputId/files': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute
   '/studies/$studyId/explore/modeling/areas/$areaId/hydro/avg-daily-reservoir-levels': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdHydroAvgDailyReservoirLevelsRoute
   '/studies/$studyId/explore/modeling/areas/$areaId/hydro/daily-power-and-energy-credits': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdHydroDailyPowerAndEnergyCreditsRoute
   '/studies/$studyId/explore/modeling/areas/$areaId/hydro/hydro-storage': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdHydroHydroStorageRoute
@@ -1500,6 +1512,7 @@ export interface FileRoutesById {
   '/_authenticated/studies/$studyId/explore/modeling/areas': typeof AuthenticatedStudiesStudyIdExploreModelingAreasRouteRouteWithChildren
   '/_authenticated/studies/$studyId/explore/modeling/binding-constraints': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsRouteRouteWithChildren
   '/_authenticated/studies/$studyId/explore/modeling/links': typeof AuthenticatedStudiesStudyIdExploreModelingLinksRouteRouteWithChildren
+  '/_authenticated/studies/$studyId/explore/outputs/$outputId': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren
   '/_authenticated/studies/$studyId/explore/configuration/eco-options': typeof AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRoute
   '/_authenticated/studies/$studyId/explore/xpansion/capacities': typeof AuthenticatedStudiesStudyIdExploreXpansionCapacitiesRoute
   '/_authenticated/studies/$studyId/explore/xpansion/constraints': typeof AuthenticatedStudiesStudyIdExploreXpansionConstraintsRoute
@@ -1528,7 +1541,6 @@ export interface FileRoutesById {
   '/_authenticated/studies/$studyId/explore/configuration/ts-generation/': typeof AuthenticatedStudiesStudyIdExploreConfigurationTsGenerationIndexRoute
   '/_authenticated/studies/$studyId/explore/modeling/binding-constraints/': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsIndexRoute
   '/_authenticated/studies/$studyId/explore/modeling/map/': typeof AuthenticatedStudiesStudyIdExploreModelingMapIndexRoute
-  '/_authenticated/studies/$studyId/explore/outputs/$outputId/': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute
   '/_authenticated/studies/$studyId/explore/table-modes/$tableModeId/': typeof AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRoute
   '/_authenticated/studies/$studyId/explore/xpansion/candidates/': typeof AuthenticatedStudiesStudyIdExploreXpansionCandidatesIndexRoute
   '/_authenticated/studies/$studyId/explore/xpansion/settings/': typeof AuthenticatedStudiesStudyIdExploreXpansionSettingsIndexRoute
@@ -1547,6 +1559,7 @@ export interface FileRoutesById {
   '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdIndexRoute
   '/_authenticated/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/': typeof AuthenticatedStudiesStudyIdExploreModelingBindingConstraintsBindingConstraintIdIndexRoute
   '/_authenticated/studies/$studyId/explore/modeling/links/$linkId/': typeof AuthenticatedStudiesStudyIdExploreModelingLinksLinkIdIndexRoute
+  '/_authenticated/studies/$studyId/explore/outputs/$outputId/files/': typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute
   '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/renewables/$renewableId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdRenewablesRenewableIdRouteRouteWithChildren
   '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/storages/$storageId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdStoragesStorageIdRouteRouteWithChildren
   '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/thermals/$thermalId': typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdThermalsThermalIdRouteRouteWithChildren
@@ -1638,6 +1651,7 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore/modeling/areas'
     | '/studies/$studyId/explore/modeling/binding-constraints'
     | '/studies/$studyId/explore/modeling/links'
+    | '/studies/$studyId/explore/outputs/$outputId'
     | '/studies/$studyId/explore/configuration/eco-options'
     | '/studies/$studyId/explore/xpansion/capacities'
     | '/studies/$studyId/explore/xpansion/constraints'
@@ -1666,7 +1680,6 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore/configuration/ts-generation'
     | '/studies/$studyId/explore/modeling/binding-constraints/'
     | '/studies/$studyId/explore/modeling/map'
-    | '/studies/$studyId/explore/outputs/$outputId'
     | '/studies/$studyId/explore/table-modes/$tableModeId'
     | '/studies/$studyId/explore/xpansion/candidates'
     | '/studies/$studyId/explore/xpansion/settings'
@@ -1685,6 +1698,7 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore/modeling/areas/$areaId/'
     | '/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/'
     | '/studies/$studyId/explore/modeling/links/$linkId/'
+    | '/studies/$studyId/explore/outputs/$outputId/files'
     | '/studies/$studyId/explore/modeling/areas/$areaId/renewables/$renewableId'
     | '/studies/$studyId/explore/modeling/areas/$areaId/storages/$storageId'
     | '/studies/$studyId/explore/modeling/areas/$areaId/thermals/$thermalId'
@@ -1763,6 +1777,7 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore'
     | '/studies/$studyId/explore/modeling/areas'
     | '/studies/$studyId/explore/modeling/links'
+    | '/studies/$studyId/explore/outputs/$outputId'
     | '/studies/$studyId/explore/configuration/eco-options'
     | '/studies/$studyId/explore/xpansion/capacities'
     | '/studies/$studyId/explore/xpansion/constraints'
@@ -1788,7 +1803,6 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore/configuration/ts-generation'
     | '/studies/$studyId/explore/modeling/binding-constraints'
     | '/studies/$studyId/explore/modeling/map'
-    | '/studies/$studyId/explore/outputs/$outputId'
     | '/studies/$studyId/explore/table-modes/$tableModeId'
     | '/studies/$studyId/explore/xpansion/candidates'
     | '/studies/$studyId/explore/xpansion/settings'
@@ -1804,6 +1818,7 @@ export interface FileRouteTypes {
     | '/studies/$studyId/explore/modeling/areas/$areaId'
     | '/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId'
     | '/studies/$studyId/explore/modeling/links/$linkId'
+    | '/studies/$studyId/explore/outputs/$outputId/files'
     | '/studies/$studyId/explore/modeling/areas/$areaId/hydro/avg-daily-reservoir-levels'
     | '/studies/$studyId/explore/modeling/areas/$areaId/hydro/daily-power-and-energy-credits'
     | '/studies/$studyId/explore/modeling/areas/$areaId/hydro/hydro-storage'
@@ -1888,6 +1903,7 @@ export interface FileRouteTypes {
     | '/_authenticated/studies/$studyId/explore/modeling/areas'
     | '/_authenticated/studies/$studyId/explore/modeling/binding-constraints'
     | '/_authenticated/studies/$studyId/explore/modeling/links'
+    | '/_authenticated/studies/$studyId/explore/outputs/$outputId'
     | '/_authenticated/studies/$studyId/explore/configuration/eco-options'
     | '/_authenticated/studies/$studyId/explore/xpansion/capacities'
     | '/_authenticated/studies/$studyId/explore/xpansion/constraints'
@@ -1916,7 +1932,6 @@ export interface FileRouteTypes {
     | '/_authenticated/studies/$studyId/explore/configuration/ts-generation/'
     | '/_authenticated/studies/$studyId/explore/modeling/binding-constraints/'
     | '/_authenticated/studies/$studyId/explore/modeling/map/'
-    | '/_authenticated/studies/$studyId/explore/outputs/$outputId/'
     | '/_authenticated/studies/$studyId/explore/table-modes/$tableModeId/'
     | '/_authenticated/studies/$studyId/explore/xpansion/candidates/'
     | '/_authenticated/studies/$studyId/explore/xpansion/settings/'
@@ -1935,6 +1950,7 @@ export interface FileRouteTypes {
     | '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/'
     | '/_authenticated/studies/$studyId/explore/modeling/binding-constraints/$bindingConstraintId/'
     | '/_authenticated/studies/$studyId/explore/modeling/links/$linkId/'
+    | '/_authenticated/studies/$studyId/explore/outputs/$outputId/files/'
     | '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/renewables/$renewableId'
     | '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/storages/$storageId'
     | '/_authenticated/studies/$studyId/explore/modeling/areas/$areaId/thermals/$thermalId'
@@ -2241,6 +2257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreConfigurationEcoOptionsRouteImport
       parentRoute: typeof AuthenticatedStudiesStudyIdExploreConfigurationRouteRoute
     }
+    '/_authenticated/studies/$studyId/explore/outputs/$outputId': {
+      id: '/_authenticated/studies/$studyId/explore/outputs/$outputId'
+      path: '/outputs/$outputId'
+      fullPath: '/studies/$studyId/explore/outputs/$outputId'
+      preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteImport
+      parentRoute: typeof AuthenticatedStudiesStudyIdExploreRouteRoute
+    }
     '/_authenticated/studies/$studyId/explore/modeling/links': {
       id: '/_authenticated/studies/$studyId/explore/modeling/links'
       path: '/links'
@@ -2303,13 +2326,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/studies/$studyId/explore/table-modes/$tableModeId'
       preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreTableModesTableModeIdIndexRouteImport
       parentRoute: typeof AuthenticatedStudiesStudyIdExploreTableModesRouteRoute
-    }
-    '/_authenticated/studies/$studyId/explore/outputs/$outputId/': {
-      id: '/_authenticated/studies/$studyId/explore/outputs/$outputId/'
-      path: '/outputs/$outputId'
-      fullPath: '/studies/$studyId/explore/outputs/$outputId'
-      preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRouteImport
-      parentRoute: typeof AuthenticatedStudiesStudyIdExploreRouteRoute
     }
     '/_authenticated/studies/$studyId/explore/modeling/map/': {
       id: '/_authenticated/studies/$studyId/explore/modeling/map/'
@@ -2429,6 +2445,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/studies/$studyId/explore/modeling/areas/$areaId'
       preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreModelingAreasAreaIdRouteRouteImport
       parentRoute: typeof AuthenticatedStudiesStudyIdExploreModelingAreasRouteRoute
+    }
+    '/_authenticated/studies/$studyId/explore/outputs/$outputId/files/': {
+      id: '/_authenticated/studies/$studyId/explore/outputs/$outputId/files/'
+      path: '/files'
+      fullPath: '/studies/$studyId/explore/outputs/$outputId/files'
+      preLoaderRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRouteImport
+      parentRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute
     }
     '/_authenticated/studies/$studyId/explore/modeling/links/$linkId/': {
       id: '/_authenticated/studies/$studyId/explore/modeling/links/$linkId/'
@@ -3568,16 +3591,31 @@ const AuthenticatedStudiesStudyIdExploreXpansionRouteRouteWithChildren =
     AuthenticatedStudiesStudyIdExploreXpansionRouteRouteChildren,
   )
 
+interface AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteChildren {
+  AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute
+}
+
+const AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteChildren: AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteChildren =
+  {
+    AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute:
+      AuthenticatedStudiesStudyIdExploreOutputsOutputIdFilesIndexRoute,
+  }
+
+const AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren =
+  AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute._addFileChildren(
+    AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteChildren,
+  )
+
 interface AuthenticatedStudiesStudyIdExploreRouteRouteChildren {
   AuthenticatedStudiesStudyIdExploreConfigurationRouteRoute: typeof AuthenticatedStudiesStudyIdExploreConfigurationRouteRouteWithChildren
   AuthenticatedStudiesStudyIdExploreModelingRouteRoute: typeof AuthenticatedStudiesStudyIdExploreModelingRouteRouteWithChildren
   AuthenticatedStudiesStudyIdExploreTableModesRouteRoute: typeof AuthenticatedStudiesStudyIdExploreTableModesRouteRouteWithChildren
   AuthenticatedStudiesStudyIdExploreXpansionRouteRoute: typeof AuthenticatedStudiesStudyIdExploreXpansionRouteRouteWithChildren
   AuthenticatedStudiesStudyIdExploreIndexRoute: typeof AuthenticatedStudiesStudyIdExploreIndexRoute
+  AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren
   AuthenticatedStudiesStudyIdExploreDebugIndexRoute: typeof AuthenticatedStudiesStudyIdExploreDebugIndexRoute
   AuthenticatedStudiesStudyIdExploreOutputsIndexRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsIndexRoute
   AuthenticatedStudiesStudyIdExploreUserResourcesIndexRoute: typeof AuthenticatedStudiesStudyIdExploreUserResourcesIndexRoute
-  AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute: typeof AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute
 }
 
 const AuthenticatedStudiesStudyIdExploreRouteRouteChildren: AuthenticatedStudiesStudyIdExploreRouteRouteChildren =
@@ -3592,14 +3630,14 @@ const AuthenticatedStudiesStudyIdExploreRouteRouteChildren: AuthenticatedStudies
       AuthenticatedStudiesStudyIdExploreXpansionRouteRouteWithChildren,
     AuthenticatedStudiesStudyIdExploreIndexRoute:
       AuthenticatedStudiesStudyIdExploreIndexRoute,
+    AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRoute:
+      AuthenticatedStudiesStudyIdExploreOutputsOutputIdRouteRouteWithChildren,
     AuthenticatedStudiesStudyIdExploreDebugIndexRoute:
       AuthenticatedStudiesStudyIdExploreDebugIndexRoute,
     AuthenticatedStudiesStudyIdExploreOutputsIndexRoute:
       AuthenticatedStudiesStudyIdExploreOutputsIndexRoute,
     AuthenticatedStudiesStudyIdExploreUserResourcesIndexRoute:
       AuthenticatedStudiesStudyIdExploreUserResourcesIndexRoute,
-    AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute:
-      AuthenticatedStudiesStudyIdExploreOutputsOutputIdIndexRoute,
   }
 
 const AuthenticatedStudiesStudyIdExploreRouteRouteWithChildren =

@@ -18,12 +18,11 @@ import {
   EXPORT_FORMAT_TO_OPTIONS,
   type ExportFormat,
 } from "@/components/utils/buttonOptions";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import { exportVariableViewData } from "@/services/api/studies/outputs/variableViews";
 import type { VariableViewParams } from "@/services/api/studies/outputs/variableViews/types";
 import { downloadFile } from "@/utils/fileUtils";
 import { useTranslation } from "react-i18next";
-import useOutput from "../../../-hooks/useOutput";
+import useOutputContext from "../../../-hooks/useOutputContext";
 
 export interface DownloadVariableViewButtonProps {
   params: VariableViewParams;
@@ -31,7 +30,7 @@ export interface DownloadVariableViewButtonProps {
   label?: string;
 }
 
-const variableViewParamsToFilenameSuffix = (params: VariableViewParams) => {
+function variableViewParamsToFilenameSuffix(params: VariableViewParams) {
   switch (params.type) {
     case "area":
       return `area_${params.areaId}`;
@@ -45,13 +44,11 @@ const variableViewParamsToFilenameSuffix = (params: VariableViewParams) => {
       return "";
     }
   }
-};
+}
 
-function DownloadVariableViewButton(props: DownloadVariableViewButtonProps) {
+function DownloadVariableViewButton({ params, disabled, label }: DownloadVariableViewButtonProps) {
   const { t } = useTranslation();
-  const { params, disabled, label = t("global.export") } = props;
-  const study = useStudy();
-  const output = useOutput();
+  const { studyId, output } = useOutputContext();
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
@@ -61,14 +58,14 @@ function DownloadVariableViewButton(props: DownloadVariableViewButtonProps) {
     const { extension, ...options } = EXPORT_FORMAT_TO_OPTIONS[format];
 
     const blob = await exportVariableViewData({
-      studyId: study.id,
+      studyId,
       outputId: output.id,
       params,
       ...options,
     });
 
     const outputArea = variableViewParamsToFilenameSuffix(params);
-    const filename = `matrix_${study.id}_output_${output.id}_${outputArea}_${params.variableName}_${params.frequency}.${extension}`;
+    const filename = `matrix_${studyId}_output_${output.id}_${outputArea}_${params.variableName}_${params.frequency}.${extension}`;
 
     downloadFile(blob, filename);
   };
@@ -79,7 +76,7 @@ function DownloadVariableViewButton(props: DownloadVariableViewButtonProps) {
 
   return (
     <DownloadButton options={EXPORT_FORMAT_OPTIONS} onClick={handleDownload} disabled={disabled}>
-      {label}
+      {label ?? t("global.export")}
     </DownloadButton>
   );
 }

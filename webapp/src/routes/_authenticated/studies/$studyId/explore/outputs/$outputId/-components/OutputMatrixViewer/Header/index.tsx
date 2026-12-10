@@ -13,12 +13,10 @@
  */
 
 import DownloadMatrixButton from "@/components/buttons/DownloadMatrixButton";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { Box, IconButton, Stack, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import useOutput from "../../../-hooks/useOutput";
-import useOutputContext from "../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../-hooks/useOutputContext";
 import { createOutputDataPath } from "../../../-utils";
 import { buildVariableViewParams } from "../utils";
 import DownloadVariableViewButton from "./DownloadVariableViewButton";
@@ -27,6 +25,8 @@ import ResultFilters from "./ResultFilters";
 function Header() {
   const { t } = useTranslation();
   const {
+    studyId,
+    output,
     item,
     monteCarloMode,
     dataType,
@@ -37,8 +37,6 @@ function Header() {
     isMatrixDataLoaded,
     matrixGridRef,
   } = useOutputContext();
-  const study = useStudy();
-  const output = useOutput();
 
   const isVariablePerVariable = monteCarloMode === "variable-per-variable";
 
@@ -57,9 +55,9 @@ function Header() {
   return (
     <>
       <Box>
-        <Stack spacing={1} justifyContent="space-between">
+        <Stack spacing={1} justifyContent="space-between" alignItems="flex-start">
           <ResultFilters />
-          <Stack spacing={1}>
+          <Stack spacing={1} sx={{ flexShrink: 0, pt: 1 }}>
             <Tooltip title={t("matrix.filter.filterData")}>
               <IconButton onClick={handleToggleDataFilter} disabled={!isMatrixDataLoaded}>
                 <FilterListIcon />
@@ -72,7 +70,7 @@ function Header() {
               />
             ) : (
               <DownloadMatrixButton
-                studyId={study.id}
+                studyId={studyId}
                 path={createOutputDataPath({
                   output,
                   item,
