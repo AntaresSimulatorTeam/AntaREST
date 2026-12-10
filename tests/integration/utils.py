@@ -27,7 +27,7 @@ IS_WINDOWS = sys.platform == "win32"
 
 
 def wait_for(predicate: Callable[[], bool], timeout: float = 10, sleep_time: float = 1) -> None:
-    end = time.time() + wait_threshold(timeout)
+    end = time.time() + duration_threshold(timeout)
     while time.time() < end:
         with contextlib.suppress(Exception):
             if predicate():
@@ -51,14 +51,6 @@ def duration_threshold(base_duration: float) -> float:
     return multiplier * base_duration
 
 
-def wait_threshold(base_timeout: float) -> float:
-    """
-    base_timeout is multiplied by 6 on Windows CI, where file-heavy background tasks can stall for tens of seconds
-    """
-    multiplier = 6 if is_windows_ci() else 1
-    return multiplier * base_timeout
-
-
 def wait_task_completion(
     client: TestClient,
     access_token: str | None,
@@ -67,9 +59,9 @@ def wait_task_completion(
     base_timeout: float = 10,
 ) -> TaskDTO:
     """
-    base_timeout is multiplied by 6 on Windows CI to cope with slow CI runners
+    base_timeout is multiplied by 2 on Windows CI to cope with slow CI runners
     """
-    timeout = wait_threshold(base_timeout)
+    timeout = duration_threshold(base_timeout)
     headers = {"Authorization": f"Bearer {access_token}"} if access_token else {}
     end = time.time() + timeout
     while True:
