@@ -575,14 +575,7 @@ def test_variables(
 
     matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
 
-    # Todo: Tests to add
-    # Test on the area file for both cases: breakdown and no breakdown
-    # Error cases:
-    # - No bk but were needed -> Easy with cashflow
-    # - Bk but not needed -> On area file
-    # - Bk but with a key does no exist -> Cashflow
-    # - Bk but with a value does not exist -> Cashflow
-    # - Bk but with another key that does not exist , what happens ? Should crash -> Cashflow
+    # Todo: Test on the area file for both cases: breakdown and no breakdown
 
     # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
@@ -604,6 +597,61 @@ def test_variables(
         "index": matrix_index,
         "columns": ["0", "1"],
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
+    }
+
+
+def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
+    # todo: add this error case:     # - Bk but not needed -> On area file
+    client = user_client
+    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    variables_data_url = f"{variables_url}/data"
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+
+    # No breakdown but were needed
+    res = client.get(variables_data_url, params={**params, "metric_id": "CASHFLOW"})
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "column 'breakdown_properties' contains non-empty values but no breakdown properties were given",
+    }
+
+    # Breakdown with a key that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"non_existent_key": "area3_short_term_storage_st"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'non_existent_key': 'area3_short_term_storage_st'}",
+    }
+
+    # Breakdown with a value that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"name": "non_existing_name"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'name': 'non_existing_name'}",
+    }
+
+    # Breakdown with 1 good key and with a 2nd one that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"name": "area3_short_term_storage_st", "non_existent_key": "value"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "no rows of column 'breakdown_properties' match the breakdown properties {'name': 'area3_short_term_storage_st', 'non_existent_key': 'value'}",
     }
 
 
