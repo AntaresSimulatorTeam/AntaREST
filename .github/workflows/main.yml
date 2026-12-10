@@ -31,9 +31,12 @@ jobs:
   python-test:
     runs-on: ${{ matrix.os }}
     strategy:
-      max-parallel: 9
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-22.04]
+        shard: [1, 2, 3, 4]
+    env:
+      PYTEST_SHARD: ${{ matrix.shard }}/4
 
     steps:
       - name: Checkout github repo (+ download lfs dependencies)
@@ -51,7 +54,7 @@ jobs:
         run: uv sync --locked --compile-bytecode
       - name: Test with pytest (with coverage)
         if: matrix.os == 'ubuntu-22.04'
-        run: uv run --frozen pytest --cov antarest --cov-report xml -n 4 --dist=worksteal
+        run: uv run --frozen pytest --cov antarest --cov-report xml:coverage-${{ matrix.shard }}.xml -n 4 --dist=worksteal
       - name: Test with pytest
         if: matrix.os != 'ubuntu-22.04'
         env:
@@ -62,8 +65,8 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         uses: actions/upload-artifact@v7
         with:
-          name: python-code-coverage-report
-          path: coverage.xml
+          name: python-code-coverage-report-${{ matrix.shard }}
+          path: coverage-${{ matrix.shard }}.xml
 
   npm-setup:
     runs-on: ubuntu-22.04
@@ -158,7 +161,8 @@ jobs:
       - name: Download python coverage report
         uses: actions/download-artifact@v8
         with:
-          name: python-code-coverage-report
+          pattern: python-code-coverage-report-*
+          merge-multiple: true
       - name: SonarCloud Scan
         uses: sonarsource/sonarcloud-github-action@v5.0.0
         env:

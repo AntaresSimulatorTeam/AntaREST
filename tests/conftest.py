@@ -10,8 +10,10 @@
 #
 # This file is part of the Antares project.
 import functools
+import os
 import sqlite3
 import uuid
+import zlib
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -66,6 +68,19 @@ from tests.conftest_services import *  # noqa: F403
 from tests.helpers import create_raw_study, create_study
 
 HERE = Path(__file__).parent.resolve()
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keeps only the tests of the shard given by `PYTEST_SHARD` ("index/total", 1-based)."""
+    shard = os.environ.get("PYTEST_SHARD")
+    if not shard:
+        return
+    index, total = (int(part) for part in shard.split("/"))
+    selected = [item for item in items if zlib.crc32(item.nodeid.encode()) % total == index - 1]
+    config.hook.pytest_deselected(items=[item for item in items if item not in selected])
+    items[:] = selected
+
+
 PROJECT_DIR = next(iter(p for p in HERE.parents if p.joinpath("antarest").exists()))
 
 
