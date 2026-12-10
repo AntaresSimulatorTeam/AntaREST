@@ -66,8 +66,6 @@ jobs:
         shard: [1, 2, 3, 4]
     env:
       PYTEST_SHARD: ${{ matrix.shard }}/4
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
     steps:
       - name: Checkout github repo (+ download lfs dependencies)
         uses: actions/checkout@v7
@@ -83,6 +81,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --compile-bytecode
       - name: Test with pytest
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: uv run --frozen pytest -n 4 --dist=worksteal
 
   npm-setup:
