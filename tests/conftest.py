@@ -70,15 +70,14 @@ from tests.helpers import create_raw_study, create_study
 HERE = Path(__file__).parent.resolve()
 
 
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Keeps only the tests of the shard given by `PYTEST_SHARD` ("index/total", 1-based)."""
+def pytest_ignore_collect(collection_path: Path) -> bool | None:
+    """Ignores the test files outside the shard given by `PYTEST_SHARD` ("index/total", 1-based)."""
     shard = os.environ.get("PYTEST_SHARD")
-    if not shard:
-        return
+    if not shard or not collection_path.is_file():
+        return None
     index, total = (int(part) for part in shard.split("/"))
-    selected = [item for item in items if zlib.crc32(item.nodeid.encode()) % total == index - 1]
-    config.hook.pytest_deselected(items=[item for item in items if item not in selected])
-    items[:] = selected
+    name = collection_path.relative_to(HERE).as_posix()
+    return zlib.crc32(name.encode()) % total != index - 1 or None
 
 
 PROJECT_DIR = next(iter(p for p in HERE.parents if p.joinpath("antarest").exists()))
