@@ -22,7 +22,7 @@ import {
   type TextCell,
 } from "@glideapps/glide-data-grid";
 import { useMemo } from "react";
-import type { RowMarkers } from "./DataGrid/types";
+import type { EnhancedRowMarkers } from "./DataGrid/types";
 import { formatGridNumber } from "./Matrix/shared/utils";
 
 type CellValue = number | string;
@@ -31,7 +31,7 @@ interface DataGridViewerProps {
   data: CellValue[][];
   columns: GridColumn[];
   freezeColumns?: number;
-  rowMarkers?: RowMarkers;
+  rowMarkers?: EnhancedRowMarkers;
 }
 
 function DataGridViewer({ data, columns, freezeColumns, rowMarkers }: DataGridViewerProps) {

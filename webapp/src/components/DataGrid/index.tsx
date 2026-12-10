@@ -187,17 +187,17 @@ function DataGrid({
     onTrue: (options: StringRowMarkerOptions) => R1,
     onFalse: (colIndex: number) => R2,
   ) => {
-    let adjustedColIndex = colIndex;
-
-    if (isStringRowMarkers) {
-      if (colIndex === 0) {
-        return onTrue(rowMarkersOptions);
-      }
-
-      adjustedColIndex = colIndex - 1;
+    // Negative index: Glide's own marker column (e.g. the checkbox column with
+    // "string-checkbox-visible"), already reported as -1 by Glide, so it's passed through unchanged
+    if (!isStringRowMarkers || colIndex < 0) {
+      return onFalse(colIndex);
     }
 
-    return onFalse(adjustedColIndex);
+    if (colIndex === 0) {
+      return onTrue(rowMarkersOptions);
+    }
+
+    return onFalse(colIndex - 1);
   };
 
   const ifNotStringMarkerColumn = (colIndex: number, fn: (colIndex: number) => void) => {
@@ -371,8 +371,14 @@ function DataGrid({
         return;
       }
 
-      // Marker column header clicked
+      // Row name column header clicked
       if (newSelection.columns.hasIndex(0)) {
+        // With "string-checkbox-visible", rows are selected with Glide's checkboxes only
+        // (its header checkbox already selects all rows)
+        if (rowMarkersOptions.kind === "string-checkbox-visible") {
+          return;
+        }
+
         // Selecting all rows is only allowed in multi row selection
         if (rowSelect !== "multi") {
           return;
@@ -426,11 +432,13 @@ function DataGrid({
       );
     }
 
-    // Only handle clicks on a "clickable-string" or a "string-checkbox-visible"
-    // row marker of a data row, when row selection is enabled
-    // (`row === rows` is the trailing row used to append rows, handled by Glide)
+    // Only handle clicks on a "clickable-string" row marker of a data row, when row selection is enabled
+    // (`row === rows` is the trailing row used to append rows, handled by Glide).
+    // With "string-checkbox-visible", rows are selected with Glide's checkboxes only: Glide keeps its
+    // own range selection anchor in an internal ref, so handling clicks on the row names too would
+    // create a second anchor that can't be kept in sync with it (e.g. for Shift + click ranges)
     if (
-      ["clickable-string", "string-checkbox-visible"].includes(rowMarkersOptions.kind) === false ||
+      rowMarkersOptions.kind !== "clickable-string" ||
       col !== 0 ||
       row >= rows ||
       rowSelect === "none"

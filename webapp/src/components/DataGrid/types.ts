@@ -13,19 +13,20 @@
  */
 
 import type { DataEditorProps, GridSelection } from "@glideapps/glide-data-grid";
+import type { STRING_ROW_MARKER_KINDS } from "./constants";
 
 export interface StringRowMarkerOptions {
-  kind: "string" | "clickable-string" | "string-checkbox-visible";
+  kind: (typeof STRING_ROW_MARKER_KINDS)[number];
   getTitle?: (rowIndex: number) => string;
   width?: number;
 }
 
-export type RowMarkers =
+export type EnhancedRowMarkers =
   | NonNullable<DataEditorProps["rowMarkers"]>
   | StringRowMarkerOptions["kind"]
   | StringRowMarkerOptions;
 
-export type RowMarkersOptions = Exclude<RowMarkers, string>;
+export type EnhancedRowMarkerOptions = Exclude<EnhancedRowMarkers, string>;
 
 export interface DataGridHandle {
   /**
@@ -53,7 +54,7 @@ export interface DataGridProps extends Omit<DataEditorProps, "rowMarkers" | "the
    * @param newSelection - The new selection.
    */
   onGridSelectionChange?: DataEditorProps["onGridSelectionChange"];
-  rowMarkers?: RowMarkers;
+  rowMarkers?: EnhancedRowMarkers;
   enableColumnResize?: boolean;
   readOnly?: boolean;
   isLoading?: boolean;

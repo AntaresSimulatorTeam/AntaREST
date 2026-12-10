@@ -13,35 +13,47 @@
  */
 
 import type { DataEditorProps, GridColumn, Theme } from "@glideapps/glide-data-grid";
+import {
+  ROW_MARKER_KINDS_WITH_CHECKBOX,
+  STRING_ROW_MARKER_KIND_TO_GLIDE_KIND,
+  STRING_ROW_MARKER_KINDS,
+} from "./constants";
 import { darkTheme } from "./themes";
-import type { RowMarkers, RowMarkersOptions, StringRowMarkerOptions } from "./types";
+import type { EnhancedRowMarkerOptions, EnhancedRowMarkers, StringRowMarkerOptions } from "./types";
 
-const STRING_KIND_TO_GLIDE_KIND = {
-  string: "none",
-  "clickable-string": "none",
-  "string-checkbox-visible": "checkbox-visible",
-} as const satisfies Record<StringRowMarkerOptions["kind"], RowMarkersOptions["kind"]>;
+////////////////////////////////////////////////////////////////
+// Row Markers
+////////////////////////////////////////////////////////////////
 
-const KIND_WITH_CHECKBOX = [
-  "both",
-  "checkbox-visible",
-  "string-checkbox-visible",
-] as const satisfies Array<RowMarkersOptions["kind"]>;
-
-export function toRowMarkerOptions(rowMarkers: RowMarkers): RowMarkersOptions {
-  return typeof rowMarkers === "string" ? { kind: rowMarkers } : rowMarkers;
+/**
+ * Checks if the given kind is a string row marker kind.
+ *
+ * @param kind - The kind of row marker to check.
+ * @returns True if the kind is a string row marker kind, false otherwise.
+ */
+export function isStringRowMarkerKind(kind: string): kind is StringRowMarkerOptions["kind"] {
+  return STRING_ROW_MARKER_KINDS.includes(kind);
 }
 
+/**
+ * Checks if the given row marker options are string row marker options.
+ *
+ * @param rowMarkerOptions - The row marker options to check.
+ * @returns True if the row marker options are string row marker options, false otherwise.
+ */
 export function isStringRowMarkerOptions(
-  rowMarkerOptions: RowMarkersOptions,
+  rowMarkerOptions: EnhancedRowMarkerOptions,
 ): rowMarkerOptions is StringRowMarkerOptions {
-  return (
-    rowMarkerOptions.kind === "string" ||
-    rowMarkerOptions.kind === "clickable-string" ||
-    rowMarkerOptions.kind === "string-checkbox-visible"
-  );
+  return isStringRowMarkerKind(rowMarkerOptions.kind);
 }
 
+/**
+ * Builds a string row marker column for the data grid.
+ *
+ * @param isDarkMode - Whether the dark mode theme should be applied.
+ * @param width - The width of the column. If not provided, the default width will be used.
+ * @returns The grid column configuration for the string row marker.
+ */
 export function buildStringRowMarkerColumn(isDarkMode: boolean, width?: number): GridColumn {
   return {
     id: "",
@@ -53,8 +65,25 @@ export function buildStringRowMarkerColumn(isDarkMode: boolean, width?: number):
   };
 }
 
+/**
+ * Converts the given row markers to row marker options.
+ *
+ * @param rowMarkers - The row markers to convert.
+ * @returns The corresponding row marker options.
+ */
+export function toRowMarkerOptions(rowMarkers: EnhancedRowMarkers): EnhancedRowMarkerOptions {
+  return typeof rowMarkers === "string" ? { kind: rowMarkers } : rowMarkers;
+}
+
+/**
+ * Converts the given row marker options to Glide row markers for the data grid.
+ *
+ * @param options - The row marker options to convert.
+ * @param isDarkMode - Whether the dark mode theme should be applied.
+ * @returns The corresponding Glide row markers.
+ */
 export function toGlideRowMarkers(
-  options: RowMarkersOptions,
+  options: EnhancedRowMarkerOptions,
   isDarkMode: boolean,
 ): DataEditorProps["rowMarkers"] {
   if (options.kind === "none") {
@@ -66,14 +95,20 @@ export function toGlideRowMarkers(
   };
 
   if (isStringRowMarkerOptions(options)) {
-    const kind = STRING_KIND_TO_GLIDE_KIND[options.kind];
+    const kind = STRING_ROW_MARKER_KIND_TO_GLIDE_KIND[options.kind];
     return kind === "none" ? kind : { kind, theme };
   }
 
   return { theme, ...options };
 }
 
-export function isRowMarkersWithCheckbox(rowMarkers: RowMarkers): boolean {
+/**
+ * Checks if the given row markers include a checkbox.
+ *
+ * @param rowMarkers - The row markers to check.
+ * @returns True if the row markers include a checkbox, false otherwise.
+ */
+export function isRowMarkersWithCheckbox(rowMarkers: EnhancedRowMarkers): boolean {
   const options = toRowMarkerOptions(rowMarkers);
-  return KIND_WITH_CHECKBOX.includes(options.kind);
+  return ROW_MARKER_KINDS_WITH_CHECKBOX.includes(options.kind);
 }
