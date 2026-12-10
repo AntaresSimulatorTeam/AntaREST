@@ -29,15 +29,13 @@ jobs:
         run: uv run --frozen mypy --install-types --non-interactive antarest/ tests/
 
   python-test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
-      PYTEST_SHARD: ${{ matrix.shard }}/4
-
+      PYTEST_SHARD: ${{ matrix.shard }}/8
     steps:
       - name: Checkout github repo (+ download lfs dependencies)
         uses: actions/checkout@v7
@@ -53,20 +51,39 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --compile-bytecode
       - name: Test with pytest (with coverage)
-        if: matrix.os == 'ubuntu-22.04'
         run: uv run --frozen pytest --cov antarest --cov-report xml:coverage-${{ matrix.shard }}.xml -n 4 --dist=worksteal
-      - name: Test with pytest
-        if: matrix.os != 'ubuntu-22.04'
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: uv run --frozen pytest -n 4 --dist=worksteal
       - name: Archive code coverage results
-        if: matrix.os == 'ubuntu-22.04'
         uses: actions/upload-artifact@v7
         with:
           name: python-code-coverage-report-${{ matrix.shard }}
           path: coverage-${{ matrix.shard }}.xml
+
+  python-test-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      PYTEST_SHARD: ${{ matrix.shard }}/4
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
+    steps:
+      - name: Checkout github repo (+ download lfs dependencies)
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: ".python-version"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - name: Install dependencies
+        run: uv sync --locked --compile-bytecode
+      - name: Test with pytest
+        run: uv run --frozen pytest -n 4 --dist=worksteal
 
   npm-setup:
     runs-on: ubuntu-22.04
