@@ -24,13 +24,11 @@ from tests.integration.utils import wait_task_completion
 
 def _import_output(
     client: TestClient,
-    user_access_token: str,
     internal_study_id: str,
     gems_views_output_dir: Path,
     output_storage: str | None = None,
     materialize: bool = False,
 ) -> str:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
         for path in gems_views_output_dir.rglob("*"):
@@ -52,15 +50,16 @@ def _import_output(
 
     else:
         views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
-        task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+        task = wait_task_completion(client, None, client.post(f"{views_url}/materialize").json())
         assert task.status == TaskStatus.COMPLETED
         return f"{views_url}/view_storage/variables-views"
 
 
 def test_output_gems_views(
-    client: TestClient, user_access_token: str, internal_study_id: str, gems_views_output_dir: Path, tmp_path: Path
+    user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path, tmp_path: Path
 ) -> None:
-    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir)
+    client = user_client
+    output_id = _import_output(client, internal_study_id, gems_views_output_dir)
 
     res = client.get(f"/v1/studies/{internal_study_id}/outputs")
     assert res.status_code == 200, res.json()
@@ -82,7 +81,7 @@ def test_output_gems_views(
     else:
         assert res.status_code == 200
     # Wait for materializing to end
-    task = wait_task_completion(client, user_access_token, task_id)
+    task = wait_task_completion(client, None, task_id)
     assert task.status == TaskStatus.COMPLETED
     # Asks for the views. This time, it should succeed.
     res = client.get(url)
@@ -443,7 +442,7 @@ def test_output_gems_views(
     # Archived output
     res = client.post(f"/v1/studies/{internal_study_id}/outputs/{output_id}/_archive")
     assert res.status_code == 200, res.json()
-    task = wait_task_completion(client, user_access_token, res.json())
+    task = wait_task_completion(client, None, res.json())
     assert task.status == TaskStatus.COMPLETED
     for res in (client.get(url), client.post(f"{url}/materialize")):
         assert res.status_code == 400, res.json()
@@ -452,13 +451,13 @@ def test_output_gems_views(
 
 @pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
 def test_output_gems_view_matrix(
-    client: TestClient,
-    user_access_token: str,
+    user_client: TestClient,
     internal_study_id: str,
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    output_id = _import_output(client, user_access_token, internal_study_id, gems_views_output_dir, output_storage)
+    client = user_client
+    output_id = _import_output(client, internal_study_id, gems_views_output_dir, output_storage)
     outputs = client.get(f"/v1/studies/{internal_study_id}/outputs").json()
     assert next(output for output in outputs if output["id"] == output_id)["storageType"] == output_storage
     views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
@@ -472,7 +471,7 @@ def test_output_gems_view_matrix(
     for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
         assert res.status_code == 404, res.json()
         assert res.json()["exception"] == "GemsViewsNotMaterialized"
-    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+    task = wait_task_completion(client, None, client.post(f"{views_url}/materialize").json())
     assert task.status == TaskStatus.COMPLETED
 
     # Statistics across Monte Carlo years
@@ -550,7 +549,7 @@ def test_output_gems_view_matrix(
     # Archived output
     res = client.post(f"/v1/studies/{internal_study_id}/outputs/{output_id}/_archive")
     assert res.status_code == 200, res.json()
-    task = wait_task_completion(client, user_access_token, res.json())
+    task = wait_task_completion(client, None, res.json())
     assert task.status == TaskStatus.COMPLETED
     for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
         assert res.status_code == 400, res.json()
@@ -559,15 +558,13 @@ def test_output_gems_view_matrix(
 
 @pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
 def test_output_gems_variables_view(
-    client: TestClient,
-    user_access_token: str,
+    user_client: TestClient,
     internal_study_id: str,
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    variables_url = _import_output(
-        client, user_access_token, internal_study_id, gems_views_output_dir, output_storage, materialize=True
-    )
+    client = user_client
+    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, output_storage, materialize=True)
     variables_data_url = f"{variables_url}/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
@@ -606,14 +603,12 @@ def test_output_gems_variables_view(
 
 
 def test_output_gems_variables_view_export(
-    client: TestClient,
-    user_access_token: str,
+    user_client: TestClient,
     internal_study_id: str,
     gems_views_output_dir: Path,
 ) -> None:
-    variables_url = _import_output(
-        client, user_access_token, internal_study_id, gems_views_output_dir, materialize=True
-    )
+    client = user_client
+    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
 
