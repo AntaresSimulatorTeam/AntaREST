@@ -575,14 +575,9 @@ def test_variables(
 
     matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
 
-    # Todo: Test on the area file for both cases: breakdown and no breakdown
-
     # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
-    res = client.get(
-        variables_data_url,
-        params={**breakdown_params, "metric_id": "CASHFLOW"},
-    )
+    res = client.get(variables_data_url, params={**breakdown_params, "metric_id": "CASHFLOW"})
     assert res.status_code == 200, res.json()
     assert res.json() == {
         "index": matrix_index,
@@ -599,8 +594,25 @@ def test_variables(
         "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
     }
 
-    # Test on the `view_area` file
-    # variables_url = f"{views_url}/view_area/variables-views"
+    # `view_area` file with a metric that has no breakdown
+    variables_data_url = f"{views_url}/view_area/variables-views/data"
+    res = client.get(variables_data_url, params={**params, "metric_id": "OV_COST"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[408255.0, 160701.0], [165491.0, 146431.0], [158576.0, 129216.0]],
+    }
+
+    # `view_area` file with a metric that has a breakdown
+    breakdown_params = {**params, "metric_id": "DTG_BY_TECHNOLOGY", "breakdown_properties": '{"technology": "nuclear"}'}
+    res = client.get(variables_data_url, params=breakdown_params)
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[33098.0, 32140.0], [33098.0, 29286.0], [31715.0, 25843.0]],
+    }
 
 
 def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
