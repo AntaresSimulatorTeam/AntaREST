@@ -13,7 +13,6 @@ import functools
 import os
 import sqlite3
 import uuid
-import zlib
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -70,14 +69,31 @@ from tests.helpers import create_raw_study, create_study
 HERE = Path(__file__).parent.resolve()
 
 
+def _is_test_file(path: Path) -> bool:
+    return path.name.startswith("test_") or path.name.endswith("_test.py")
+
+
+@functools.cache
+def _shard_files(index: int, total: int) -> frozenset[Path]:
+    """Spreads the test files over the shards, the biggest files first, each one to the lightest shard."""
+    files = sorted(filter(_is_test_file, HERE.rglob("*.py")), key=lambda path: (-path.stat().st_size, path.as_posix()))
+    loads = [0] * total
+    selected = set()
+    for file in files:
+        lightest = loads.index(min(loads))
+        loads[lightest] += file.stat().st_size
+        if lightest == index - 1:
+            selected.add(file)
+    return frozenset(selected)
+
+
 def pytest_ignore_collect(collection_path: Path) -> bool | None:
     """Ignores the test files outside the shard given by `PYTEST_SHARD` ("index/total", 1-based)."""
     shard = os.environ.get("PYTEST_SHARD")
-    if not shard or not collection_path.is_file():
+    if not shard or not collection_path.is_file() or not _is_test_file(collection_path):
         return None
     index, total = (int(part) for part in shard.split("/"))
-    name = collection_path.relative_to(HERE).as_posix()
-    return zlib.crc32(name.encode()) % total != index - 1 or None
+    return collection_path not in _shard_files(index, total) or None
 
 
 PROJECT_DIR = next(iter(p for p in HERE.parents if p.joinpath("antarest").exists()))
