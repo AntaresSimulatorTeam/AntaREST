@@ -10,8 +10,10 @@
 #
 # This file is part of the Antares project.
 import functools
+import os
 import sqlite3
 import uuid
+import zlib
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -66,6 +68,18 @@ from tests.conftest_services import *  # noqa: F403
 from tests.helpers import create_raw_study, create_study
 
 HERE = Path(__file__).parent.resolve()
+
+
+def pytest_ignore_collect(collection_path: Path) -> bool | None:
+    """Ignores the test files outside the shard given by `PYTEST_SHARD` ("index/total", 1-based)."""
+    shard = os.environ.get("PYTEST_SHARD")
+    if not shard or not collection_path.is_file():
+        return None
+    index, total = (int(part) for part in shard.split("/"))
+    name = collection_path.relative_to(HERE).as_posix()
+    return zlib.crc32(name.encode()) % total != index - 1 or None
+
+
 PROJECT_DIR = next(iter(p for p in HERE.parents if p.joinpath("antarest").exists()))
 
 
