@@ -57,7 +57,7 @@ def _import_output(
         views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
         task = wait_task_completion(client, None, client.post(f"{views_url}/materialize").json())
         assert task.status == TaskStatus.COMPLETED
-        return f"{views_url}/view_storage/variables-views"
+        return views_url
 
 
 def test_output_gems_views(
@@ -569,7 +569,8 @@ def test_variables(
     output_storage: str,
 ) -> None:
     client = user_client
-    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, output_storage, materialize=True)
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, output_storage, materialize=True)
+    variables_url = f"{views_url}/view_storage/variables-views"
     variables_data_url = f"{variables_url}/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
@@ -603,7 +604,8 @@ def test_variables(
 def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
     # todo: add this error case:     # - Bk but not needed -> On area file
     client = user_client
-    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    variables_url = f"{views_url}/view_storage/variables-views"
     variables_data_url = f"{variables_url}/data"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
 
@@ -657,7 +659,8 @@ def test_variables_error_cases(user_client: TestClient, internal_study_id: str, 
 
 def test_variables_export(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
     client = user_client
-    variables_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    variables_url = f"{views_url}/view_storage/variables-views"
     params = {"time_granularity": "hour", "metric_location": "area3_node"}
     breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
 
