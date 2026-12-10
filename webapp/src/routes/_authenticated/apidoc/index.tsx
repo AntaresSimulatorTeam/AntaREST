@@ -28,11 +28,12 @@ export const Route = createFileRoute("/_authenticated/apidoc/")({
 
 function Api() {
   const { t } = useTranslation();
+  const { baseUrl, restEndpoint } = getConfig();
 
   return (
     <RootPage title={t("api.title")} titleIcon={ApiIcon}>
       <ViewWrapper>
-        <SwaggerUI url={`${getConfig().downloadHostUrl}/openapi.json`} />
+        <SwaggerUI url={`${baseUrl}${restEndpoint}/openapi.json`} />
       </ViewWrapper>
     </RootPage>
   );
