@@ -84,7 +84,8 @@ def test_add_favorite_external_directory_failure_path_not_found(admin_client: Te
     workspace_name = "ext"
     path = tmp_path / "ext_workspace" / workspace_name
     path.mkdir(parents=True, exist_ok=True)
-    inexisting_dir = path / "inexisting_dir" / "to" / "favorite" / "directory"
+    # Paths are relative to the workspace root
+    inexisting_dir = (path / "inexisting_dir" / "to" / "favorite" / "directory").relative_to(tmp_path / "ext_workspace")
     expected_favorite_external_directory = {"workspace": workspace_name, "path": inexisting_dir.as_posix()}
     response = admin_client.post("/v1/favorites/external-directories", params=expected_favorite_external_directory)
     assert response.status_code == 404

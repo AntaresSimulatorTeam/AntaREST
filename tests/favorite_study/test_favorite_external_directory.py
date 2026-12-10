@@ -58,11 +58,12 @@ def favorite_external_directory_service(
     return service, mock_repository, config, workspace_name, workspace_path
 
 
-def test_add_favorite_external_directory_failure_when_path_does_not_exist(tmp_path: Path) -> None:
+@pytest.mark.parametrize("desktop_mode", [False, True])
+def test_add_favorite_external_directory_failure_when_path_does_not_exist(tmp_path: Path, desktop_mode: bool) -> None:
     # Trying to add an external directory whose path doesn't exist to the favorites
     mock_not_a_path = Path("notapath") / "to" / "favorite" / "directory"
     workspace = "validspace"
-    config = Config(storage=StorageConfig(tmp_dir=tmp_path))
+    config = Config(storage=StorageConfig(tmp_dir=tmp_path)).model_copy(update={"desktop_mode": desktop_mode})
     config.storage.workspaces.update({workspace: WorkspaceConfig(path=tmp_path)})
 
     favorite_service = FavoriteExternalDirectoryService(Mock(), workspace_config=config)
@@ -70,6 +71,23 @@ def test_add_favorite_external_directory_failure_when_path_does_not_exist(tmp_pa
     with current_user_context(DEFAULT_ADMIN_USER):
         with pytest.raises(DirectoryNotFoundError, match=f"404: Directory '{mock_not_a_path.as_posix()}' not found"):
             favorite_service.add_favorite(mock_not_a_path.as_posix(), workspace)
+
+
+@pytest.mark.parametrize("desktop_mode", [False, True])
+def test_add_favorite_external_directory_failure_when_path_is_a_file(tmp_path: Path, desktop_mode: bool) -> None:
+    # A file cannot be opened in the explorer, so it cannot be saved as a favorite directory
+    workspace = "validspace"
+    config = Config(storage=StorageConfig(tmp_dir=tmp_path)).model_copy(update={"desktop_mode": desktop_mode})
+    config.storage.workspaces.update({workspace: WorkspaceConfig(path=tmp_path)})
+    (tmp_path / "study.antares").touch()
+    repository = Mock(spec=FavoriteExternalDirectoryRepository)
+
+    favorite_service = FavoriteExternalDirectoryService(repository, workspace_config=config)
+
+    with current_user_context(DEFAULT_ADMIN_USER):
+        with pytest.raises(DirectoryNotFoundError, match="404: Directory 'study.antares' not found"):
+            favorite_service.add_favorite("study.antares", workspace)
+    repository.save.assert_not_called()
 
 
 def test_add_favorite_external_directory_failure_when_workspace_does_not_exist(tmp_path: Path) -> None:
