@@ -487,6 +487,7 @@ class V2OutputStorage(IOutputStorage):
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
     ) -> GemsVariablesViewMatrix:
         raise OutputGemsViewsNotFound(output_id)
 

@@ -63,6 +63,11 @@ MetricLocation: TypeAlias = Annotated[
     SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")
 ]
 MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
+BreakdownProperties: TypeAlias = Annotated[
+    dict[str, str],
+    Query(description="Breakdown properties as key-value pairs, e.g. `{'name': 'cluster X', 'technology': 'oil'}`"),
+]
+
 
 GEMS_ENDPOINTS_RESPONSES: dict[int | str, dict[str, Any]] = {
     400: {"description": "The output is archived"},
@@ -362,13 +367,14 @@ def create_output_routes() -> APIRouter:
         time_granularity: TimeGranularity,
         metric_location: MetricLocation,
         metric_id: MetricId,
+        breakdown_properties: BreakdownProperties | None = None,
     ) -> GemsVariablesViewMatrix:
         logger.info(
             f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
             f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"
         )
         return output_service.get_gems_variable_view(
-            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
         )
 
     @bp.get(
@@ -384,12 +390,13 @@ def create_output_routes() -> APIRouter:
         time_granularity: TimeGranularity,
         metric_location: MetricLocation,
         metric_id: MetricId,
+        breakdown_properties: BreakdownProperties | None = None,
         export_format: TableExportFormat = TableExportFormat.CSV,
         with_header: Header = True,
         with_index: Index = True,
     ) -> Response:
         variable_view = output_service.get_gems_variable_view(
-            study_id, output_id, view_id, time_granularity, metric_location, metric_id
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
         )
         buffer = BytesIO()
         df = pd.DataFrame(data=variable_view.data)

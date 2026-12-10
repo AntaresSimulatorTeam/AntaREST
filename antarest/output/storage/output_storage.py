@@ -392,6 +392,7 @@ class IOutputStorage(ABC):
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
     ) -> GemsVariablesViewMatrix:
         """
         Returns a GEMS view as a matrix for all Monte Carlo years for a pair (metric_id, metric_location)

@@ -89,16 +89,19 @@ def get_variables_view_matrix(
     time_granularity: GemsTimeGranularity,
     metric_location: str,
     metric_id: str,
+    breakdown_properties: dict[str, str] | None = None,
 ) -> GemsVariablesViewMatrix:
     view_file = _find_view_file(
         output_dir, output_id, views, view_id, time_granularity, False, metric_location, metric_id
     )
     predicate = (pl.col(METRIC_LOCATION_COL) == metric_location) & (pl.col(METRIC_ID_COL) == metric_id)
     index, rows = _get_index_and_rows(view_file, time_granularity, predicate)
-    return _get_variables_matrix(index, rows)
+    return _get_variables_matrix(index, rows, breakdown_properties)
 
 
-def _get_variables_matrix(index: GemsViewIndex, rows: pl.DataFrame) -> GemsVariablesViewMatrix:
+def _get_variables_matrix(
+    index: GemsViewIndex, rows: pl.DataFrame, breakdown_properties: dict[str, str] | None = None
+) -> GemsVariablesViewMatrix:
     """
     Returns a matrix with one column per `scenario_id` (named "0", "1", ...) holding the `metric_value`s sorted by date.
     """

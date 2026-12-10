@@ -699,13 +699,14 @@ class AbstractFileOutputStorage(IOutputStorage):
         time_granularity: GemsTimeGranularity,
         metric_location: str,
         metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
     ) -> GemsVariablesViewMatrix:
         output_path = self._require_gems_output_path(study_id, output_id)
         views = self._repository.get_output_gems_views(study_id, output_id)
         if views is None:
             raise GemsViewsNotMaterialized(output_id)
         return get_variables_view_matrix(
-            output_path, output_id, views, view_id, time_granularity, metric_location, metric_id
+            output_path, output_id, views, view_id, time_granularity, metric_location, metric_id, breakdown_properties
         )
 
     def _build_output_node(self, study_id: str, output_id: str) -> Output:
