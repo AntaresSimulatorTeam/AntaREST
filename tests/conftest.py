@@ -10,6 +10,7 @@
 #
 # This file is part of the Antares project.
 import functools
+import json
 import os
 import sqlite3
 import uuid
@@ -75,13 +76,19 @@ def _is_test_file(path: Path) -> bool:
 
 @functools.cache
 def _shard_files(index: int, total: int) -> frozenset[Path]:
-    """Spreads the test files over the shards, the biggest files first, each one to the lightest shard."""
-    files = sorted(filter(_is_test_file, HERE.rglob("*.py")), key=lambda path: (-path.stat().st_size, path.as_posix()))
-    loads = [0] * total
+    """Spreads the test files over the shards, the slowest files first, each one to the lightest shard."""
+    durations: dict[str, float] = json.loads((HERE / "test_durations.json").read_text())
+    default = sum(durations.values()) / len(durations)
+    weights = {
+        path: durations.get(path.relative_to(HERE).as_posix(), default)
+        for path in HERE.rglob("*.py")
+        if _is_test_file(path)
+    }
+    loads = [0.0] * total
     selected = set()
-    for file in files:
+    for file in sorted(weights, key=lambda path: (-weights[path], path.as_posix())):
         lightest = loads.index(min(loads))
-        loads[lightest] += file.stat().st_size
+        loads[lightest] += weights[file]
         if lightest == index - 1:
             selected.add(file)
     return frozenset(selected)
