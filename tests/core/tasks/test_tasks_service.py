@@ -322,8 +322,6 @@ def test_cancel_not_started_task_should_update_status(
     # mock successful cancel
     service.tasks["a"] = Mock(cancel=Mock(return_value=True))
 
-    backend.clear_events()
-
     with current_user_context(admin_user):
         service.cancel_task("a")
 
