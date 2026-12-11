@@ -170,6 +170,42 @@ def test_index(tmp_path: Path) -> None:
     assert matrix.data.tolist() == [[1], [2], [3]]
 
 
+def test_as_pandas_time_index(tmp_path: Path) -> None:
+    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
+    time_index = index.as_pandas_time_index()
+    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
+        "2026-01-01 00:00:00",
+        "2026-01-06 00:00:00",
+        "2026-01-11 00:00:00",
+    ]
+
+    index = GemsViewIndex(
+        start_date=datetime(2026, 7, 8), steps=4, time_granularity=GemsTimeGranularity.HOUR, step_size=2
+    )
+    time_index = index.as_pandas_time_index()
+    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
+        "2026-07-08 00:00:00",
+        "2026-07-08 02:00:00",
+        "2026-07-08 04:00:00",
+        "2026-07-08 06:00:00",
+    ]
+
+    index = GemsViewIndex(
+        start_date=datetime(2026, 7, 8), steps=3, time_granularity=GemsTimeGranularity.MONTH, step_size=1
+    )
+    time_index = index.as_pandas_time_index()
+    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
+        "2026-07-08 00:00:00",
+        "2026-08-08 00:00:00",
+        "2026-09-08 00:00:00",
+    ]
+
+    # Error case: No start_date
+    index = GemsViewIndex(start_date=None, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
+    with pytest.raises(ValueError, match="'start_date' being None, we cannot set the DataFrame index based on it."):
+        index.as_pandas_time_index()
+
+
 @pytest.mark.parametrize(
     ("time_granularity", "dates", "step_size"),
     [
