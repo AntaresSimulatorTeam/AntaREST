@@ -14,11 +14,13 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import polars as pl
 import pytest
 
 from antarest.core.exceptions import (
     GemsConnectedObjectDeletionNotAllowed,
     GemsInvalidConnection,
+    GemsInvalidParameterValue,
     GemsParameterNotFound,
     GemsParameterValueIsConstantButShouldNotBe,
     GemsSystemAlreadyExists,
@@ -604,6 +606,57 @@ def test_get_parameter_value_raises_when_parameter_is_a_constant(dao_10_2: Study
         match="Parameter 'curtailment_price' had this constant value: 10.0 but should be time and/or scenario dependent",
     ):
         dao.get_parameter_series("dsr", "curtailment_price")
+
+
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_set_parameter_series_nominal_case(dao_10_2: StudyDao, matrix_service: ISimpleMatrixService) -> None:
+    dao = dao_10_2
+    add_system_file_to_study_dao(dao)
+
+    new_matrix = pl.DataFrame({"0": [1.0, 2.0], "1": [3.0, 4.0]})
+    new_matrix_id = matrix_service.create(new_matrix)
+
+    dao.set_parameter_series("dsr", "max_load", time_dependent=True, scenario_dependent=True, matrix_id=new_matrix_id)
+
+    assert np.array_equal(dao.get_parameter_series("dsr", "max_load").to_numpy(), new_matrix.to_numpy())
+
+    dsr_component = next(c for c in dao.get_components() if c.id == "dsr")
+    max_load_parameter = next(p for p in dsr_component.parameters if p.id == "max_load")
+    assert max_load_parameter.value == new_matrix_id
+
+
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_set_parameter_series_raises_when_component_or_parameter_not_found(
+    dao_10_2: StudyDao, matrix_service: ISimpleMatrixService
+) -> None:
+    dao = dao_10_2
+    add_system_file_to_study_dao(dao)
+
+    matrix_id = matrix_service.create(pl.DataFrame({"0": [1.0]}))
+
+    with pytest.raises(GemsParameterNotFound, match="Parameter 'unknown' not found for component 'dsr'"):
+        dao.set_parameter_series("dsr", "unknown", time_dependent=True, scenario_dependent=False, matrix_id=matrix_id)
+
+    with pytest.raises(GemsParameterNotFound, match="Parameter 'max_load' not found for component 'unknown'"):
+        dao.set_parameter_series(
+            "unknown", "max_load", time_dependent=True, scenario_dependent=False, matrix_id=matrix_id
+        )
+
+
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_set_parameter_series_raises_when_dependency_flags_are_both_false(
+    dao_10_2: StudyDao, matrix_service: ISimpleMatrixService
+) -> None:
+    dao = dao_10_2
+    add_system_file_to_study_dao(dao)
+
+    matrix_id = matrix_service.create(pl.DataFrame({"0": [1.0]}))
+
+    with pytest.raises(
+        GemsInvalidParameterValue,
+        match="Parameter 'max_load' must be time- and/or scenario-dependent to hold a matrix value",
+    ):
+        dao.set_parameter_series("dsr", "max_load", time_dependent=False, scenario_dependent=False, matrix_id=matrix_id)
 
 
 def _create_component_with_data_series_path(
