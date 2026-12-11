@@ -179,7 +179,7 @@ class Watcher(IService):
 
         if workspace_directory_path is not None and workspace_name:
             workspace = get_workspace_from_config(self.config, workspace_name)
-            directory_path = get_folder_from_workspace(workspace, workspace_directory_path)
+            directory_path = get_folder_from_workspace(self.config, workspace, workspace_directory_path)
 
             groups = [Group(id=escape(g), name=escape(g)) for g in workspace.groups]
             studies = rec_scan_for_studies(

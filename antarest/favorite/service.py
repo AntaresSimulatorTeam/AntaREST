@@ -15,7 +15,6 @@ from pathlib import PurePosixPath
 from fastapi import HTTPException
 
 from antarest.core.config import Config
-from antarest.core.utils.utils import is_path_safe
 from antarest.favorite.model import (
     FavoriteAggregateDTO,
     FavoriteDirectory,
@@ -32,7 +31,7 @@ from antarest.favorite.repository import (
 )
 from antarest.login.utils import get_user_impersonator
 from antarest.study.directory_exceptions import DirectoryNotFoundError
-from antarest.study.storage.utils import get_workspace_from_config
+from antarest.study.storage.utils import get_workspace_from_config, is_workspace_path_safe
 
 
 class FavoriteStudyService:
@@ -148,7 +147,7 @@ class FavoriteExternalDirectoryService:
         """
         workspace_conf = get_workspace_from_config(self.workspace_config, workspace)
 
-        if not is_path_safe(workspace_conf.path, directory_path):
+        if not is_workspace_path_safe(self.workspace_config, workspace_conf, directory_path):
             raise HTTPException(
                 status_code=http.HTTPStatus.BAD_REQUEST,
                 detail=f"Directory {directory_path} is not safe",
@@ -156,7 +155,7 @@ class FavoriteExternalDirectoryService:
 
         full_directory_path = workspace_conf.path / directory_path
 
-        if not full_directory_path.exists():
+        if not full_directory_path.is_dir():
             raise DirectoryNotFoundError(f"{directory_path}")
 
         favorite_external_directory = FavoriteExternalDirectory(
