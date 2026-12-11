@@ -48,3 +48,19 @@ class GemsSystemDao(ReadOnlyGemsSystemDao):
     @abstractmethod
     def save_components(self, components: list[GemsComponent]) -> None:
         raise NotImplementedError()
+
+    @abstractmethod
+    def set_parameter_series(
+        self,
+        component_id: str,
+        parameter_id: str,
+        time_dependent: bool,
+        scenario_dependent: bool,
+        matrix_id: str,
+    ) -> None:
+        """
+        Raises `GemsParameterNotFound` if the component/parameter does not exist, and
+        `GemsInvalidParameterValue` if `time_dependent` and `scenario_dependent` are both `False`
+        (a matrix value requires the parameter to be time- and/or scenario-dependent).
+        """
+        raise NotImplementedError()

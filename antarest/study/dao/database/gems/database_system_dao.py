@@ -13,13 +13,15 @@ import json
 from typing import Any, List, NoReturn, Sequence, TypeAlias
 
 from polars import DataFrame
-from sqlalchemy import Row, delete, insert, select
+from sqlalchemy import Row, delete, insert, select, update, CursorResult
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 from typing_extensions import override
 
 from antarest.core.exceptions import (
     GemsInvalidComponents,
     GemsInvalidConnection,
+    GemsInvalidParameterValue,
     GemsParameterNotFound,
     GemsParameterValueIsConstantButShouldNotBe,
     GemsSystemAlreadyExists,
@@ -109,7 +111,6 @@ def _check_legacy_connections(
                 f"{section}: port '{connection.port}' of component '{connection.component}' is connected more than once"
             )
         connected_ports.add(port)
-
 
 class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
     """Database implementation of GemsSystemDao"""
@@ -525,6 +526,47 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
 
         matrix_service = self.get_impl().matrix_service
         return matrix_service.get(parameter_row.matrix_id)
+
+    @override
+    def set_parameter_series(
+        self,
+        component_id: str,
+        parameter_id: str,
+        time_dependent: bool,
+        scenario_dependent: bool,
+        matrix_id: str,
+    ) -> None:
+        study_data_id = self._study_data_id
+        session = self._db_session
+
+        update_stmt = (
+            update(GEMS_COMPONENT_PARAMETERS_TABLE)
+            .where(
+                GEMS_COMPONENT_PARAMETERS_TABLE.c.study_data_id == study_data_id,
+                GEMS_COMPONENT_PARAMETERS_TABLE.c.component_id == component_id,
+                GEMS_COMPONENT_PARAMETERS_TABLE.c.parameter_id == parameter_id,
+            )
+            .values(
+                time_dependent=time_dependent,
+                scenario_dependent=scenario_dependent,
+                matrix_id=matrix_id,
+                value=None,
+            )
+        )
+        try:
+            result = session.execute(update_stmt)
+            assert isinstance(result, CursorResult)
+            if result.rowcount == 0:
+                # Means the Update had no effect, so the parameter did not exist
+                raise GemsParameterNotFound(f"Parameter '{parameter_id}' not found for component '{component_id}'")
+
+        except IntegrityError as e:
+            session.rollback()
+            raise GemsInvalidParameterValue(
+                f"Parameter '{parameter_id}' must be time- and/or scenario-dependent to hold a matrix value"
+            ) from e
+        session.commit()
+
 
     def _get_components_library_and_model(self) -> dict[str, tuple[str, str]]:
         study_data_id = self._study_data_id

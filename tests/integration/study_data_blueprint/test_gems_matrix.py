@@ -91,3 +91,70 @@ def test_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestClient
         "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
         "exception": "GemsUnavailableForFileSystemStudies",
     }
+
+
+def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client: TestClient) -> None:
+    client = admin_client
+    study_id = client.post(
+        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "database"}
+    ).json()
+
+    with db():
+        study = study_service.get_study(study_id)
+        dao = study_service.storage_service.raw_study_service.get_study_dao(study)
+        add_system_file_to_study_dao(dao)
+
+    new_matrix = [[1.1], [2.2], [3.3]]
+    res = client.put(
+        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        params={"time_dependent": True, "scenario_dependent": False},
+        json=new_matrix,
+    )
+    assert res.status_code == 200
+
+    res = client.get(f"/v1/studies/{study_id}/gems/dsr/max_load/matrix")
+    assert res.status_code == 200
+    assert res.json()["data"] == new_matrix
+
+    ##########################
+    # Error cases
+    ##########################
+
+    # Unknown component
+    res = client.put(
+        f"/v1/studies/{study_id}/gems/unknown_component/max_load/matrix",
+        params={"time_dependent": True, "scenario_dependent": False},
+        json=new_matrix,
+    )
+    assert res.status_code == 404
+    assert res.json() == {
+        "description": "Parameter 'max_load' not found for component 'unknown_component'",
+        "exception": "GemsParameterNotFound",
+    }
+
+    # Both flags False: the parameter would hold a matrix but not be dependent on anything
+    res = client.put(
+        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        params={"time_dependent": False, "scenario_dependent": False},
+        json=new_matrix,
+    )
+    assert res.status_code == 400
+    assert res.json()["exception"] == "GemsInvalidParameterValue"
+
+
+def test_set_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestClient) -> None:
+    client = admin_client
+    study_id = client.post(
+        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "filesystem"}
+    ).json()
+
+    res = client.put(
+        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        params={"time_dependent": True, "scenario_dependent": False},
+        json=[[1.1]],
+    )
+    assert res.status_code == 405
+    assert res.json() == {
+        "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
+        "exception": "GemsUnavailableForFileSystemStudies",
+    }

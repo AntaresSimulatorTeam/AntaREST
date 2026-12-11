@@ -95,6 +95,7 @@ from antarest.study.storage.variantstudy.model.command.replace_xpansion_adequacy
 from antarest.study.storage.variantstudy.model.command.replace_xpansion_candidate import (
     ReplaceXpansionCandidate,
 )
+from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import SetGemsParameterMatrix
 from antarest.study.storage.variantstudy.model.command.update_adequacy_patch_parameters import (
     UpdateAdequacyPatchParameters,
 )
@@ -212,6 +213,7 @@ COMMAND_MAPPING: dict[str, type[ICommand]] = {
     CommandName.CREATE_GEMS_SCENARIO.value: CreateGemsScenario,
     CommandName.UPDATE_GEMS_SCENARIO.value: UpdateGemsScenario,
     CommandName.REMOVE_GEMS_SCENARIO.value: RemoveGemsScenario,
+    CommandName.SET_GEMS_PARAMETER_MATRIX.value: SetGemsParameterMatrix,
 }
 
 
