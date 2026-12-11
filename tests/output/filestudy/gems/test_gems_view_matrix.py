@@ -36,6 +36,7 @@ from antarest.study.business.model.gems.view import GemsTimeGranularity
 
 HOUR = GemsTimeGranularity.HOUR
 DAY = GemsTimeGranularity.DAY
+WEEK = GemsTimeGranularity.WEEK
 MONTH = GemsTimeGranularity.MONTH
 YEAR = GemsTimeGranularity.YEAR
 JAN_1 = datetime(2026, 1, 1)
@@ -173,9 +174,7 @@ def test_index(tmp_path: Path) -> None:
 
 def test_as_pandas_time_index(tmp_path: Path) -> None:
     # Hour
-    index = GemsViewIndex(
-        start_date=datetime(2026, 7, 8), steps=4, time_granularity=GemsTimeGranularity.HOUR, step_size=2
-    )
+    index = GemsViewIndex(start_date=datetime(2026, 7, 8), steps=4, time_granularity=HOUR, step_size=2)
     time_index = index.as_datetime_list()
     assert isinstance(time_index, pd.DatetimeIndex)
     assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
@@ -186,7 +185,7 @@ def test_as_pandas_time_index(tmp_path: Path) -> None:
     ]
 
     # Day
-    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
+    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=DAY, step_size=5)
     time_index = index.as_datetime_list()
     assert isinstance(time_index, pd.DatetimeIndex)
     assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
@@ -196,7 +195,7 @@ def test_as_pandas_time_index(tmp_path: Path) -> None:
     ]
 
     # Week
-    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.WEEK, step_size=10)
+    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=WEEK, step_size=10)
     time_index = index.as_datetime_list()
     assert isinstance(time_index, pd.DatetimeIndex)
     assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
@@ -206,21 +205,17 @@ def test_as_pandas_time_index(tmp_path: Path) -> None:
     ]
 
     # Month
-    index = GemsViewIndex(
-        start_date=datetime(2026, 7, 8), steps=3, time_granularity=GemsTimeGranularity.MONTH, step_size=1
-    )
+    index = GemsViewIndex(start_date=datetime(2026, 7, 8), steps=3, time_granularity=MONTH, step_size=1)
     time_index = index.as_datetime_list()
     assert time_index == ["2026-07", "2026-08", "2026-09"]
 
     # Year
-    index = GemsViewIndex(
-        start_date=datetime(2022, 7, 8), steps=5, time_granularity=GemsTimeGranularity.YEAR, step_size=2
-    )
+    index = GemsViewIndex(start_date=datetime(2022, 7, 8), steps=5, time_granularity=YEAR, step_size=2)
     time_index = index.as_datetime_list()
     assert time_index == ["2022", "2024", "2026", "2028", "2030"]
 
     # Error case: No start_date
-    index = GemsViewIndex(start_date=None, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
+    index = GemsViewIndex(start_date=None, steps=3, time_granularity=DAY, step_size=5)
     with pytest.raises(ValueError, match="'start_date' being None, we cannot return a list of dates."):
         index.as_datetime_list()
 
