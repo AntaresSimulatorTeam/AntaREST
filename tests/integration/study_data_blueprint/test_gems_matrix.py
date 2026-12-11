@@ -29,7 +29,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
         add_system_file_to_study_dao(dao)
 
     # `electrolyser`/`p_max` is a time- and scenario-dependent parameter backed by a matrix
-    res = client.get(f"/v1/studies/{study_id}/gems/electrolyser/p_max/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/electrolyser/parameters/p_max/matrix")
     assert res.status_code == 200
     assert res.json() == {
         "index": [0, 1, 2],
@@ -42,7 +42,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     }
 
     # `dsr`/`max_load` is a time-dependent, non-scenario-dependent parameter with a single column
-    res = client.get(f"/v1/studies/{study_id}/gems/dsr/max_load/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/dsr/parameters/max_load/matrix")
     assert res.status_code == 200
     assert res.json() == {
         "index": [0, 1, 2, 3, 4, 5],
@@ -55,7 +55,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     ##########################
 
     # Unknown component
-    res = client.get(f"/v1/studies/{study_id}/gems/unknown_component/p_max/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/unknown_component/parameters/p_max/matrix")
     assert res.status_code == 404
     assert res.json() == {
         "description": "Parameter 'p_max' not found for component 'unknown_component'",
@@ -63,7 +63,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     }
 
     # Unknown parameter for an existing component
-    res = client.get(f"/v1/studies/{study_id}/gems/electrolyser/unknown_parameter/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/electrolyser/parameters/unknown_parameter/matrix")
     assert res.status_code == 404
     assert res.json() == {
         "description": "Parameter 'unknown_parameter' not found for component 'electrolyser'",
@@ -71,7 +71,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     }
 
     # The parameter exists but is a constant value, not a matrix
-    res = client.get(f"/v1/studies/{study_id}/gems/electrolyser/efficiency/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/electrolyser/parameters/efficiency/matrix")
     assert res.status_code == 400
     assert res.json() == {
         "description": "Parameter 'efficiency' had this constant value: 0.7 but should be time and/or scenario dependent",
@@ -85,7 +85,7 @@ def test_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestClient
         "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "filesystem"}
     ).json()
 
-    res = client.get(f"/v1/studies/{study_id}/gems/electrolyser/p_max/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/electrolyser/parameters/p_max/matrix")
     assert res.status_code == 405
     assert res.json() == {
         "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
@@ -106,13 +106,13 @@ def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client:
 
     new_matrix = [[1.1], [2.2], [3.3]]
     res = client.put(
-        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        f"/v1/studies/{study_id}/gems/components/dsr/parameters/max_load/matrix",
         params={"time_dependent": True, "scenario_dependent": False},
         json=new_matrix,
     )
     assert res.status_code == 200
 
-    res = client.get(f"/v1/studies/{study_id}/gems/dsr/max_load/matrix")
+    res = client.get(f"/v1/studies/{study_id}/gems/components/dsr/parameters/max_load/matrix")
     assert res.status_code == 200
     assert res.json()["data"] == new_matrix
 
@@ -122,7 +122,7 @@ def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client:
 
     # Unknown component
     res = client.put(
-        f"/v1/studies/{study_id}/gems/unknown_component/max_load/matrix",
+        f"/v1/studies/{study_id}/gems/components/unknown_component/parameters/max_load/matrix",
         params={"time_dependent": True, "scenario_dependent": False},
         json=new_matrix,
     )
@@ -134,7 +134,7 @@ def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client:
 
     # Both flags False: the parameter would hold a matrix but not be dependent on anything
     res = client.put(
-        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        f"/v1/studies/{study_id}/gems/components/dsr/parameters/max_load/matrix",
         params={"time_dependent": False, "scenario_dependent": False},
         json=new_matrix,
     )
@@ -149,7 +149,7 @@ def test_set_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestCl
     ).json()
 
     res = client.put(
-        f"/v1/studies/{study_id}/gems/dsr/max_load/matrix",
+        f"/v1/studies/{study_id}/gems/components/dsr/parameters/max_load/matrix",
         params={"time_dependent": True, "scenario_dependent": False},
         json=[[1.1]],
     )

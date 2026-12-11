@@ -2509,7 +2509,7 @@ def create_study_data_routes() -> APIRouter:
         )
 
     @bp.get(
-        "/studies/{uuid}/gems/{component_id}/{parameter_id}/matrix",
+        "/studies/{uuid}/gems/components/{component_id}/parameters/{parameter_id}/matrix",
         summary="Fetches the matrix related to a GEMS component parameter for a given study",
     )
     def get_gems_matrix(
@@ -2522,7 +2522,7 @@ def create_study_data_routes() -> APIRouter:
         return Response(content=content, media_type="application/json")
 
     @bp.put(
-        "/studies/{uuid}/gems/{component_id}/{parameter_id}/matrix",
+        "/studies/{uuid}/gems/components/{component_id}/parameters/{parameter_id}/matrix",
         summary="Updates the matrix related to a GEMS component parameter for a given study",
     )
     def set_gems_matrix(
