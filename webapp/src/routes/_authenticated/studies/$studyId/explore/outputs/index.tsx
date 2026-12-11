@@ -184,6 +184,7 @@ function Outputs() {
       <Tooltip title={params.tooltip}>
         <span>
           <IconButton
+            aria-label={params.tooltip}
             onClick={() => params.onClick(params.output)}
             size="small"
             disabled={isQueryListItemOptimistic(params.output)}

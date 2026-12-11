@@ -12,7 +12,6 @@
  * This file is part of the Antares project.
  */
 
-import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Box, Button, styled, Typography } from "@mui/material";
 
@@ -66,14 +65,6 @@ export const StyledVisibilityIcon = styled(VisibilityIcon)(({ theme }) => ({
   "&:hover": {
     color: "white",
     cursor: "pointer",
-  },
-}));
-
-export const StyledDeleteIcon = styled(DeleteIcon)(({ theme }) => ({
-  cursor: "pointer",
-  color: theme.vars.palette.error.light,
-  "&:hover": {
-    color: theme.vars.palette.error.main,
   },
 }));
 

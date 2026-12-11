@@ -36,6 +36,7 @@ import {
   ListItemIcon,
   ListItemText,
   Skeleton,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { createFileRoute } from "@tanstack/react-router";
@@ -218,12 +219,16 @@ function Groups() {
                       </Box>
                     ) : (
                       <>
-                        <IconButton onClick={() => setGroupToEdit(group)}>
-                          <EditIcon />
-                        </IconButton>
-                        <IconButton edge="end" onClick={() => setGroupToDelete(group)}>
-                          <DeleteIcon />
-                        </IconButton>
+                        <Tooltip title={t("global.edit")}>
+                          <IconButton onClick={() => setGroupToEdit(group)}>
+                            <EditIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t("global.delete")}>
+                          <IconButton edge="end" onClick={() => setGroupToDelete(group)}>
+                            <DeleteIcon />
+                          </IconButton>
+                        </Tooltip>
                       </>
                     )
                   }

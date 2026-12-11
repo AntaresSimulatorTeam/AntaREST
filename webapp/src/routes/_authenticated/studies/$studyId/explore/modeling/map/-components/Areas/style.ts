@@ -12,7 +12,6 @@
  * This file is part of the Antares project.
  */
 
-import DeleteIcon from "@mui/icons-material/Delete";
 import { Box, styled } from "@mui/material";
 import { HuePicker } from "react-color";
 
@@ -48,14 +47,6 @@ export const AreaColorPicker = styled(Box)(({ theme }) => ({
       backgroundColor: "rgba(0,0,0,0)",
       color: `${theme.vars.palette.text.secondary} !important`,
     },
-  },
-}));
-
-export const AreaDeleteIcon = styled(DeleteIcon)(({ theme }) => ({
-  cursor: "pointer",
-  color: theme.vars.palette.error.light,
-  "&:hover": {
-    color: theme.vars.palette.error.main,
   },
 }));
 

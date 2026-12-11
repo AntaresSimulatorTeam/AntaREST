@@ -51,7 +51,16 @@ import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import InfoIcon from "@mui/icons-material/Info";
 import ScheduleIcon from "@mui/icons-material/Schedule";
-import { Box, Chip, CircularProgress, Tooltip, Typography, colors, useTheme } from "@mui/material";
+import {
+  Box,
+  Chip,
+  CircularProgress,
+  IconButton,
+  Tooltip,
+  Typography,
+  colors,
+  useTheme,
+} from "@mui/material";
 import { createFileRoute } from "@tanstack/react-router";
 import type { AxiosError } from "axios";
 import debug from "debug";
@@ -315,15 +324,9 @@ function Tasks() {
             <Box display="flex" alignItems="center" justifyContent="flex-end">
               {job.status === "running" || isJobScheduled(job) ? (
                 <Tooltip title={t("study.killStudy") as string}>
-                  <BlockIcon
-                    sx={{
-                      mb: "4px",
-                      cursor: "pointer",
-                      color: "error.light",
-                      "&:hover": { color: "error.dark" },
-                    }}
-                    onClick={() => setOpenConfirmationDialog(job.id)}
-                  />
+                  <IconButton size="small" onClick={() => setOpenConfirmationDialog(job.id)}>
+                    <BlockIcon sx={{ color: "error.light", "&:hover": { color: "error.dark" } }} />
+                  </IconButton>
                 </Tooltip>
               ) : (
                 <Box />
@@ -332,14 +335,9 @@ function Tasks() {
             <Box>
               {job.status === "success" ? (
                 <Tooltip title={t("global.download") as string}>
-                  <DownloadIcon
-                    sx={{
-                      fontSize: 22,
-                      color: "action.active",
-                      cursor: "pointer",
-                    }}
-                    onClick={() => exportJobOutput(job.id)}
-                  />
+                  <IconButton size="small" onClick={() => exportJobOutput(job.id)}>
+                    <DownloadIcon sx={{ fontSize: 22, color: "action.active" }} />
+                  </IconButton>
                 </Tooltip>
               ) : (
                 <Box />
