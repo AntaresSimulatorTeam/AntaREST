@@ -50,7 +50,7 @@ from antarest.launcher.model import LogType
 from antarest.matrixstore.in_memory import InMemorySimpleMatrixService
 from antarest.output.filestudy.aggregation import AggregatorManager
 from antarest.output.filestudy.download import build_matrix_aggregation_result
-from antarest.output.filestudy.gems.business_views import get_view_matrix
+from antarest.output.filestudy.gems.business_views import get_variables_view_matrix, get_view_matrix
 from antarest.output.filestudy.gems.views_materialization import extract_gems_views
 from antarest.output.filestudy.matrixfiles import get_start_column, parse_output_file_as_pandas_dataframe
 from antarest.output.filestudy.metadata import parse_output_config
@@ -65,7 +65,7 @@ from antarest.output.model import (
     StudyDownloadDTO,
 )
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_type import OutputType
 from antarest.output.storage.file.repository import FileOutputRepository
 from antarest.output.storage.output_storage import (
@@ -689,6 +689,25 @@ class AbstractFileOutputStorage(IOutputStorage):
         if views is None:
             raise GemsViewsNotMaterialized(output_id)
         return get_view_matrix(output_path, output_id, views, view_id, time_granularity, metric_location, mc_year)
+
+    @override
+    def get_gems_variables_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
+    ) -> GemsVariablesViewMatrix:
+        output_path = self._require_gems_output_path(study_id, output_id)
+        views = self._repository.get_output_gems_views(study_id, output_id)
+        if views is None:
+            raise GemsViewsNotMaterialized(output_id)
+        return get_variables_view_matrix(
+            output_path, output_id, views, view_id, time_granularity, metric_location, metric_id, breakdown_properties
+        )
 
     def _build_output_node(self, study_id: str, output_id: str) -> Output:
         study_outputs = self._outputs_provider.get_outputs(study_id)

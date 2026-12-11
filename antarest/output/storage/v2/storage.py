@@ -48,7 +48,7 @@ from antarest.output.filestudy.model import QueryFileType
 from antarest.output.filestudy.variables import extract_variables_list
 from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_type import OutputType
 from antarest.output.storage.output_storage import (
     IOutputStorage,
@@ -476,6 +476,19 @@ class V2OutputStorage(IOutputStorage):
         metric_location: str,
         mc_year: int | None,
     ) -> GemsViewMatrix:
+        raise OutputGemsViewsNotFound(output_id)
+
+    @override
+    def get_gems_variables_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
+    ) -> GemsVariablesViewMatrix:
         raise OutputGemsViewsNotFound(output_id)
 
     @override

@@ -198,6 +198,13 @@ def admin_client(client: TestClient, admin_access_token: str) -> TestClient:
     return client
 
 
+@pytest.fixture
+def user_client(client: TestClient, user_access_token: str) -> TestClient:
+    headers = {"Authorization": f"Bearer {user_access_token}"}
+    client.headers.update(headers)
+    return client
+
+
 @pytest.fixture(name="user_access_token")
 def user_access_token_fixture(
     client: TestClient,

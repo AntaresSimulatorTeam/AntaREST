@@ -14,6 +14,7 @@ import io
 import zipfile
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from starlette.testclient import TestClient
 
@@ -21,27 +22,49 @@ from antarest.core.tasks.model import TaskStatus
 from tests.integration.utils import wait_task_completion
 
 
-def _zip_directory(directory: Path) -> io.BytesIO:
+def _import_output(
+    client: TestClient,
+    internal_study_id: str,
+    gems_views_output_dir: Path,
+    output_storage: str | None = None,
+    materialize: bool = False,
+) -> str:
+    """
+    Imports the GEMS views output for a given study.
+    If called with materialize=True, the output will be materialized.
+    Returns the output ID when materialize=False, otherwise returns the URL to the materialized views.
+    """
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
-        for path in directory.rglob("*"):
+        for path in gems_views_output_dir.rglob("*"):
             if path.is_file():
-                zf.write(path, path.relative_to(directory).as_posix())
+                zf.write(path, path.relative_to(gems_views_output_dir).as_posix())
     buffer.seek(0)
-    return buffer
 
-
-def test_output_gems_views(
-    client: TestClient, user_access_token: str, internal_study_id: str, gems_views_output_dir: Path, tmp_path: Path
-) -> None:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
-
-    # Import an output containing GEMS views
     res = client.post(
-        f"/v1/studies/{internal_study_id}/output", files={"output": _zip_directory(gems_views_output_dir)}
+        f"/v1/studies/{internal_study_id}/output",
+        files={"output": buffer},
+        params={"storage_type": output_storage} if output_storage else None,
     )
     assert res.status_code == 202, res.json()
     output_id = res.json()
+
+    if not materialize:
+        assert isinstance(output_id, str)
+        return output_id
+
+    else:
+        views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
+        task = wait_task_completion(client, None, client.post(f"{views_url}/materialize").json())
+        assert task.status == TaskStatus.COMPLETED
+        return views_url
+
+
+def test_output_gems_views(
+    user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path, tmp_path: Path
+) -> None:
+    client = user_client
+    output_id = _import_output(client, internal_study_id, gems_views_output_dir)
 
     res = client.get(f"/v1/studies/{internal_study_id}/outputs")
     assert res.status_code == 200, res.json()
@@ -63,7 +86,7 @@ def test_output_gems_views(
     else:
         assert res.status_code == 200
     # Wait for materializing to end
-    task = wait_task_completion(client, user_access_token, task_id)
+    task = wait_task_completion(client, None, task_id)
     assert task.status == TaskStatus.COMPLETED
     # Asks for the views. This time, it should succeed.
     res = client.get(url)
@@ -424,7 +447,7 @@ def test_output_gems_views(
     # Archived output
     res = client.post(f"/v1/studies/{internal_study_id}/outputs/{output_id}/_archive")
     assert res.status_code == 200, res.json()
-    task = wait_task_completion(client, user_access_token, res.json())
+    task = wait_task_completion(client, None, res.json())
     assert task.status == TaskStatus.COMPLETED
     for res in (client.get(url), client.post(f"{url}/materialize")):
         assert res.status_code == 400, res.json()
@@ -433,32 +456,27 @@ def test_output_gems_views(
 
 @pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
 def test_output_gems_view_matrix(
-    client: TestClient,
-    user_access_token: str,
+    user_client: TestClient,
     internal_study_id: str,
     gems_views_output_dir: Path,
     output_storage: str,
 ) -> None:
-    client.headers = {"Authorization": f"Bearer {user_access_token}"}
-    res = client.post(
-        f"/v1/studies/{internal_study_id}/output",
-        files={"output": _zip_directory(gems_views_output_dir)},
-        params={"storage_type": output_storage},
-    )
-    assert res.status_code == 202, res.json()
-    output_id = res.json()
+    client = user_client
+    output_id = _import_output(client, internal_study_id, gems_views_output_dir, output_storage)
     outputs = client.get(f"/v1/studies/{internal_study_id}/outputs").json()
     assert next(output for output in outputs if output["id"] == output_id)["storageType"] == output_storage
     views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
     matrix_url = f"{views_url}/view_storage/matrix"
     synthesis = {"time_granularity": "year", "metric_location": "area3_node"}
     year_2 = {"time_granularity": "hour", "metric_location": "area3_node", "mc_year": 2}
+    variables_url = f"{views_url}/view_storage/variables-views/data"
+    variables = {"time_granularity": "hour", "metric_location": "area3_node", "metric_id": "CASHFLOW"}
 
     # The matrix needs the views to be materialized
-    res = client.get(matrix_url, params=synthesis)
-    assert res.status_code == 404, res.json()
-    assert res.json()["exception"] == "GemsViewsNotMaterialized"
-    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+    for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
+        assert res.status_code == 404, res.json()
+        assert res.json()["exception"] == "GemsViewsNotMaterialized"
+    task = wait_task_completion(client, None, client.post(f"{views_url}/materialize").json())
     assert task.status == TaskStatus.COMPLETED
 
     # Statistics across Monte Carlo years
@@ -501,27 +519,205 @@ def test_output_gems_view_matrix(
     # No annual per-scenario pattern
     res = client.get(matrix_url, params={**synthesis, "mc_year": 1})
     assert res.status_code == 404, res.json()
-    assert res.json()["description"] == (
+    expected_error_msg = (
         "Aggregation pattern with time granularity 'year' and scenario 'false' not found in view 'view_storage'"
     )
+    assert res.json()["description"] == expected_error_msg
+    # The variables view reads the per-scenario patterns: there is no annual one
+    res = client.get(variables_url, params={**variables, "time_granularity": "year"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == expected_error_msg
 
     # Location not in the view: only `area3_node` has a storage
     res = client.get(matrix_url, params={**synthesis, "metric_location": "area1_node"})
     assert res.status_code == 404, res.json()
-    assert res.json()["description"] == "Location 'area1_node' not found in view 'view_storage'"
+    expected_error_msg = "Location 'area1_node' not found in view 'view_storage'"
+    assert res.json()["description"] == expected_error_msg
+    res = client.get(variables_url, params={**variables, "metric_location": "area1_node"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == expected_error_msg
+
+    # Metric not in the location
+    res = client.get(variables_url, params={**variables, "metric_id": "fake"})
+    assert res.status_code == 404, res.json()
+    assert res.json()["description"] == "Metric 'fake' not found in location 'area3_node' of view 'view_storage'"
 
     # Legacy output
-    res = client.get(
-        f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_storage/matrix", params=synthesis
-    )
+    base_url = f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_storage"
+    res = client.get(f"{base_url}/matrix", params=synthesis)
+    assert res.status_code == 404, res.json()
+    assert res.json()["exception"] == "OutputGemsViewsNotFound"
+    res = client.get(f"{base_url}/variables-views/data", params=variables)
     assert res.status_code == 404, res.json()
     assert res.json()["exception"] == "OutputGemsViewsNotFound"
 
     # Archived output
     res = client.post(f"/v1/studies/{internal_study_id}/outputs/{output_id}/_archive")
     assert res.status_code == 200, res.json()
-    task = wait_task_completion(client, user_access_token, res.json())
+    task = wait_task_completion(client, None, res.json())
     assert task.status == TaskStatus.COMPLETED
-    res = client.get(matrix_url, params=synthesis)
-    assert res.status_code == 400, res.json()
-    assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
+    for res in (client.get(matrix_url, params=synthesis), client.get(variables_url, params=variables)):
+        assert res.status_code == 400, res.json()
+        assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
+
+
+@pytest.mark.parametrize("output_storage", ["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"])
+def test_variables(
+    user_client: TestClient,
+    internal_study_id: str,
+    gems_views_output_dir: Path,
+    output_storage: str,
+) -> None:
+    client = user_client
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, output_storage, materialize=True)
+    variables_data_url = f"{views_url}/view_storage/variables-views/data"
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+
+    matrix_index = {"startDate": "2026-01-01T00:00:00", "steps": 3, "timeGranularity": "hour", "stepSize": 1}
+
+    # One column per Monte Carlo year (0-based `scenario_id`), values sorted by date
+    breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
+    res = client.get(variables_data_url, params={**breakdown_params, "metric_id": "CASHFLOW"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]],
+    }
+
+    # Another metric
+    res = client.get(variables_data_url, params={**breakdown_params, "metric_id": "LEVELS"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[5000.0, 5000.0], [5000.0, 5000.0], [5000.0, 5000.0]],
+    }
+
+    # `view_area` file with a metric that has no breakdown
+    variables_data_url = f"{views_url}/view_area/variables-views/data"
+    res = client.get(variables_data_url, params={**params, "metric_id": "OV_COST"})
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[408255.0, 160701.0], [165491.0, 146431.0], [158576.0, 129216.0]],
+    }
+
+    # `view_area` file with a metric that has a breakdown
+    breakdown_params = {**params, "metric_id": "DTG_BY_TECHNOLOGY", "breakdown_properties": '{"technology": "nuclear"}'}
+    res = client.get(variables_data_url, params=breakdown_params)
+    assert res.status_code == 200, res.json()
+    assert res.json() == {
+        "index": matrix_index,
+        "columns": ["0", "1"],
+        "data": [[33098.0, 32140.0], [33098.0, 29286.0], [31715.0, 25843.0]],
+    }
+
+
+def test_variables_error_cases(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
+    client = user_client
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    variables_data_url = f"{views_url}/view_storage/variables-views/data"
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+
+    # No breakdown but were needed
+    res = client.get(variables_data_url, params={**params, "metric_id": "CASHFLOW"})
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "No breakdown properties were given for metric 'CASHFLOW' even if they are mandatory for it",
+    }
+
+    # Breakdown with a key that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"non_existent_key": "area3_short_term_storage_st"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "breakdown property 'non_existent_key' is not defined in the metric 'CASHFLOW'",
+    }
+
+    # Breakdown with a value that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"name": "non_existing_name"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "breakdown property value 'non_existing_name' does not exist for key 'name' and metric 'CASHFLOW'",
+    }
+
+    # Breakdown with 1 good key and with a 2nd one that does not exist
+    error_params = {
+        **params,
+        "breakdown_properties": '{"name": "area3_short_term_storage_st", "non_existent_key": "value"}',
+        "metric_id": "CASHFLOW",
+    }
+    res = client.get(variables_data_url, params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "breakdown property 'non_existent_key' is not defined in the metric 'CASHFLOW'",
+    }
+
+    # Provide a breakdown on a metric_id that does not have one
+    error_params = {**params, "breakdown_properties": '{"name": "foo"}', "metric_id": "OV_COST"}
+    res = client.get(f"{views_url}/view_area/variables-views/data", params=error_params)
+    assert res.status_code == 417
+    assert res.json() == {
+        "exception": "InvalidGemsVariablesRequest",
+        "description": "breakdown properties were given for metric 'OV_COST' but it does not have any",
+    }
+
+
+def test_variables_export(user_client: TestClient, internal_study_id: str, gems_views_output_dir: Path) -> None:
+    client = user_client
+    views_url = _import_output(client, internal_study_id, gems_views_output_dir, materialize=True)
+    params = {"time_granularity": "hour", "metric_location": "area3_node"}
+    breakdown_params = {**params, "breakdown_properties": '{"name": "area3_short_term_storage_st"}'}
+
+    # Export the variables view in different formats. The content is not checked, only the response status and headers.
+    export_url = f"{views_url}/view_storage/variables-views/export"
+    for export_format in ("xlsx", "tsv", "csv", "parquet"):
+        res = client.get(
+            export_url, params={**breakdown_params, "metric_id": "CASHFLOW", "export_format": export_format}
+        )
+        assert res.status_code == 200, res.json()
+        content_type = res.headers["content-type"]
+
+        if export_format == "xlsx":
+            assert content_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        elif export_format == "tsv":
+            assert content_type == "text/tab-separated-values; charset=utf-8"
+        elif export_format == "csv":
+            assert content_type == "text/csv; charset=utf-8"
+        elif export_format == "parquet":
+            assert content_type == "application/vnd.apache.parquet"
+
+    # Checks the response content depending on the headers values
+    for header in [True, False]:
+        for index in [True, False]:
+            res = client.get(
+                export_url,
+                params={
+                    **breakdown_params,
+                    "metric_id": "CASHFLOW",
+                    "export_format": "csv",
+                    "header": header,
+                    "index": index,
+                },
+            )
+            assert res.status_code == 200, res.json()
+            content = res.content
+            df = pd.read_csv(io.BytesIO(content), sep=",", header=0 if header else None, index_col=0 if index else None)
+            assert df.to_numpy().tolist() == [[686.0, 35.0], [319.0, 40.0], [5.0, 5.0]]
+            if index:
+                assert df.index.tolist() == ["2026-01-01 00:00:00", "2026-01-01 01:00:00", "2026-01-01 02:00:00"]

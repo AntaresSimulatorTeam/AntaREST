@@ -521,6 +521,15 @@ class InvalidGemsViewData(HTTPException):
         super().__init__(HTTPStatus.INTERNAL_SERVER_ERROR, message)
 
 
+class InvalidGemsVariablesRequest(HTTPException):
+    """
+    Exception raised when a GEMS `/variables-views` endpoint was called with an incoherent request.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__(HTTPStatus.EXPECTATION_FAILED, message)
+
+
 class BadZipBinary(HTTPException):
     def __init__(self, message: str) -> None:
         super().__init__(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, message)

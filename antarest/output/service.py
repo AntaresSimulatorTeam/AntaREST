@@ -65,7 +65,7 @@ from antarest.output.model import (
     OutputViewStatus,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix
 from antarest.output.model.output_id import is_valid_output_id
 from antarest.output.repository import OutputRepository
 from antarest.output.storage.output_storage import (
@@ -1066,3 +1066,23 @@ class OutputService:
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
         storage = self._find_unarchived_output_storage(study_id, output_id)
         return storage.get_gems_view_matrix(study_id, output_id, view_id, time_granularity, metric_location, mc_year)
+
+    def get_gems_variable_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
+    ) -> GemsVariablesViewMatrix:
+        """
+        Returns a matrix corresponding to values of all scenarios for a pair (metric_location, metric_id) of a GEMS view.
+        The GEMS views must be materialized.
+        """
+        self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
+        storage = self._find_unarchived_output_storage(study_id, output_id)
+        return storage.get_gems_variables_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
+        )
