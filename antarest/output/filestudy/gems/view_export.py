@@ -35,10 +35,10 @@ def scan_view(output_dir: Path, output_id: str, views: list[GemsTaxonomyViews], 
 
 
 def _check_filters(view: GemsViewLocations, query: GemsViewQuery) -> None:
-    locations = {location.id for location in view.metrics_location}
-    metrics = {metric_id for location in view.metrics_location for metric_id in location.metric_ids}
-    _check_known("Locations", query.metric_locations, locations, query.view_id)
-    _check_known("Metrics", query.metric_ids, metrics, query.view_id)
+    known_locations = {location.id for location in view.metrics_location}
+    known_metrics = {metric_id for location in view.metrics_location for metric_id in location.metric_ids}
+    _check_known("Locations", query.metric_locations, known_locations, query.view_id)
+    _check_known("Metrics", query.metric_ids, known_metrics, query.view_id)
 
 
 def _check_known(kind: str, wanted: Sequence[str], known: Set[str], view_id: str) -> None:
