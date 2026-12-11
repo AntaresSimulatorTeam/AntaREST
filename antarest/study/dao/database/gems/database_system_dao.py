@@ -13,9 +13,8 @@ import json
 from typing import Any, List, NoReturn, Sequence, TypeAlias
 
 from polars import DataFrame
-from sqlalchemy import Row, delete, insert, select, update, CursorResult
+from sqlalchemy import CursorResult, Row, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 from typing_extensions import override
 
 from antarest.core.exceptions import (
@@ -111,6 +110,7 @@ def _check_legacy_connections(
                 f"{section}: port '{connection.port}' of component '{connection.component}' is connected more than once"
             )
         connected_ports.add(port)
+
 
 class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
     """Database implementation of GemsSystemDao"""
@@ -566,7 +566,6 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
                 f"Parameter '{parameter_id}' must be time- and/or scenario-dependent to hold a matrix value"
             ) from e
         session.commit()
-
 
     def _get_components_library_and_model(self) -> dict[str, tuple[str, str]]:
         study_data_id = self._study_data_id
