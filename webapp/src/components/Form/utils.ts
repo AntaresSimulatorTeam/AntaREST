@@ -12,8 +12,6 @@
  * This file is part of the Antares project.
  */
 
-import { toError } from "@/utils/fnUtils";
-import axios from "axios";
 import isMatchWith from "lodash/isMatchWith";
 import * as RA from "ramda-adjunct";
 import type { FieldValues } from "react-hook-form";
@@ -46,15 +44,4 @@ export function isMatch<T extends FieldValues>(object: unknown, source: T): obje
 
     return typeof objValue === typeof srcValue;
   });
-}
-
-export function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const description = error.response?.data?.description;
-    if (description) {
-      return description;
-    }
-  }
-
-  return toError(error).message;
 }

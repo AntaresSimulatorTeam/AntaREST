@@ -15,6 +15,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import useFormBlocker from "@/hooks/useFormBlocker";
+import { getErrorMessage } from "@/utils/apiUtils";
 import { toError, voidFn } from "@/utils/fnUtils";
 import { mergeSxProp } from "@/utils/muiUtils";
 import RedoIcon from "@mui/icons-material/Redo";
@@ -49,7 +50,7 @@ import CustomScrollbar from "../CustomScrollbar";
 import ErrorView from "../page/ErrorView";
 import useFormUndoRedo from "./hooks/useFormUndoRedo";
 import type { SubmitHandlerPlus } from "./types";
-import { getErrorMessage, isMatch, ROOT_FETCH_ERROR_KEY, ROOT_SUBMIT_ERROR_KEY } from "./utils";
+import { isMatch, ROOT_FETCH_ERROR_KEY, ROOT_SUBMIT_ERROR_KEY } from "./utils";
 
 // TODO: Replace built-in validators by Zod (https://react-hook-form.com/docs/useform#resolver).
 

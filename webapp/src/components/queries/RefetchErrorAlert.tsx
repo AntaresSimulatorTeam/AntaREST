@@ -12,15 +12,17 @@
  * This file is part of the Antares project.
  */
 
+import { getErrorMessage } from "@/utils/apiUtils";
 import { Alert, AlertTitle } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 export interface RefetchErrorAlertProps {
   isRefetchError: boolean;
   error: Error | null;
+  action?: React.ReactNode;
 }
 
-function RefetchErrorAlert({ isRefetchError, error }: RefetchErrorAlertProps) {
+function RefetchErrorAlert({ isRefetchError, error, action }: RefetchErrorAlertProps) {
   const { t } = useTranslation();
 
   if (!isRefetchError) {
@@ -28,9 +30,9 @@ function RefetchErrorAlert({ isRefetchError, error }: RefetchErrorAlertProps) {
   }
 
   return (
-    <Alert severity="error" sx={{ mb: 1 }}>
+    <Alert severity="error" action={action} sx={{ mb: 1 }}>
       <AlertTitle>{t("query.error.refetch")}</AlertTitle>
-      {error?.message}
+      {error && getErrorMessage(error)}
     </Alert>
   );
 }

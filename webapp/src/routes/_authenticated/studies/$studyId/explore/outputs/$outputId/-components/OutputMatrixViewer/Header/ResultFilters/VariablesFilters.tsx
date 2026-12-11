@@ -14,30 +14,28 @@
 
 import StringFE from "@/components/fieldEditors/StringFE";
 import usePromise from "@/hooks/usePromise";
-import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
 import { getVariablesList } from "@/services/api/studies/outputs/variableViews";
-import { Autocomplete } from "@mui/material";
+import { Autocomplete, Stack } from "@mui/material";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
-import useOutput from "../../../../-hooks/useOutput";
-import useOutputContext from "../../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../../-hooks/useOutputContext";
 import { isAreaOrDistrict } from "../../../../-utils";
+import { outputAutocompleteSlots } from "../../../outputSelectStyles";
 import { isClusterDataType } from "../../utils";
 import { getClusters, getVariables } from "./utils";
 
 function VariablesFilters() {
-  const study = useStudy();
-  const output = useOutput();
   const { t } = useTranslation();
-  const { item, dataType, variable, setVariable, clusterId, setClusterId } = useOutputContext();
+  const { studyId, output, item, dataType, variable, setVariable, clusterId, setClusterId } =
+    useOutputContext();
   const showClusterField = isAreaOrDistrict(item) && isClusterDataType(dataType);
 
   const { data: variablesList } = usePromise(
-    () => getVariablesList({ studyId: study.id, outputId: output.id }),
+    () => getVariablesList({ studyId, outputId: output.id }),
     {
       resetDataOnReload: true,
-      deps: [study.id, output.id],
+      deps: [studyId, output.id],
     },
   );
 
@@ -45,6 +43,7 @@ function VariablesFilters() {
     if (!variablesList) {
       return [];
     }
+
     return getVariables({ variablesList, item, dataType, clusterId });
   }, [clusterId, dataType, item, variablesList]);
 
@@ -52,6 +51,7 @@ function VariablesFilters() {
     if (!variablesList || !showClusterField) {
       return [];
     }
+
     return getClusters(variablesList, dataType, item.id).map((cluster) => cluster.name);
   }, [variablesList, showClusterField, dataType, item.id]);
 
@@ -85,11 +85,7 @@ function VariablesFilters() {
     setClusterId("");
   });
 
-  ////////////////////////////////////////////////////////////////
-  // Utils
-  ////////////////////////////////////////////////////////////////
-
-  const getClusterFieldLabel = () => {
+  function getClusterFieldLabel() {
     switch (dataType) {
       case "details":
         return t("study.outputs.thermalCluster");
@@ -100,14 +96,14 @@ function VariablesFilters() {
       default:
         return;
     }
-  };
+  }
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   return (
-    <>
+    <Stack spacing={1} sx={{ flexShrink: 0 }}>
       {showClusterField && (
         <Autocomplete
           options={clusterOptions}
@@ -118,13 +114,10 @@ function VariablesFilters() {
           disabled={clusterOptions.length === 0}
           noOptionsText={t("study.outputs.noClusters")}
           size="extra-small"
+          slotProps={outputAutocompleteSlots}
+          sx={{ width: 224 }}
           renderInput={(params) => (
-            <StringFE
-              {...params}
-              label={getClusterFieldLabel()}
-              sx={{ minWidth: 200 }}
-              size="extra-small"
-            />
+            <StringFE {...params} label={getClusterFieldLabel()} size="extra-small" />
           )}
         />
       )}
@@ -137,16 +130,13 @@ function VariablesFilters() {
         disabled={variableOptions.length === 0}
         noOptionsText={t("study.outputs.noVariables")}
         size="extra-small"
+        slotProps={outputAutocompleteSlots}
+        sx={{ width: 224 }}
         renderInput={(params) => (
-          <StringFE
-            {...params}
-            label={t("study.outputs.variable")}
-            sx={{ minWidth: 200 }}
-            size="extra-small"
-          />
+          <StringFE {...params} label={t("study.outputs.variable")} size="extra-small" />
         )}
       />
-    </>
+    </Stack>
   );
 }
 

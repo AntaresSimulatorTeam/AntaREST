@@ -12,17 +12,16 @@
  * This file is part of the Antares project.
  */
 
-import { useContext } from "react";
-import OutputContext from "../-components/OutputMatrixViewer/OutputContext";
+import type { Output } from "@/services/api/studies/outputs/types";
 
-function useOutputContext() {
-  const context = useContext(OutputContext);
-
-  if (!context) {
-    throw new Error("useOutputContext() must be used within a <OutputContext>");
-  }
-
-  return context;
-}
-
-export default useOutputContext;
+export const output: Output = {
+  id: "run",
+  name: "Winter",
+  mode: "Economy",
+  outputType: "GEMS_VIEWS",
+  storageType: "IN_STUDY_FILE_TREE",
+  archived: false,
+  synthesis: true,
+  byYear: false,
+  nbYears: 1,
+};

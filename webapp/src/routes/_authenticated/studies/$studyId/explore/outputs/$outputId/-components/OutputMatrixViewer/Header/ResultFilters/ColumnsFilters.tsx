@@ -14,11 +14,12 @@
 
 import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
 import SelectFE, { type SelectFEChangeEvent } from "@/components/fieldEditors/SelectFE";
-import { Divider } from "@mui/material";
+import { Stack } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
-import useOutputContext from "../../../../-hooks/useOutputFilters";
+import useOutputContext from "../../../../-hooks/useOutputContext";
+import { outputSelectSlots } from "../../../outputSelectStyles";
 import {
   COLUMN_STATISTICS,
   isMonteCarloModeHasStats,
@@ -61,14 +62,14 @@ function ColumnsFilters() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <>
+    <Stack spacing={1} sx={{ flexShrink: 0 }}>
       <SearchMultipleFE
         value={searches}
         inputValue={inputSearch}
         onSearchValuesChange={setSearches}
         onInputValueChange={setInputSearch}
         size="extra-small"
-        sx={{ minWidth: 150 }}
+        sx={{ minWidth: 120 }}
       />
       {isStatsEnabled && (
         <SelectFE
@@ -78,11 +79,11 @@ function ColumnsFilters() {
           onChange={handleStatsChange}
           multiple
           size="extra-small"
+          slotProps={outputSelectSlots}
           sx={{ minWidth: 150 }}
         />
       )}
-      <Divider flexItem orientation="vertical" variant="middle" />
-    </>
+    </Stack>
   );
 }
 

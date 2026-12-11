@@ -13,20 +13,19 @@
  */
 
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
-import ViewWrapper from "@/components/page/ViewWrapper";
 import { useMemo, useRef, useState } from "react";
-import { type DataType, type Frequency, type Item, type MonteCarloMode } from "../../-utils";
+import type { DataType, Frequency, Item, LegacyOutputProps, MonteCarloMode } from "../../-utils";
 import Header from "./Header";
 import OutputContext, { type OutputContextValue } from "./OutputContext";
 import OutputMatrix from "./OutputMatrix";
 import OutputVariableMatrix from "./OutputVariableMatrix";
 import { DEFAULT_COLUMNS_FILTERS, type ColumnsFiltersData } from "./utils";
 
-interface Props {
+interface Props extends LegacyOutputProps {
   item: Item;
 }
 
-function OutputMatrixViewer({ item }: Props) {
+function OutputMatrixViewer({ studyId, output, item }: Props) {
   const [monteCarloMode, setMonteCarloMode] = useState<MonteCarloMode>("mc-all");
   const [dataType, setDataType] = useState<DataType>("values");
   const [frequency, setFrequency] = useState<Frequency>("annual");
@@ -40,6 +39,8 @@ function OutputMatrixViewer({ item }: Props) {
   const contextValue = useMemo(
     () =>
       ({
+        studyId,
+        output,
         item,
         isMatrixDataLoaded,
         setIsMatrixDataLoaded,
@@ -60,6 +61,8 @@ function OutputMatrixViewer({ item }: Props) {
         matrixGridRef,
       }) satisfies OutputContextValue,
     [
+      studyId,
+      output,
       item,
       isMatrixDataLoaded,
       setIsMatrixDataLoaded,
@@ -85,12 +88,10 @@ function OutputMatrixViewer({ item }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <ViewWrapper flex={{ gap: 1.5 }}>
-      <OutputContext value={contextValue}>
-        <Header />
-        {monteCarloMode === "variable-per-variable" ? <OutputVariableMatrix /> : <OutputMatrix />}
-      </OutputContext>
-    </ViewWrapper>
+    <OutputContext value={contextValue}>
+      <Header />
+      {monteCarloMode === "variable-per-variable" ? <OutputVariableMatrix /> : <OutputMatrix />}
+    </OutputContext>
   );
 }
 
