@@ -411,7 +411,7 @@ def create_output_routes() -> APIRouter:
         if with_header:
             df.columns = variable_view.columns
         if with_index and variable_view.index.start_date is not None:
-            df.index = variable_view.index.as_datetime_list()
+            df.index = variable_view.index.as_pandas_timeindex()
 
         export_format.export_table(df, buffer, with_header=with_header, with_index=with_index)
         return Response(status_code=HTTPStatus.OK, content=buffer.getvalue(), media_type=export_format.media_type)
