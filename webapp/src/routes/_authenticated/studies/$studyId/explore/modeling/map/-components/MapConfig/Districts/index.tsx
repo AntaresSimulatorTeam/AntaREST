@@ -13,9 +13,8 @@
  */
 
 import DataGridForm from "@/components/DataGridForm";
-import type { DataGridFormSubmitData } from "@/components/DataGridForm/types";
+import type { DataGridFormSubmitData, GridColumnWithId } from "@/components/DataGridForm/types";
 import useStudy from "@/routes/_authenticated/studies/$studyId/-hooks/useStudy";
-import type { GridColumn } from "@glideapps/glide-data-grid";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import { Box, Button } from "@mui/material";
@@ -37,7 +36,7 @@ function Districts() {
   const [createDistrictDialogOpen, setCreateDistrictDialogOpen] = useState(false);
   const [updateDistrictDialogOpen, setUpdateDistrictDialogOpen] = useState(false);
 
-  const columns = useMemo<Array<GridColumn & { id: string }>>(
+  const columns = useMemo<GridColumnWithId[]>(
     () =>
       Object.keys(districtsById).map((id) => ({
         id,

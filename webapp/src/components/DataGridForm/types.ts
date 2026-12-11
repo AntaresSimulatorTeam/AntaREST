@@ -12,11 +12,11 @@
  * This file is part of the Antares project.
  */
 
-import type { DataGridProps } from "@/components/DataGrid";
 import type { SubmitHandlerPlus } from "@/components/Form/types";
 import type { DataEditorProps, GridColumn, Item } from "@glideapps/glide-data-grid";
 import type { ButtonProps, SxProps, Theme } from "@mui/material";
 import type { Actions } from "use-undo";
+import type { DataGridProps } from "../DataGrid/types";
 import type { ConfirmationOptions } from "../dialogs/DialogProvider/types";
 
 export type Data = Record<string, Record<string, string | boolean | number>>;
@@ -68,9 +68,11 @@ export interface RowAppendedParams<TData extends Data> {
   data: TData;
 }
 
+export type GridColumnWithId = GridColumn & { id: string };
+
 export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue = unknown> {
   defaultData: TData;
-  columns: ReadonlyArray<GridColumn & { id: keyof TData[string] }>;
+  columns: readonly GridColumnWithId[];
   rowMarkers?: DataGridProps["rowMarkers"];
   allowedFillDirections?: DataGridProps["allowedFillDirections"];
   onRowAppended?: (
@@ -119,6 +121,8 @@ export interface DataGridFormProps<TData extends Data = Data, SubmitReturnValue 
   isLoading?: boolean;
   readOnly?: boolean;
   allowRowDeletion?: boolean;
+  rowSelectionMode?: DataGridProps["rowSelectionMode"];
+  verticalBorder?: DataGridProps["verticalBorder"];
   /**
    * Builds the confirmation asked before submitting row deletions
    * (not called if no row is deleted).
