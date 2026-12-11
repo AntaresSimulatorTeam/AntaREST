@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
+import pandas as pd
 import polars as pl
 import pytest
 
@@ -171,18 +172,12 @@ def test_index(tmp_path: Path) -> None:
 
 
 def test_as_pandas_time_index(tmp_path: Path) -> None:
-    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
-    time_index = index.as_pandas_time_index()
-    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
-        "2026-01-01 00:00:00",
-        "2026-01-06 00:00:00",
-        "2026-01-11 00:00:00",
-    ]
-
+    # Hour
     index = GemsViewIndex(
         start_date=datetime(2026, 7, 8), steps=4, time_granularity=GemsTimeGranularity.HOUR, step_size=2
     )
-    time_index = index.as_pandas_time_index()
+    time_index = index.as_datetime_list()
+    assert isinstance(time_index, pd.DatetimeIndex)
     assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
         "2026-07-08 00:00:00",
         "2026-07-08 02:00:00",
@@ -190,20 +185,44 @@ def test_as_pandas_time_index(tmp_path: Path) -> None:
         "2026-07-08 06:00:00",
     ]
 
+    # Day
+    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
+    time_index = index.as_datetime_list()
+    assert isinstance(time_index, pd.DatetimeIndex)
+    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
+        "2026-01-01 00:00:00",
+        "2026-01-06 00:00:00",
+        "2026-01-11 00:00:00",
+    ]
+
+    # Week
+    index = GemsViewIndex(start_date=JAN_1, steps=3, time_granularity=GemsTimeGranularity.WEEK, step_size=10)
+    time_index = index.as_datetime_list()
+    assert isinstance(time_index, pd.DatetimeIndex)
+    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
+        "2026-01-01 00:00:00",
+        "2026-03-12 00:00:00",
+        "2026-05-21 00:00:00",
+    ]
+
+    # Month
     index = GemsViewIndex(
         start_date=datetime(2026, 7, 8), steps=3, time_granularity=GemsTimeGranularity.MONTH, step_size=1
     )
-    time_index = index.as_pandas_time_index()
-    assert list(time_index.strftime("%Y-%m-%d %H:%M:%S")) == [
-        "2026-07-08 00:00:00",
-        "2026-08-08 00:00:00",
-        "2026-09-08 00:00:00",
-    ]
+    time_index = index.as_datetime_list()
+    assert time_index == ["2026-07", "2026-08", "2026-09"]
+
+    # Year
+    index = GemsViewIndex(
+        start_date=datetime(2022, 7, 8), steps=5, time_granularity=GemsTimeGranularity.YEAR, step_size=2
+    )
+    time_index = index.as_datetime_list()
+    assert time_index == ["2022", "2024", "2026", "2028", "2030"]
 
     # Error case: No start_date
     index = GemsViewIndex(start_date=None, steps=3, time_granularity=GemsTimeGranularity.DAY, step_size=5)
-    with pytest.raises(ValueError, match="'start_date' being None, we cannot set the DataFrame index based on it."):
-        index.as_pandas_time_index()
+    with pytest.raises(ValueError, match="'start_date' being None, we cannot return a list of dates."):
+        index.as_datetime_list()
 
 
 @pytest.mark.parametrize(

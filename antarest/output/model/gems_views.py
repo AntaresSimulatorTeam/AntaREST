@@ -74,11 +74,26 @@ class GemsViewIndex(AntaresBaseModel):
     time_granularity: GemsTimeGranularity
     step_size: int = Field(description="Number of periods of the time granularity between two rows.")
 
-    def as_pandas_time_index(self) -> pd.DatetimeIndex:
+    def as_datetime_list(self) -> pd.DatetimeIndex | list[str]:
         if self.start_date is None:
-            raise ValueError("'start_date' being None, we cannot set the DataFrame index based on it.")
-        start_date_as_str = self.start_date.strftime("%Y-%m-%d %H:%M:%S")
-        return pd.date_range(start=start_date_as_str, periods=self.steps, freq=self.time_granularity.value[0])
+            raise ValueError("'start_date' being None, we cannot return a list of dates.")
+
+        if self.time_granularity in {GemsTimeGranularity.HOUR, GemsTimeGranularity.DAY}:
+            freq = f"{self.step_size}{self.time_granularity.value[0]}"
+            return pd.date_range(start=self.start_date, periods=self.steps, freq=freq)
+        elif self.time_granularity == GemsTimeGranularity.WEEK:
+            frequency = pd.offsets.Week(n=self.step_size, weekday=self.start_date.weekday())
+            return pd.date_range(start=self.start_date, periods=self.steps, freq=frequency)
+
+        # Month and Year are not handled by pandas date_range nor by datetime.timedelta
+        # For these 2 cases, we just return a list of strings
+        elif self.time_granularity == GemsTimeGranularity.MONTH:
+            starting_month = self.start_date.month
+            starting_year = self.start_date.year
+            return [f"{starting_year}-{starting_month + self.step_size * i:02d}" for i in range(self.steps)]
+        else:
+            starting_year = self.start_date.year
+            return [f"{starting_year + self.step_size * i}" for i in range(self.steps)]
 
 
 class GemsViewMatrix(AntaresBaseModel):
