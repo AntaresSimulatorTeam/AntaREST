@@ -90,6 +90,7 @@ def find_pattern(
     view: GemsViewLocations, view_id: str, time_granularity: GemsTimeGranularity, scenario: bool
 ) -> GemsAggregationPattern:
     """
+    Returns the aggregation pattern of a view for a time granularity and a `scenario` value.
     The GEMS spec allows one pattern per (time granularity, scenario).
     """
     wanted = (time_granularity, scenario)
@@ -132,7 +133,8 @@ def _read_view_matrix(
 
 def scan_view_rows(path: Path) -> pl.LazyFrame:
     """
-    `scenario_id` is UInt32 when built from Parquet tables, Int64 from CSV tables and in statistics.
+    Scans the rows of a view file without reading them, with `scenario_id` upcast to Int64.
+    It is UInt32 when built from Parquet tables, Int64 from CSV tables and in statistics.
     """
     return pl.scan_parquet(
         path,
