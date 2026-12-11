@@ -695,7 +695,7 @@ class StudyService:
         )
         self.user_resources_manager = UserResourcesManager(command_context)
         self.gems_scenario_builder_manager = GemsScenarioBuilderManager(command_context)
-        self.gems_input_matrix_manager = GemsInputMatrixManagement()
+        self.gems_input_matrix_manager = GemsInputMatrixManagement(command_context)
         self.cache_service = cache_service
         self.config = config
         self.on_deletion_callbacks: list[Callable[[str], None]] = []
