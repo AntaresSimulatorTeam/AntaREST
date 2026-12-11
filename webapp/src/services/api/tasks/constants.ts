@@ -34,4 +34,5 @@ export const TaskType = {
   OutputAggregation: "OUTPUT_AGGREGATION",
   OutputVariablesViewMaterialization: "OUTPUT_VARIABLES_VIEW_MATERIALIZATION",
   OutputGemsViewsMaterialization: "OUTPUT_GEMS_VIEWS_MATERIALIZATION",
+  OutputGemsViewExport: "OUTPUT_GEMS_VIEW_EXPORT",
 } as const;

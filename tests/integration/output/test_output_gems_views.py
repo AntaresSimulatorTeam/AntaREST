@@ -14,11 +14,14 @@ import io
 import zipfile
 from pathlib import Path
 
+import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 from starlette.testclient import TestClient
 
 from antarest.core.tasks.model import TaskStatus
 from tests.integration.utils import wait_task_completion
+from tests.test_helpers.download import download_to_bytes
 
 
 def _zip_directory(directory: Path) -> io.BytesIO:
@@ -523,5 +526,56 @@ def test_output_gems_view_matrix(
     task = wait_task_completion(client, user_access_token, res.json())
     assert task.status == TaskStatus.COMPLETED
     res = client.get(matrix_url, params=synthesis)
+    assert res.status_code == 400, res.json()
+    assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
+
+
+def test_output_gems_view_export(
+    client: TestClient, user_access_token: str, internal_study_id: str, gems_views_output_dir: Path
+) -> None:
+    client.headers = {"Authorization": f"Bearer {user_access_token}"}
+    res = client.post(
+        f"/v1/studies/{internal_study_id}/output", files={"output": _zip_directory(gems_views_output_dir)}
+    )
+    assert res.status_code == 202, res.json()
+    output_id = res.json()
+    views_url = f"/v1/studies/{internal_study_id}/outputs/{output_id}/gems-views"
+    export_url = f"{views_url}/view_area/export"
+    per_scenario = {"time_granularity": "hour"}
+
+    res = client.get(export_url, params=per_scenario)
+    assert res.status_code == 404, res.json()
+    assert res.json()["exception"] == "GemsViewsNotMaterialized"
+    task = wait_task_completion(client, user_access_token, client.post(f"{views_url}/materialize").json())
+    assert task.status == TaskStatus.COMPLETED
+
+    res = client.get(export_url, params=per_scenario)
+    assert res.status_code == 200, res.json()
+    rows = pl.read_parquet(io.BytesIO(download_to_bytes(client, res.json())))
+    view_file = gems_views_output_dir / "views" / "output" / "view_area--hourly_per_scenario.parquet"
+    assert_frame_equal(rows, pl.read_parquet(view_file).select(rows.columns))
+
+    filters = {"metric_locations": "area1_node", "mc_years": "1", "metric_ids": "OV_COST, DTG_BY_TECHNOLOGY"}
+    res = client.get(export_url, params={**per_scenario, **filters})
+    assert res.status_code == 200, res.json()
+    rows = pl.read_parquet(io.BytesIO(download_to_bytes(client, res.json())))
+    assert rows.height == 9
+
+    res = client.get(export_url, params={**per_scenario, "mc_years": "0"})
+    assert res.status_code == 422, res.json()
+    res = client.get(export_url, params={"time_granularity": "year", "statistics": True, "mc_years": "1"})
+    assert res.status_code == 422, res.json()
+
+    res = client.get(
+        f"/v1/studies/{internal_study_id}/outputs/20201014-1427eco/gems-views/view_area/export", params=per_scenario
+    )
+    assert res.status_code == 404, res.json()
+    assert res.json()["exception"] == "OutputGemsViewsNotFound"
+
+    res = client.post(f"/v1/studies/{internal_study_id}/outputs/{output_id}/_archive")
+    assert res.status_code == 200, res.json()
+    task = wait_task_completion(client, user_access_token, res.json())
+    assert task.status == TaskStatus.COMPLETED
+    res = client.get(export_url, params=per_scenario)
     assert res.status_code == 400, res.json()
     assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"

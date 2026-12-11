@@ -65,7 +65,7 @@ from antarest.output.model import (
     OutputViewStatus,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_id import is_valid_output_id
 from antarest.output.repository import OutputRepository
 from antarest.output.storage.output_storage import (
@@ -1066,3 +1066,51 @@ class OutputService:
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
         storage = self._find_unarchived_output_storage(study_id, output_id)
         return storage.get_gems_view_matrix(study_id, output_id, view_id, time_granularity, metric_location, mc_year)
+
+    def create_gems_view_download(
+        self,
+        study_id: str,
+        output_id: str,
+        query: GemsViewQuery,
+        download_expiration_time_in_minutes: int,
+    ) -> str:
+        """
+        Returns:
+            the ID of the download.
+        """
+        self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
+        if query.statistics and query.mc_years:
+            raise HTTPException(status_code=422, detail="Monte Carlo years cannot be selected with statistics")
+        storage = self._find_unarchived_output_storage(study_id, output_id)
+        rows = storage.scan_gems_view(study_id, output_id, query)
+
+        study_name = self._studies_repository.get_study_metadata(study_id).name
+        file_download = self._file_transfer_manager.request_download(
+            f"{study_name}-{study_id}-{output_id}-{query.view_id}.parquet",
+            f"gems_view_{query.view_id}_{study_id}_{output_id}.parquet",
+            expiration_time_in_minutes=download_expiration_time_in_minutes,
+        )
+        download_id: str = file_download.id
+        target = Path(file_download.path)
+
+        def export_gems_view_task(notifier: ITaskNotifier) -> TaskResult:
+            try:
+                rows.sink_parquet(target)
+                self._file_transfer_manager.set_ready(download_id, use_notification=False)
+            except Exception as e:
+                self._file_transfer_manager.fail(download_id, str(e))
+                raise
+            return TaskResult(
+                success=True,
+                message=f"Successfully exported GEMS view '{query.view_id}' of output '{output_id}'.",
+            )
+
+        self._task_service.add_task(
+            export_gems_view_task,
+            f"Export GEMS view {query.view_id} of output {output_id} of study {study_id}.",
+            task_type=TaskType.OUTPUT_GEMS_VIEW_EXPORT,
+            ref_id=study_id,
+            progress=None,
+            custom_event_messages=None,
+        )
+        return download_id

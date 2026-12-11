@@ -32,9 +32,11 @@ from antarest.output.filestudy.gems.common import (
 )
 from antarest.output.filestudy.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
+    GemsAggregationPattern,
     GemsTaxonomyViews,
     GemsViewColumn,
     GemsViewIndex,
+    GemsViewLocations,
     GemsViewMatrix,
 )
 from antarest.study.business.model.gems.view import GemsTimeGranularity
@@ -77,6 +79,29 @@ def get_view_matrix(
     return _read_view_matrix(view_file, time_granularity, metric_location, mc_year)
 
 
+def find_view(views: list[GemsTaxonomyViews], output_id: str, view_id: str) -> GemsViewLocations:
+    view = next((taxonomy.view_ids[view_id] for taxonomy in views if view_id in taxonomy.view_ids), None)
+    if view is None:
+        raise GemsViewNotFound(output_id, view_id)
+    return view
+
+
+def find_pattern(
+    view: GemsViewLocations, view_id: str, time_granularity: GemsTimeGranularity, scenario: bool
+) -> GemsAggregationPattern:
+    """
+    The GEMS spec allows one pattern per (time granularity, scenario).
+    """
+    wanted = (time_granularity, scenario)
+    pattern = next((p for p in view.aggregation_patterns if (p.time_granularity, p.scenario) == wanted), None)
+    if pattern is None:
+        raise GemsViewMatrixNotFound(
+            f"Aggregation pattern with time granularity '{time_granularity}' and scenario '{str(scenario).lower()}'"
+            f" not found in view '{view_id}'"
+        )
+    return pattern
+
+
 def _find_view_file(
     output_dir: Path,
     output_id: str,
@@ -86,23 +111,11 @@ def _find_view_file(
     scenario: bool,
     metric_location: str,
 ) -> Path:
-    view = next((taxonomy.view_ids[view_id] for taxonomy in views if view_id in taxonomy.view_ids), None)
-    if view is None:
-        raise GemsViewNotFound(output_id, view_id)
-    # The GEMS spec allows one pattern per (time granularity, scenario)
-    patterns = (
-        p for p in view.aggregation_patterns if (p.time_granularity, p.scenario) == (time_granularity, scenario)
-    )
-    aggregation = next(patterns, None)
-    if aggregation is None:
-        raise GemsViewMatrixNotFound(
-            f"Aggregation pattern with time granularity '{time_granularity}' and scenario '{str(scenario).lower()}'"
-            f" not found in view '{view_id}'"
-        )
+    view = find_view(views, output_id, view_id)
+    pattern = find_pattern(view, view_id, time_granularity, scenario)
     if all(location.id != metric_location for location in view.metrics_location):
         raise GemsViewMatrixNotFound(f"Location '{metric_location}' not found in view '{view_id}'")
-
-    return get_business_views_file(output_dir, view_id, aggregation.id)
+    return get_business_views_file(output_dir, view_id, pattern.id)
 
 
 def _read_view_matrix(
@@ -117,20 +130,22 @@ def _read_view_matrix(
     return _build_matrix(time_granularity, rows)
 
 
+def scan_view_rows(path: Path) -> pl.LazyFrame:
+    """
+    `scenario_id` is UInt32 when built from Parquet tables, Int64 from CSV tables and in statistics.
+    """
+    return pl.scan_parquet(
+        path,
+        glob=False,
+        schema=_VIEW_FILE_SCHEMA,
+        extra_columns="ignore",
+        cast_options=pl.ScanCastOptions(integer_cast="upcast"),
+    )
+
+
 def _read_rows(path: Path, predicate: pl.Expr) -> pl.DataFrame:
     try:
-        return (
-            pl.scan_parquet(
-                path,
-                glob=False,
-                schema=_VIEW_FILE_SCHEMA,
-                extra_columns="ignore",
-                # `scenario_id` is UInt32 when built from Parquet tables, Int64 from CSV tables and in statistics
-                cast_options=pl.ScanCastOptions(integer_cast="upcast"),
-            )
-            .filter(predicate)
-            .collect()
-        )
+        return scan_view_rows(path).filter(predicate).collect()
     except (pl.exceptions.PolarsError, OSError) as e:
         raise InvalidGemsViewData(path.name, "the file is not a valid view file") from e
 

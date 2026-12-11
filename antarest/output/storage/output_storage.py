@@ -30,7 +30,7 @@ from antarest.launcher.model import LogType
 from antarest.output.filestudy.model import QueryFileType
 from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_type import OutputType
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.business.model.gems.view import GemsTimeGranularity
@@ -381,6 +381,19 @@ class IOutputStorage(ABC):
             GemsViewNotFound: if there is no view with this id.
             GemsViewMatrixNotFound: if there is no such pattern, location or file.
             InvalidGemsViewData: if the view file is invalid.
+        """
+
+    @abstractmethod
+    def scan_gems_view(self, study_id: str, output_id: str, query: GemsViewQuery) -> pl.LazyFrame:
+        """
+        Returns the rows of a GEMS view answering the query, unread.
+
+        Raises:
+            OutputNotFound: if the unarchived output does not exist.
+            OutputGemsViewsNotFound: if the output has no GEMS views.
+            GemsViewsNotMaterialized: if the GEMS views are not materialized.
+            GemsViewNotFound: if there is no view with this id.
+            GemsViewMatrixNotFound: if there is no such pattern or file.
         """
 
     @abstractmethod

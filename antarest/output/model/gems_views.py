@@ -10,6 +10,8 @@
 #
 # This file is part of the Antares project.
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TypeAlias
 
@@ -84,3 +86,13 @@ class GemsViewMatrix(AntaresBaseModel):
     index: GemsViewIndex
     columns: list[GemsViewColumn] = Field(description="`[variable, unit, stat]` triples")
     data: NpArray = Field(description="One row per step, one value per column, null if missing")
+
+
+@dataclass(frozen=True)
+class GemsViewQuery:
+    view_id: ViewId
+    time_granularity: GemsTimeGranularity
+    statistics: bool
+    metric_locations: Sequence[str] = ()
+    mc_years: Sequence[int] = ()
+    metric_ids: Sequence[str] = ()
