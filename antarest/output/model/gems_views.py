@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TypeAlias
 
+import pandas as pd
 from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -75,6 +76,27 @@ class GemsViewIndex(AntaresBaseModel):
     time_granularity: GemsTimeGranularity
     step_size: int = Field(description="Number of periods of the time granularity between two rows.")
 
+    def _offset(self) -> pd.DateOffset:
+        match self.time_granularity:
+            case GemsTimeGranularity.HOUR:
+                return pd.DateOffset(hours=self.step_size)
+            case GemsTimeGranularity.DAY:
+                return pd.DateOffset(days=self.step_size)
+            case GemsTimeGranularity.WEEK:
+                return pd.DateOffset(weeks=self.step_size)
+            case GemsTimeGranularity.MONTH:
+                return pd.DateOffset(months=self.step_size)
+            case GemsTimeGranularity.YEAR:
+                return pd.DateOffset(years=self.step_size)
+            case _:
+                raise NotImplementedError(f"Unsupported time granularity: {self.time_granularity}")
+
+    def as_pandas_timeindex(self) -> pd.DatetimeIndex:
+        """Dates of the rows: `start_date + i * step_size` periods, for `i` in `[0, steps)`."""
+        if self.start_date is None:
+            raise ValueError("'start_date' is None: the view index is undated.")
+        return pd.date_range(start=self.start_date, periods=self.steps, freq=self._offset())
+
 
 class GemsViewMatrix(AntaresBaseModel):
     """
@@ -86,6 +108,19 @@ class GemsViewMatrix(AntaresBaseModel):
     index: GemsViewIndex
     columns: list[GemsViewColumn] = Field(description="`[variable, unit, stat]` triples")
     data: NpArray = Field(description="One row per step, one value per column, null if missing")
+
+
+class GemsVariablesViewMatrix(AntaresBaseModel):
+    """
+    Represents data for all Monte Carlo years for a pair (metric_location, metric_id).
+    One column per Monte Carlo year, one row per step of the Simulation.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
+
+    index: GemsViewIndex
+    columns: list[str] = Field(description="One column per scenario, named '0', '1', ...")
+    data: NpArray
 
 
 @dataclass(frozen=True)

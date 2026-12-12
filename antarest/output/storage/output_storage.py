@@ -30,7 +30,7 @@ from antarest.launcher.model import LogType
 from antarest.output.filestudy.model import QueryFileType
 from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
 from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix, GemsViewQuery
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_type import OutputType
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.business.model.gems.view import GemsTimeGranularity
@@ -373,6 +373,29 @@ class IOutputStorage(ABC):
     ) -> GemsViewMatrix:
         """
         Returns one location of a GEMS view as a matrix: one Monte Carlo year, or the statistics without one.
+
+        Raises:
+            OutputNotFound: if the unarchived output does not exist.
+            OutputGemsViewsNotFound: if the output has no GEMS views.
+            GemsViewsNotMaterialized: if the GEMS views are not materialized.
+            GemsViewNotFound: if there is no view with this id.
+            GemsViewMatrixNotFound: if there is no such pattern, location or file.
+            InvalidGemsViewData: if the view file is invalid.
+        """
+
+    @abstractmethod
+    def get_gems_variables_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
+    ) -> GemsVariablesViewMatrix:
+        """
+        Returns a GEMS view as a matrix for all Monte Carlo years for a pair (metric_id, metric_location)
 
         Raises:
             OutputNotFound: if the unarchived output does not exist.
