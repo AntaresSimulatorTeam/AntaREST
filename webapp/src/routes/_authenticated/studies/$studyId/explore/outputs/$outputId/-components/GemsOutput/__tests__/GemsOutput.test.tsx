@@ -132,8 +132,8 @@ test("opening Files cancels the pending metadata read and returning loads Result
   vi.mocked(getGemsViews).mockReturnValueOnce(pending.promise);
   const { user } = openWorkspace();
 
-  await user.click(await screen.findByRole("link", { name: "study.outputs.gems.openFiles" }));
-  const back = await screen.findByRole("link", { name: "study.outputs.gems.backToResults" });
+  await user.click(await screen.findByRole("link", { name: "global.files" }));
+  const back = await screen.findByRole("link", { name: "global.matrix" });
   const [, signal] = vi.mocked(getGemsViews).mock.calls[0];
 
   expect(signal?.aborted).toBe(true);
@@ -160,8 +160,8 @@ test.each([
     ]);
 
     await screen.findByRole("button", { name: "global.retry" });
-    await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
-    await screen.findByRole("link", { name: "study.outputs.gems.backToResults" });
+    await user.click(screen.getByRole("link", { name: "global.files" }));
+    await screen.findByRole("link", { name: "global.matrix" });
     await act(() => router.navigate({ to: "/studies/$studyId/explore/outputs/$outputId", params }));
 
     expect(await screen.findByRole("button", { name: "study.outputs.gems.prepare" })).toBeVisible();
@@ -177,7 +177,7 @@ test("keeps the selection if metadata refresh fails on return from Files", async
     hourly.id,
   );
 
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
 
   expect(await screen.findByText("study.outputs.gems.filesUnavailable")).toBeVisible();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
@@ -214,7 +214,7 @@ test("opens a copied Files URL with its result selection intact", async () => {
 
   await user.clear(year);
   await user.type(year, "2{Enter}");
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
   await screen.findByText("study.outputs.gems.filesUnavailable");
 
   const copiedUrl = router.history.location.href;
@@ -233,7 +233,7 @@ test("opens a copied Files URL with its result selection intact", async () => {
   vi.mocked(getGemsViews).mockClear();
   vi.mocked(getGemsViewMatrix).mockClear();
   const reopened = openWorkspace(copiedUrl);
-  const back = await screen.findByRole("link", { name: "study.outputs.gems.backToResults" });
+  const back = await screen.findByRole("link", { name: "global.matrix" });
 
   expect(back).not.toHaveAttribute("aria-current");
   expect(getGemsViews).not.toHaveBeenCalled();
@@ -367,6 +367,31 @@ test("translates matrix validation errors on initial load and refresh", async ()
   expect(await screen.findByRole("alert")).toHaveTextContent("study.outputs.gems.invalidMatrix");
 });
 
+test("clearing the last statistic hides the metrics until the filters are reset", async () => {
+  vi.mocked(getGemsViewMatrix).mockResolvedValue({
+    index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "year", stepSize: 1 },
+    columns: [["LOAD", "MWh", "exp"]],
+    data: [[12]],
+  });
+  const { user } = openWorkspace();
+  const exp = await screen.findByRole("checkbox", { name: "exp" });
+  const searchLabel = "study.outputs.gems.searchMetrics";
+
+  await user.click(screen.getByRole("button", { name: searchLabel }));
+  await user.keyboard("load");
+  await user.click(exp);
+
+  expect(screen.getByRole("combobox", { name: searchLabel })).toHaveValue("load");
+  expect(exp).not.toBeChecked();
+  expect(screen.getByText("study.outputs.gems.noMatchingMetrics")).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "matrix.filter.resetFilters" }));
+
+  expect(exp).toBeChecked();
+  expect(screen.getByRole("button", { name: searchLabel })).toBeVisible();
+  expect(screen.getByRole("button", { name: "matrix.filter.filterData" })).toBeEnabled();
+});
+
 test("restores column filters after Files but isolates a location with reordered metrics", async () => {
   const matrix: GemsViewMatrix = {
     index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "year", stepSize: 1 },
@@ -399,8 +424,8 @@ test("restores column filters after Files but isolates a location with reordered
   await user.click(screen.getByRole("button", { name: "matrix.filter.inactive" }));
   await user.type(screen.getAllByPlaceholderText("matrix.filter.enterValue")[0], "2{Enter}");
   await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
-  await user.click(await screen.findByRole("link", { name: "study.outputs.gems.backToResults" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
+  await user.click(await screen.findByRole("link", { name: "global.matrix" }));
 
   expect(
     await screen.findByRole("button", { name: "matrix.filter.filterData" }),
@@ -475,16 +500,16 @@ test("returning from Files keeps Prepare pending and picks up results completed 
   const { user } = openWorkspace();
 
   await user.click(await screen.findByRole("button", { name: "study.outputs.gems.prepare" }));
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
-  await user.click(await screen.findByRole("link", { name: "study.outputs.gems.backToResults" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
+  await user.click(await screen.findByRole("link", { name: "global.matrix" }));
 
   expect(await screen.findByText("study.outputs.gems.preparing")).toBeVisible();
 
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
   await screen.findByText("study.outputs.gems.filesUnavailable");
   vi.mocked(getGemsViews).mockResolvedValue(ready);
   await act(() => post.resolve(completedTask.id));
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.backToResults" }));
+  await user.click(screen.getByRole("link", { name: "global.matrix" }));
 
   expect(await screen.findByRole("navigation")).toBeVisible();
   expect(materializeGemsViews).toHaveBeenCalledTimes(1);
@@ -554,11 +579,11 @@ test.each([
 
     await screen.findByText("study.outputs.gems.preparing");
     await act(() => client.invalidateQueries(metadata));
-    await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
+    await user.click(screen.getByRole("link", { name: "global.files" }));
     await screen.findByText("study.outputs.gems.filesUnavailable");
 
     await act(() => finalPoll.resolve(task));
-    await user.click(screen.getByRole("link", { name: "study.outputs.gems.backToResults" }));
+    await user.click(screen.getByRole("link", { name: "global.matrix" }));
 
     expect(await screen.findByText(message)).toBeVisible();
     expect(materializeGemsViews).not.toHaveBeenCalled();
@@ -611,8 +636,8 @@ test("keeps the preparation error and retries on demand after visiting Files", a
 
   await user.click(await screen.findByRole("button", { name: "study.outputs.gems.prepare" }));
   await screen.findByRole("button", { name: "global.retry" });
-  await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
-  await user.click(await screen.findByRole("link", { name: "study.outputs.gems.backToResults" }));
+  await user.click(screen.getByRole("link", { name: "global.files" }));
+  await user.click(await screen.findByRole("link", { name: "global.matrix" }));
 
   expect(await screen.findByText("This output contains no GEMS views")).toBeVisible();
 

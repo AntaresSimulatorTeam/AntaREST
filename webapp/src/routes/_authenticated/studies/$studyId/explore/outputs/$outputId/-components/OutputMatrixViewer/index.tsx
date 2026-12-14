@@ -13,7 +13,7 @@
  */
 
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { DataType, Frequency, Item, LegacyOutputProps, MonteCarloMode } from "../../-utils";
 import Header from "./Header";
 import OutputContext, { type OutputContextValue } from "./OutputContext";
@@ -34,7 +34,7 @@ function OutputMatrixViewer({ studyId, output, item }: Props) {
   const [clusterId, setClusterId] = useState<string>("");
   const [columnsFilters, setColumnsFilters] = useState<ColumnsFiltersData>(DEFAULT_COLUMNS_FILTERS);
   const [isMatrixDataLoaded, setIsMatrixDataLoaded] = useState(false);
-  const matrixGridRef = useRef<MatrixFilterHandle>(null);
+  const [matrixFilter, setMatrixFilter] = useState<MatrixFilterHandle | null>(null);
 
   const contextValue = useMemo(
     () =>
@@ -58,7 +58,8 @@ function OutputMatrixViewer({ studyId, output, item }: Props) {
         setClusterId,
         columnsFilters,
         setColumnsFilters,
-        matrixGridRef,
+        matrixFilter,
+        matrixGridRef: setMatrixFilter,
       }) satisfies OutputContextValue,
     [
       studyId,
@@ -80,6 +81,7 @@ function OutputMatrixViewer({ studyId, output, item }: Props) {
       setClusterId,
       columnsFilters,
       setColumnsFilters,
+      matrixFilter,
     ],
   );
 

@@ -55,15 +55,14 @@ export function filterColumns(
   searches: string[],
   stats?: string[],
 ): GemsViewMatrix {
-  // As in the legacy viewer, an empty statistics selection includes all statistics.
-  if (!searches.length && !stats?.length) {
+  if (!searches.length && !stats) {
     return matrix;
   }
 
   const indices = matrix.columns.flatMap(([metric, unit, stat], i) => {
     const label = unit ? `${metric} (${unit})` : metric;
     const matchesSearch = !searches.length || isSearchMatching(searches, label);
-    const matchesStat = !stat || !stats?.length || stats.includes(stat);
+    const matchesStat = !stat || !stats || stats.includes(stat);
 
     return matchesSearch && matchesStat ? [i] : [];
   });

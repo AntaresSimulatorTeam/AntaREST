@@ -25,9 +25,6 @@ interface Props<T extends string> {
 function OutputStatisticsFilter<T extends string>({ options, value, onChange }: Props<T>) {
   const { t } = useTranslation();
 
-  // Clearing the last statistic shows all columns in both viewers.
-  const selected = value.length ? value : options;
-
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
@@ -38,13 +35,13 @@ function OutputStatisticsFilter<T extends string>({ options, value, onChange }: 
       role="group"
       aria-label={t("study.outputs.statistics")}
       sx={{
-        flexWrap: "nowrap",
+        maxWidth: 1,
         mt: -1,
         "& .MuiFormControlLabel-root": {
           m: 0,
-          minWidth: 32,
-          px: 0.5,
-          pb: 0.5,
+          minWidth: 24,
+          px: 0.25,
+          pb: 1,
           borderRadius: 1,
           "&:hover": { bgcolor: "action.hover" },
           "&:has(.Mui-focusVisible)": {
@@ -59,6 +56,7 @@ function OutputStatisticsFilter<T extends string>({ options, value, onChange }: 
           color: "text.secondary",
         },
         "& .MuiCheckbox-root": { p: 0 },
+        "& .MuiSvgIcon-root": { fontSize: "body2.fontSize" },
       }}
     >
       {options.map((stat) => (
@@ -66,10 +64,10 @@ function OutputStatisticsFilter<T extends string>({ options, value, onChange }: 
           key={stat}
           label={stat}
           labelPlacement="top"
-          value={selected.includes(stat)}
-          size="small"
+          value={value.includes(stat)}
+          size="extra-small"
           onChange={(_, checked) =>
-            onChange(checked ? [...selected, stat] : selected.filter((item) => item !== stat))
+            onChange(checked ? [...value, stat] : value.filter((item) => item !== stat))
           }
         />
       ))}

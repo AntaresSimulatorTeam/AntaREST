@@ -37,7 +37,13 @@ import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
 import useOutputContext from "../../-hooks/useOutputContext";
 import { createOutputDataPath, isLink } from "../../-utils";
-import { DATE_GRID_COLUMN, isValidColumnStatistic } from "./utils";
+import NoMatchingColumns from "../NoMatchingColumns";
+import {
+  DATE_GRID_COLUMN,
+  DEFAULT_COLUMNS_FILTERS,
+  isMonteCarloModeHasStats,
+  isValidColumnStatistic,
+} from "./utils";
 
 function OutputMatrix() {
   const { t } = useTranslation();
@@ -50,7 +56,9 @@ function OutputMatrix() {
     dataType,
     frequency,
     year,
+    monteCarloMode,
     columnsFilters,
+    setColumnsFilters,
     setIsMatrixDataLoaded,
     matrixGridRef,
   } = useOutputContext();
@@ -115,7 +123,9 @@ function OutputMatrix() {
       return [];
     }
 
-    const hasStatFilter = Object.values(columnsFilters.stats).some((value) => value);
+    const { searches, inputSearch, stats } = columnsFilters;
+    const terms = inputSearch ? [...searches, inputSearch] : searches;
+    const hasStats = isMonteCarloModeHasStats(monteCarloMode);
 
     const filteredColumns = gridColumns.map((column) => {
       const { id, group, title } = column;
@@ -127,14 +137,10 @@ function OutputMatrix() {
       const [variableUnitLabel, statistic] = group ? [group, title] : [title];
 
       const isVariableUnitLabelMatch =
-        columnsFilters.searches.length === 0 ||
-        isSearchMatching(columnsFilters.searches, variableUnitLabel);
+        terms.length === 0 || isSearchMatching(terms, variableUnitLabel);
 
       const isStatisticMatch =
-        !statistic ||
-        // Empty stats filter means all stats are included
-        !hasStatFilter ||
-        (isValidColumnStatistic(statistic) && columnsFilters.stats[statistic]);
+        !statistic || !hasStats || (isValidColumnStatistic(statistic) && stats.includes(statistic));
 
       return isVariableUnitLabelMatch && isStatisticMatch
         ? column
@@ -145,7 +151,7 @@ function OutputMatrix() {
     });
 
     return fitResultGroupHeaders(filteredColumns);
-  }, [columnsFilters, gridColumns]);
+  }, [columnsFilters, gridColumns, monteCarloMode]);
 
   ////////////////////////////////////////////////////////////////
   // DateTime
@@ -165,8 +171,19 @@ function OutputMatrix() {
       response={mergeResponses(matrixResultResponse, matrixIndexResponse)}
       ifPending={() => <DataGridSkeleton />}
       ifFulfilled={([matrixResult, matrixIndex]) => {
-        if (!isNonEmptyMatrix(matrixResult.data)) {
+        if (!matrixResult.columns.length || !isNonEmptyMatrix(matrixResult.data)) {
           return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
+        }
+
+        if (
+          !filteredGridColumns.some(({ id, width }) => id !== DATE_GRID_COLUMN.id && width !== 0)
+        ) {
+          return (
+            <NoMatchingColumns
+              title={t("study.outputs.noMatchingVariables")}
+              onReset={() => setColumnsFilters(DEFAULT_COLUMNS_FILTERS)}
+            />
+          );
         }
 
         return (

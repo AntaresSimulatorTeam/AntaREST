@@ -12,8 +12,6 @@
  * This file is part of the Antares project.
  */
 
-import CustomScrollbar from "@/components/CustomScrollbar";
-import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
 import SelectFE from "@/components/fieldEditors/SelectFE";
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
 import EmptyView from "@/components/page/EmptyView";
@@ -22,14 +20,16 @@ import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import GridOffIcon from "@mui/icons-material/GridOff";
-import { Badge, Box, IconButton, Stack, Tooltip } from "@mui/material";
+import { Badge, Box, IconButton, Tooltip } from "@mui/material";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import OutputCategorySelect from "../../OutputCategorySelect";
+import OutputColumnSearch from "../../OutputColumnSearch";
 import OutputResultsLayout from "../../OutputResultsLayout";
-import { outputSelectSlots } from "../../outputSelectStyles";
 import OutputStatisticsFilter from "../../OutputStatisticsFilter";
+import OutputToolbar from "../../OutputToolbar";
+import { outputSelectSlots } from "../../styles";
 import GemsResultMatrix from "./GemsResultMatrix";
 import { filterColumns } from "./GemsResultMatrix/adapter";
 import MonteCarloYearField from "./MonteCarloYearField";
@@ -72,10 +72,16 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
     () => [...new Set(result?.columns.map(([, , stat]) => stat).filter(Boolean))],
     [result?.columns],
   );
-  const selectedStats = useMemo(
-    () => stats && statistics.filter((stat) => stats.includes(stat)),
-    [statistics, stats],
-  );
+  const selectedStats = useMemo(() => {
+    // An empty selection is intentional. A selection from a different view may not apply.
+    if (!stats?.length) {
+      return stats;
+    }
+
+    const available = statistics.filter((stat) => stats.includes(stat));
+
+    return available.length ? available : undefined;
+  }, [statistics, stats]);
   const data = useMemo(() => {
     const terms = inputSearch ? [...searches, inputSearch] : searches;
 
@@ -121,7 +127,25 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
       return <EmptyView title={t("global.noData")} />;
     }
 
-    return <GemsResultMatrix ref={setFilter} params={params} query={matrix} data={data} />;
+    return (
+      <GemsResultMatrix
+        ref={setFilter}
+        params={params}
+        query={matrix}
+        data={data}
+        onResetFilters={handleResetFilters}
+      />
+    );
+  }
+
+  ////////////////////////////////////////////////////////////////
+  // Event Handlers
+  ////////////////////////////////////////////////////////////////
+
+  function handleResetFilters() {
+    setSearches([]);
+    setInputSearch("");
+    setStats(undefined);
   }
 
   ////////////////////////////////////////////////////////////////
@@ -141,31 +165,15 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
         )
       }
       navigationLabel={t("study.outputs.gems.locations")}
+      searchPlaceholder={t("study.outputs.gems.searchLocations")}
       listKey={JSON.stringify([category, view])}
       list={options.locations.map((id) => ({ id, label: id }))}
       value={location}
       onSelect={(location) => select({ location })}
     >
-      <Stack alignItems="center" spacing={1}>
-        <CustomScrollbar style={{ flex: 1, minWidth: 0 }}>
-          <Stack spacing={1} sx={{ pt: 1, width: "max-content" }}>
-            <SearchMultipleFE
-              value={searches}
-              inputValue={inputSearch}
-              onSearchValuesChange={setSearches}
-              onInputValueChange={setInputSearch}
-              size="extra-small"
-              sx={{ minWidth: 120 }}
-            />
-            {statistics.length > 0 && (
-              <OutputStatisticsFilter
-                value={selectedStats ?? statistics}
-                options={statistics}
-                onChange={(value) =>
-                  setStats(value.length === statistics.length ? undefined : value)
-                }
-              />
-            )}
+      <OutputToolbar
+        selectors={
+          <>
             <SelectFE
               label={t("study.outputs.gems.view")}
               options={options.viewIds}
@@ -174,7 +182,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
               onChange={({ target }) => select({ view: target.value })}
               size="extra-small"
               slotProps={outputSelectSlots}
-              sx={{ minWidth: 128, maxWidth: "min(360px, 75vw)" }}
+              sx={{ minWidth: 112, maxWidth: "min(360px, 100%)" }}
             />
             <SelectFE
               label={t("study.outputs.gems.aggregation")}
@@ -184,7 +192,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
               onChange={({ target }) => select({ aggregation: target.value })}
               size="extra-small"
               slotProps={outputSelectSlots}
-              sx={{ minWidth: 150, maxWidth: "min(360px, 75vw)" }}
+              sx={{ minWidth: "min(140px, 100%)", maxWidth: "min(360px, 100%)" }}
             />
             {mcYear !== undefined && (
               <MonteCarloYearField
@@ -194,12 +202,30 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
                 onChange={(mcYear) => select({ mcYear })}
               />
             )}
-          </Stack>
-        </CustomScrollbar>
-        {canFilter && (
-          <Tooltip title={t("matrix.filter.filterData")}>
+          </>
+        }
+      >
+        <OutputColumnSearch
+          label={t("study.outputs.gems.searchMetrics")}
+          tooltip={t("study.outputs.gems.searchMetricsHint")}
+          value={searches}
+          inputValue={inputSearch}
+          onSearchValuesChange={setSearches}
+          onInputValueChange={setInputSearch}
+        />
+        {statistics.length > 0 && (
+          <OutputStatisticsFilter
+            value={selectedStats ?? statistics}
+            options={statistics}
+            onChange={(value) => setStats(value.length === statistics.length ? undefined : value)}
+          />
+        )}
+        {(matrix?.isPending || !!result?.columns.length) && (
+          <Tooltip title={canFilter ? t("matrix.filter.filterData") : ""}>
             <IconButton
               aria-label={t("matrix.filter.filterData")}
+              disabled={!canFilter}
+              sx={{ width: 32, height: 32 }}
               aria-description={filter?.active ? t("matrix.filter.active") : undefined}
               onClick={() => (filter ? filter.toggleFilter() : setPendingFilter(selectionKey))}
             >
@@ -209,7 +235,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
             </IconButton>
           </Tooltip>
         )}
-      </Stack>
+      </OutputToolbar>
       <Box sx={{ flex: 1, minHeight: 0 }}>{renderResult()}</Box>
     </OutputResultsLayout>
   );

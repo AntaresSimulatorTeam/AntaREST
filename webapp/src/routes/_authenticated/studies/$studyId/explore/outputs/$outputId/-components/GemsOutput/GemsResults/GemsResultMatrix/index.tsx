@@ -31,6 +31,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ZodError } from "zod";
+import NoMatchingColumns from "../../../NoMatchingColumns";
 import { getResultGrid } from "./adapter";
 
 interface Props {
@@ -38,12 +39,13 @@ interface Props {
   params: GemsViewMatrixParams;
   query: Pick<
     UseQueryResult<GemsViewMatrix>,
-    "error" | "isFetching" | "isRefetchError" | "refetch"
+    "data" | "error" | "isFetching" | "isRefetchError" | "refetch"
   >;
   data?: GemsViewMatrix;
+  onResetFilters: VoidFunction;
 }
 
-function GemsResultMatrix({ ref, params, query, data }: Props) {
+function GemsResultMatrix({ ref, params, query, data, onResetFilters }: Props) {
   const { t } = useTranslation();
   const { isDarkMode } = useThemeColorScheme();
   const { error: queryError, isFetching, isRefetchError, refetch } = query;
@@ -103,6 +105,11 @@ function GemsResultMatrix({ ref, params, query, data }: Props) {
             dateTime={grid.dateTime}
             timeFrequency={grid.dateTime?.level}
             readOnly
+          />
+        ) : query.data?.data.length ? (
+          <NoMatchingColumns
+            title={t("study.outputs.gems.noMatchingMetrics")}
+            onReset={onResetFilters}
           />
         ) : (
           <EmptyView title={t("global.noData")} icon={GridOffIcon} />

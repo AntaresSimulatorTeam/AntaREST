@@ -12,18 +12,14 @@
  * This file is part of the Antares project.
  */
 
-import CustomScrollbar from "@/components/CustomScrollbar";
 import NumberFE from "@/components/fieldEditors/NumberFE";
 import SelectFE from "@/components/fieldEditors/SelectFE";
-import { Stack } from "@mui/material";
 import * as R from "ramda";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
 import useOutputContext from "../../../../-hooks/useOutputContext";
-import { outputSelectSlots } from "../../../outputSelectStyles";
-import ColumnsFilters from "./ColumnsFilters";
-import VariablesFilters from "./VariablesFilters";
+import { outputSelectSlots } from "../../../styles";
 import { FREQUENCY_OPTIONS, getDataTypeOptions, MONTE_CARLO_MODE_OPTIONS } from "./utils";
 
 function ResultFilters() {
@@ -43,7 +39,6 @@ function ResultFilters() {
   const [localYear, setLocalYear] = useState<number | null>(null);
 
   const isYearByYearMode = monteCarloMode === "mc-ind";
-  const isVariablePerVariable = monteCarloMode === "variable-per-variable";
 
   const dataTypeOptions = useMemo(
     () => getDataTypeOptions(item, monteCarloMode),
@@ -82,56 +77,50 @@ function ResultFilters() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <CustomScrollbar style={{ flex: 1, minWidth: 0 }}>
-      <Stack spacing={1} sx={{ pt: 1, flexWrap: "wrap", rowGap: 1.5 }}>
-        {!isVariablePerVariable && <ColumnsFilters />}
-        <Stack spacing={1} sx={{ flexShrink: 0 }}>
-          <SelectFE
-            label={t("study.outputs.monteCarlo")}
-            value={monteCarloMode}
-            options={MONTE_CARLO_MODE_OPTIONS}
-            size="extra-small"
-            slotProps={outputSelectSlots}
-            sx={{ minWidth: 120 }}
-            onChange={(event) => setMonteCarloMode(event.target.value)}
-          />
-          <SelectFE
-            label={t("study.outputs.display")}
-            value={dataType}
-            options={dataTypeOptions}
-            size="extra-small"
-            slotProps={outputSelectSlots}
-            sx={{ minWidth: 128 }}
-            onChange={(event) => setDataType(event.target.value)}
-          />
-          <SelectFE
-            label={t("study.outputs.temporality")}
-            value={frequency}
-            options={FREQUENCY_OPTIONS}
-            size="extra-small"
-            onChange={(event) => setFrequency(event.target.value)}
-            slotProps={outputSelectSlots}
-            sx={{ minWidth: 104 }}
-          />
-          {isYearByYearMode && (
-            <NumberFE
-              label={t("global.year")}
-              value={localYear ?? undefined}
-              slotProps={{
-                htmlInput: {
-                  min: 1,
-                  max: output.nbYears,
-                },
-              }}
-              onValueChange={(value) => setLocalYear(value)}
-              size="extra-small"
-              sx={{ width: 80 }}
-            />
-          )}
-        </Stack>
-        {isVariablePerVariable && <VariablesFilters />}
-      </Stack>
-    </CustomScrollbar>
+    <>
+      <SelectFE
+        label={t("study.outputs.monteCarlo")}
+        value={monteCarloMode}
+        options={MONTE_CARLO_MODE_OPTIONS}
+        size="extra-small"
+        slotProps={outputSelectSlots}
+        sx={{ minWidth: 108, maxWidth: 1 }}
+        onChange={(event) => setMonteCarloMode(event.target.value)}
+      />
+      <SelectFE
+        label={t("study.outputs.display")}
+        value={dataType}
+        options={dataTypeOptions}
+        size="extra-small"
+        slotProps={outputSelectSlots}
+        sx={{ minWidth: 112, maxWidth: 1 }}
+        onChange={(event) => setDataType(event.target.value)}
+      />
+      <SelectFE
+        label={t("study.outputs.temporality")}
+        value={frequency}
+        options={FREQUENCY_OPTIONS}
+        size="extra-small"
+        onChange={(event) => setFrequency(event.target.value)}
+        slotProps={outputSelectSlots}
+        sx={{ minWidth: 96 }}
+      />
+      {isYearByYearMode && (
+        <NumberFE
+          label={t("global.year")}
+          value={localYear ?? undefined}
+          slotProps={{
+            htmlInput: {
+              min: 1,
+              max: output.nbYears,
+            },
+          }}
+          onValueChange={(value) => setLocalYear(value)}
+          size="extra-small"
+          sx={{ width: 80 }}
+        />
+      )}
+    </>
   );
 }
 

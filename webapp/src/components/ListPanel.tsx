@@ -41,6 +41,7 @@ export interface ListPanelProps<TItem extends ListPanelItem = ListPanelItem> {
   onAdd?: VoidFunction;
   actions?: React.ReactNode;
   disableSearch?: boolean;
+  searchPlaceholder?: string;
   multipleSearch?: boolean;
   slotProps?: {
     listItem?: Omit<ListItemProps, "children">;
@@ -57,6 +58,7 @@ function ListPanel<TItem extends ListPanelItem>({
   actions,
   renderItem,
   disableSearch = false,
+  searchPlaceholder,
   multipleSearch = false,
   slotProps,
 }: ListPanelProps<TItem>) {
@@ -112,6 +114,7 @@ function ListPanel<TItem extends ListPanelItem>({
         list.length > 0 &&
         (multipleSearch ? (
           <SearchMultipleFE
+            placeholder={searchPlaceholder}
             value={searchValues}
             onSearchValuesChange={setSearchValues}
             onInputValueChange={setInputSearchValue}
@@ -121,6 +124,7 @@ function ListPanel<TItem extends ListPanelItem>({
           />
         ) : (
           <SearchFE
+            placeholder={searchPlaceholder}
             value={searchValues[0] || ""}
             onSearchValueChange={(value) => setSearchValues(value ? [value] : [])}
             size="extra-small"

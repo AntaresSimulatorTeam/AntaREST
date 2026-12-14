@@ -14,7 +14,7 @@
 
 import { Autocomplete, TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { outputAutocompleteSlots } from "./outputSelectStyles";
+import { outputAutocompleteSlots } from "./styles";
 
 interface Props<T extends string> {
   options: T[];

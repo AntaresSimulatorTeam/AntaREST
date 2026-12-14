@@ -31,6 +31,7 @@ export const outputAutocompleteSlots = {
 
 export const outputSelectSlots = {
   select: {
+    sx: { "& .MuiSelect-select": { fontSize: "body2.fontSize" } },
     MenuProps: {
       slotProps: {
         paper: {

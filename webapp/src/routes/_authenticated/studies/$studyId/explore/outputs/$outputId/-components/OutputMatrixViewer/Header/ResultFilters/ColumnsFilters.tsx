@@ -12,65 +12,40 @@
  * This file is part of the Antares project.
  */
 
-import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
-import { Stack } from "@mui/material";
-import { useState } from "react";
-import { useUpdateEffect } from "react-use";
+import { useTranslation } from "react-i18next";
 import useOutputContext from "../../../../-hooks/useOutputContext";
+import OutputColumnSearch from "../../../OutputColumnSearch";
 import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
-import { COLUMN_STATISTICS, isMonteCarloModeHasStats, type ColumnStatistics } from "../../utils";
+import { COLUMN_STATISTICS, isMonteCarloModeHasStats } from "../../utils";
 
 function ColumnsFilters() {
+  const { t } = useTranslation();
   const { monteCarloMode, setColumnsFilters, columnsFilters } = useOutputContext();
-  const [searches, setSearches] = useState(columnsFilters.searches);
-  const [inputSearch, setInputSearch] = useState("");
-  const stats = COLUMN_STATISTICS.filter((stat) => columnsFilters.stats[stat]);
-  const isStatsEnabled = isMonteCarloModeHasStats(monteCarloMode);
-
-  // Update columns filters when a search changes
-  useUpdateEffect(() => {
-    setColumnsFilters((prev) => ({
-      ...prev,
-      searches: inputSearch ? [...searches, inputSearch] : searches,
-    }));
-  }, [inputSearch, searches, setColumnsFilters]);
-
-  ////////////////////////////////////////////////////////////////
-  // Event Handlers
-  ////////////////////////////////////////////////////////////////
-
-  function handleStatsChange(selectedStats: ColumnStatistics[]) {
-    const newStats = { ...columnsFilters.stats };
-
-    for (const stat of COLUMN_STATISTICS) {
-      newStats[stat] = selectedStats.includes(stat);
-    }
-
-    setColumnsFilters((prev) => ({ ...prev, stats: newStats }));
-  }
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack spacing={1} sx={{ flexShrink: 0 }}>
-      <SearchMultipleFE
-        value={searches}
-        inputValue={inputSearch}
-        onSearchValuesChange={setSearches}
-        onInputValueChange={setInputSearch}
-        size="extra-small"
-        sx={{ minWidth: 120 }}
+    <>
+      <OutputColumnSearch
+        label={t("study.outputs.searchVariables")}
+        tooltip={t("study.outputs.searchVariablesHint")}
+        value={columnsFilters.searches}
+        inputValue={columnsFilters.inputSearch}
+        onSearchValuesChange={(searches) => setColumnsFilters((prev) => ({ ...prev, searches }))}
+        onInputValueChange={(inputSearch) =>
+          setColumnsFilters((prev) => ({ ...prev, inputSearch }))
+        }
       />
-      {isStatsEnabled && (
+      {isMonteCarloModeHasStats(monteCarloMode) && (
         <OutputStatisticsFilter
-          value={stats}
+          value={columnsFilters.stats}
           options={COLUMN_STATISTICS}
-          onChange={handleStatsChange}
+          onChange={(stats) => setColumnsFilters((prev) => ({ ...prev, stats }))}
         />
       )}
-    </Stack>
+    </>
   );
 }
 

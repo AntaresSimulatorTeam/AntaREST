@@ -14,8 +14,8 @@
 
 import RouterButton from "@/components/router/RouterButton";
 import type { Output, OutputParams } from "@/services/api/studies/outputs/types";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import GridOnOutlinedIcon from "@mui/icons-material/GridOnOutlined";
 import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { outputRoute } from "../../-searchParams";
@@ -49,11 +49,12 @@ function GemsOutput({ studyId, output, showFiles }: Props) {
           activeOptions={{ exact: true }}
           resetScroll={false}
           variant="outlined"
+          color={showFiles ? "primary" : "secondary"}
           size="extra-small"
           sx={{ px: 1, py: 0.25, whiteSpace: "nowrap" }}
-          startIcon={showFiles ? <ArrowBackIcon /> : <FolderOpenOutlinedIcon />}
+          startIcon={showFiles ? <GridOnOutlinedIcon /> : <FolderOpenOutlinedIcon />}
         >
-          {t(showFiles ? "study.outputs.gems.backToResults" : "study.outputs.gems.openFiles")}
+          {t(showFiles ? "global.matrix" : "global.files")}
         </RouterButton>
       }
     >

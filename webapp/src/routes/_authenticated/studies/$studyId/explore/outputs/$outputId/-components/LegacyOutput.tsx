@@ -108,6 +108,9 @@ function LegacyOutput({ studyId, output }: LegacyOutputProps) {
             />
           }
           navigationLabel={t(`study.${listType}`)}
+          searchPlaceholder={
+            listType === "links" ? t("study.outputs.searchLinks") : t("study.outputs.searchAreas")
+          }
           list={list}
           value={selectedItem?.id}
           onSelect={setSelectedId}

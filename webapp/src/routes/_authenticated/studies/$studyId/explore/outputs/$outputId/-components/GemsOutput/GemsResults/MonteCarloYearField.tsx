@@ -60,7 +60,7 @@ function MonteCarloYearField({ year, nbYears, onChange }: Props) {
       defaultValue={year}
       size="extra-small"
       slotProps={{ htmlInput: { min: 1, max: nbYears, step: 1 } }}
-      sx={{ width: 144 }}
+      sx={{ width: 88 }}
       onChange={handleChange}
       onBlur={resetYear}
       onKeyDown={({ key }) => {

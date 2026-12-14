@@ -27,6 +27,7 @@ interface Props {
   splitId: string;
   category: React.ReactNode;
   navigationLabel: string;
+  searchPlaceholder: string;
   list: ListPanelItem[];
   /** GEMS resets search per view. Legacy shares the same search across areas and links. */
   listKey?: string;
@@ -41,6 +42,7 @@ function OutputResultsLayout({
   splitId,
   category,
   navigationLabel,
+  searchPlaceholder,
   list,
   listKey,
   value,
@@ -80,6 +82,7 @@ function OutputResultsLayout({
           list={list}
           multipleSearch={multipleSearch}
           disableSearch={disableSearch}
+          searchPlaceholder={searchPlaceholder}
           renderItem={(item) => (
             <ListItemButton
               selected={value === item.id}

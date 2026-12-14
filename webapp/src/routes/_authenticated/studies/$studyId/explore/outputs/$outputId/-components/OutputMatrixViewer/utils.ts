@@ -29,11 +29,10 @@ import {
 
 export type ColumnStatistics = "exp" | "min" | "max" | "std" | "values";
 
-export type ColumnStatisticsFilter = Record<ColumnStatistics, boolean>;
-
 export interface ColumnsFiltersData {
   searches: string[];
-  stats: ColumnStatisticsFilter;
+  inputSearch: string;
+  stats: ColumnStatistics[];
 }
 
 interface BuildVariableViewParamsParams {
@@ -65,13 +64,8 @@ export const COLUMN_STATISTICS = [
 
 export const DEFAULT_COLUMNS_FILTERS = {
   searches: [],
-  stats: {
-    exp: true,
-    min: true,
-    max: true,
-    std: true,
-    values: true,
-  },
+  inputSearch: "",
+  stats: COLUMN_STATISTICS,
 } as const satisfies ColumnsFiltersData;
 
 ////////////////////////////////////////////////////////////////
