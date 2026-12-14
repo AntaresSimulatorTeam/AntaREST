@@ -36,7 +36,7 @@ from antarest.matrixstore.service import ISimpleMatrixService
 from antarest.output.model import OutputVariablesInformation
 from antarest.output.routes import create_output_routes
 from antarest.output.service import OutputService
-from antarest.output.storage.file.repository import DbOutputVariables
+from antarest.output.storage.legacy.repository import DbOutputVariables
 from antarest.study.service import StudyService
 from antarest.study.storage.rawstudy.model.filesystem.config.files import build
 from antarest.study.storage.rawstudy.model.filesystem.matrix.matrix_storage_context import MatrixStorageContext

@@ -42,25 +42,26 @@ from antarest.launcher.adapters.abstractlauncher import SimulationLogs
 from antarest.launcher.model import LogType
 from antarest.matrixstore.in_memory import InMemorySimpleMatrixService
 from antarest.output.filestudy.metadata import parse_output_config
-from antarest.output.storage.file.gems_storage import FileGemsOutputStorage
-from antarest.output.storage.file.legacy_storage import FileLegacyOutputStorage
-from antarest.output.storage.file.outputs_provider import (
-    FileStudyOutputs,
-    IFileOutputsProvider,
-    get_archived_output_path,
-    get_output_path,
-    is_output_archived,
-    require_unarchived_output_path,
-)
-from antarest.output.storage.file.repository import FileOutputGemsViewsRepository, FileOutputVariablesRepository
-from antarest.output.storage.gems_output_storage import IGemsOutputStorage
-from antarest.output.storage.legacy_output_storage import ILegacyOutputStorage
+from antarest.output.storage.gems.file_storage import FileGemsOutputStorage
+from antarest.output.storage.gems.repository import FileOutputGemsViewsRepository
+from antarest.output.storage.gems.storage import IGemsOutputStorage
+from antarest.output.storage.legacy.file_storage import FileLegacyOutputStorage
+from antarest.output.storage.legacy.repository import FileOutputVariablesRepository
+from antarest.output.storage.legacy.storage import ILegacyOutputStorage
 from antarest.output.storage.output_storage import (
     IOutputStorage,
     OutputDetails,
     OutputMetadata,
     OutputSettings,
     OutputStorageType,
+)
+from antarest.output.storage.outputs_provider import (
+    FileStudyOutputs,
+    IFileOutputsProvider,
+    get_archived_output_path,
+    get_output_path,
+    is_output_archived,
+    require_unarchived_output_path,
 )
 from antarest.study.model import (
     DEFAULT_WORKSPACE_NAME,
@@ -187,7 +188,7 @@ class AbstractFileOutputStorage(IOutputStorage):
 
     @override
     @property
-    def gems(self) -> IGemsOutputStorage | None:
+    def gems(self) -> IGemsOutputStorage:
         return self._gems
 
     @override

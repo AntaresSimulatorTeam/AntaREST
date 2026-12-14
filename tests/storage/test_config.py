@@ -9,7 +9,6 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # This file is part of the Antares project.
-import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -21,7 +20,6 @@ from antarest.core.config import (
     Config,
     InternalMatrixFormat,
     LocalConfig,
-    OutputStorageConfig,
     SlurmConfig,
     StorageConfig,
 )
@@ -222,12 +220,3 @@ def test_launcher_config_solver_versions(tmp_path: Path) -> None:
         SolverVersion.parse("9.2"),
         SolverVersion.parse("10.2"),
     ]
-
-
-def test_output_storage_config_validation_errors() -> None:
-    data = {"v2": {"enable": False}, "default_storage_type": "V2"}
-
-    with pytest.raises(
-        ValueError, match=re.escape("You cannot set v2 storage as your default storage and not enable it")
-    ):
-        OutputStorageConfig.model_validate(data)

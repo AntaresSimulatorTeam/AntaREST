@@ -192,3 +192,19 @@ def test_list_outputs(admin_client: TestClient, internal_study_id: str) -> None:
             "synthesis": True,
         },
     ]
+
+
+def test_convert_output(admin_client: TestClient, internal_study_id: str) -> None:
+    client = admin_client
+    output_id = "20201014-1427eco"
+    url = f"/v1/studies/{internal_study_id}/output/{output_id}/_convert?storage_type=OUT_OF_STUDY_FILE_TREE"
+
+    res = client.post(url)
+    assert res.status_code == 200, res.json()
+
+    outputs = client.get(f"/v1/studies/{internal_study_id}/outputs").json()
+    assert next(o["storageType"] for o in outputs if o["id"] == output_id) == "OUT_OF_STUDY_FILE_TREE"
+
+    # The output is already in the target storage
+    res = client.post(url)
+    assert res.status_code == 400, res.json()

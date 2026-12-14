@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.output.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import GemsTaxonomyViews
-from antarest.output.storage.file.repository import DbOutputGemsViews, FileOutputGemsViewsRepository
+from antarest.output.storage.gems.repository import DbOutputGemsViews, FileOutputGemsViewsRepository
 from antarest.study.model import Study
 from tests.helpers import create_study
 

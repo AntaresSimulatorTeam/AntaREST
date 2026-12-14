@@ -55,7 +55,6 @@ from antarest.launcher.load_service import LoadService
 from antarest.launcher.main import build_launcher
 from antarest.launcher.repository import LauncherLoadRepository
 from antarest.launcher.service import LauncherService
-from antarest.lfs.dir_lfs import DirLargeFileStorage
 from antarest.login.main import build_login
 from antarest.login.service import LoginService
 from antarest.matrixstore.main import build_matrix_service
@@ -68,12 +67,11 @@ from antarest.output.adapters import (
 )
 from antarest.output.repository import OutputRepository
 from antarest.output.service import OutputService
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
-from antarest.output.storage.file.out_of_study import OutOfStudyFileOutputStorage
-from antarest.output.storage.file.repository import FileOutputGemsViewsRepository, FileOutputVariablesRepository
+from antarest.output.storage.gems.repository import FileOutputGemsViewsRepository
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.legacy.repository import FileOutputVariablesRepository
+from antarest.output.storage.out_of_study import OutOfStudyFileOutputStorage
 from antarest.output.storage.output_storage import IOutputStorage, OutputStorageType
-from antarest.output.storage.v2.repository import OutputV2Repository
-from antarest.output.storage.v2.storage import V2OutputStorage
 from antarest.output.variable_view.gc import VariableViewGarbageCollector
 from antarest.study.adapters import adapt_output_service_to_study_service
 from antarest.study.dao.database.database_blob_usage_provider import DatabaseBlobUsageProvider
@@ -227,30 +225,9 @@ def build_output_storage_list(
     config: Config, in_study_storage: InStudyFileOutputStorage, out_of_study_storage: OutOfStudyFileOutputStorage
 ) -> list[IOutputStorage]:
     """The first element of the returned list will be used when importing simulation results from the HPC"""
-    default_storage_type = config.storage.output.default_storage_type
-    output_v2_storage_config = config.storage.output.v2
-    if not output_v2_storage_config.enable:
-        if default_storage_type == OutputStorageType.IN_STUDY_FILE_TREE:
-            return [in_study_storage, out_of_study_storage]
-        else:
-            return [out_of_study_storage, in_study_storage]
-
-    # Build the v2 Storage
-    tmp_dir = config.storage.tmp_dir / "outputs"
-    lfs = DirLargeFileStorage(output_v2_storage_config.archive_dir)
-    v2_storage = V2OutputStorage(
-        tmp_dir=tmp_dir,
-        archive_storage=lfs,
-        repository=OutputV2Repository(),
-        variables_dir=output_v2_storage_config.variables_dir,
-    )
-
-    if default_storage_type == OutputStorageType.V2:
-        return [v2_storage, in_study_storage, out_of_study_storage]
-    elif default_storage_type == OutputStorageType.IN_STUDY_FILE_TREE:
-        return [in_study_storage, v2_storage, out_of_study_storage]
-    else:
-        return [out_of_study_storage, in_study_storage, v2_storage]
+    if config.storage.output.default_storage_type == OutputStorageType.IN_STUDY_FILE_TREE:
+        return [in_study_storage, out_of_study_storage]
+    return [out_of_study_storage, in_study_storage]
 
 
 def build_output_service(

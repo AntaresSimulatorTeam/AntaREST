@@ -128,7 +128,7 @@ class TestDiskUsage:
 
         # Import an output inside the variant
         res = client.post(
-            f"/v1/studies/{variant_id}/output?storage_type=V2",
+            f"/v1/studies/{variant_id}/output?storage_type=OUT_OF_STUDY_FILE_TREE",
             files={"output": io.BytesIO(output_zip.read_bytes())},
         )
         assert res.status_code == 202, res.json()
