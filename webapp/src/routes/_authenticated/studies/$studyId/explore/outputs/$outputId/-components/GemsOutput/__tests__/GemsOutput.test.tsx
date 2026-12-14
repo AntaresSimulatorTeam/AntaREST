@@ -37,6 +37,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
 import { Provider } from "react-redux";
+import { ZodError } from "zod";
 import {
   createOutputTestRouter,
   preloadOutputViewer,
@@ -96,6 +97,7 @@ function openWorkspace(href = outputPath) {
   const client = createQueryClient();
   const user = userEvent.setup();
 
+  client.setQueryDefaults([...metadata.queryKey, "matrix"], { retry: 3, retryDelay: 0 });
   client.setQueryData(outputQueries.list(outputParams.studyId).queryKey, [
     { ...output, nbYears: 2 },
   ]);
@@ -306,6 +308,65 @@ test("restores dependent selections through history and replaces them when metad
   expect(router.history.length).toBe(historyLength);
 });
 
+test("Back restores the year and identifies the location even when search hides it", async () => {
+  const { user, router } = openWorkspace(`${outputPath}?aggregation=${hourly.id}`);
+  const nav = await screen.findByRole("navigation");
+
+  await user.type(within(nav).getByRole("searchbox"), "area2");
+  await user.click(within(nav).getByRole("button", { name: "area2_node" }));
+  const year = screen.getByRole("spinbutton");
+
+  await user.clear(year);
+  await user.type(year, "2");
+  await waitFor(() => expect(router.state.location.search.mcYear).toBe(2));
+
+  act(() => router.history.back());
+  await waitFor(() => expect(year).toHaveValue(1));
+
+  await user.clear(year);
+  act(() => router.history.back());
+  await screen.findByRole("heading", { name: /area1_node/ });
+  await user.tab();
+
+  expect(screen.getByRole("spinbutton")).toHaveValue(1);
+  expect(router.state.location.search).toMatchObject({ location: "area1_node", mcYear: 1 });
+});
+
+test("opens filters for the new year when clicked while its matrix loads", async () => {
+  const request = deferred<GemsViewMatrix>();
+  const matrix: GemsViewMatrix = {
+    index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "hour", stepSize: 1 },
+    columns: [["LOAD", "MWh", ""]],
+    data: [[12]],
+  };
+  vi.mocked(getGemsViewMatrix).mockResolvedValueOnce(matrix).mockReturnValueOnce(request.promise);
+  const { user } = openWorkspace(`${outputPath}?aggregation=${hourly.id}`);
+  const year = await screen.findByRole("spinbutton");
+
+  await user.clear(year);
+  await user.type(year, "2");
+  await screen.findByRole("progressbar");
+  await user.click(screen.getByRole("button", { name: "matrix.filter.filterData" }));
+  await act(() => request.resolve(matrix));
+
+  expect(await screen.findByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
+});
+
+test("translates matrix validation errors on initial load and refresh", async () => {
+  const error = new ZodError([]);
+  vi.mocked(getGemsViewMatrix).mockRejectedValueOnce(error);
+  const { client, user } = openWorkspace();
+
+  expect(await screen.findByText("study.outputs.gems.invalidMatrix")).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "global.retry" }));
+  await screen.findByText("global.noData");
+  vi.mocked(getGemsViewMatrix).mockRejectedValueOnce(error);
+  await act(() => client.invalidateQueries(metadata));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("study.outputs.gems.invalidMatrix");
+});
+
 test("restores column filters after Files but isolates a location with reordered metrics", async () => {
   const matrix: GemsViewMatrix = {
     index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "year", stepSize: 1 },
@@ -340,6 +401,11 @@ test("restores column filters after Files but isolates a location with reordered
   await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
   await user.click(screen.getByRole("link", { name: "study.outputs.gems.openFiles" }));
   await user.click(await screen.findByRole("link", { name: "study.outputs.gems.backToResults" }));
+
+  expect(
+    await screen.findByRole("button", { name: "matrix.filter.filterData" }),
+  ).toHaveAccessibleDescription("matrix.filter.active");
+
   await openFilter();
 
   expect(screen.getByRole("button", { name: "matrix.filter.active" })).toBeVisible();

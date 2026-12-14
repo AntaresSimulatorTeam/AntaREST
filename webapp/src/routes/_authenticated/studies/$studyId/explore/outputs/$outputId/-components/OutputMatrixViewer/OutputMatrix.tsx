@@ -16,6 +16,7 @@ import DataGridSkeleton from "@/components/DataGridSkeleton";
 import FilterableMatrixGrid from "@/components/Matrix/components/FilterableMatrixGrid";
 import { isNonEmptyMatrix, type ResultMatrixDTO } from "@/components/Matrix/shared/types";
 import {
+  fitResultGroupHeaders,
   generateDateTime,
   generateResultColumns,
   groupResultColumns,
@@ -116,7 +117,7 @@ function OutputMatrix() {
 
     const hasStatFilter = Object.values(columnsFilters.stats).some((value) => value);
 
-    return gridColumns.map((column) => {
+    const filteredColumns = gridColumns.map((column) => {
       const { id, group, title } = column;
 
       if (id === DATE_GRID_COLUMN.id) {
@@ -142,6 +143,8 @@ function OutputMatrix() {
             width: 0, // Hide the column
           };
     });
+
+    return fitResultGroupHeaders(filteredColumns);
   }, [columnsFilters, gridColumns]);
 
   ////////////////////////////////////////////////////////////////

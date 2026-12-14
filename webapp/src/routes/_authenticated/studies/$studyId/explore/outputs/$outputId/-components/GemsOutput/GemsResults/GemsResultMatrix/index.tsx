@@ -20,26 +20,35 @@ import EmptyView from "@/components/page/EmptyView";
 import ErrorView from "@/components/page/ErrorView";
 import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
 import useThemeColorScheme from "@/hooks/useThemeColorScheme";
-import { outputQueries } from "@/queries/outputs/queries";
-import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsViews/types";
+import type {
+  GemsViewMatrix,
+  GemsViewMatrixParams,
+} from "@/services/api/studies/outputs/gemsViews/types";
 import { getErrorMessage } from "@/utils/apiUtils";
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { Box, Button, Stack } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { ZodError } from "zod";
 import { getResultGrid } from "./adapter";
 
-interface Props extends GemsViewMatrixParams {
+interface Props {
   ref: React.Ref<MatrixFilterHandle>;
+  params: GemsViewMatrixParams;
+  query: Pick<
+    UseQueryResult<GemsViewMatrix>,
+    "error" | "isFetching" | "isRefetchError" | "refetch"
+  >;
+  data?: GemsViewMatrix;
 }
 
-function GemsResultMatrix({ ref, ...params }: Props) {
+function GemsResultMatrix({ ref, params, query, data }: Props) {
   const { t } = useTranslation();
   const { isDarkMode } = useThemeColorScheme();
-  const { data, error, isFetching, isRefetchError, refetch } = useQuery(
-    outputQueries.gemsViewMatrix(params),
-  );
+  const { error: queryError, isFetching, isRefetchError, refetch } = query;
+  const error =
+    queryError instanceof ZodError ? new Error(t("study.outputs.gems.invalidMatrix")) : queryError;
   const dateTitle = t("global.date");
   const grid = useMemo(
     () => data && getResultGrid(data, isDarkMode, dateTitle),

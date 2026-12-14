@@ -13,9 +13,9 @@
  */
 
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
-import { getResultGrid } from "../adapter";
+import { filterColumns, getResultGrid } from "../adapter";
 
-vi.mock("@/utils/domUtils", () => ({ measureTextWidth: () => 0 }));
+vi.mock("@/utils/domUtils", () => ({ measureTextWidth: (text: string) => text.length * 7 }));
 
 const matrix: GemsViewMatrix = {
   index: { startDate: "2026-03-29T00:00:00", timeGranularity: "hour", stepSize: 2, steps: 3 },
@@ -30,6 +30,25 @@ test("aligns dated values and filters across missing cells and multi-hour steps"
   expect(grid.dateTime?.values[2].getHours()).toBe(4);
   expect(grid.columns.map(({ title }) => title)).toEqual(["Date", "storage / LEVELS (MWh)"]);
   expect(grid.data).toEqual([[0], [Number.NaN], [12]]);
+});
+
+test("keeps the correct amount fully visible when isolating a metric and statistic", () => {
+  const profit = 281445078.54993474;
+  const results: GemsViewMatrix = {
+    index: { ...matrix.index, steps: 1, timeGranularity: "year" },
+    columns: [
+      ["LOAD", "MW", "exp"],
+      ["PROFIT", "Euro", "exp"],
+      ["PROFIT", "Euro", "max"],
+    ],
+    data: [[12, profit, null]],
+  };
+
+  const grid = getResultGrid(filterColumns(results, ["profit"], ["exp"]), false, "Date");
+
+  expect(grid.columns[1]).toMatchObject({ group: "PROFIT (Euro)", title: "exp" });
+  expect(grid.columns[1].width).toBeGreaterThanOrEqual("281 445 078.549935".length * 7 + 16);
+  expect(grid.data).toEqual([[profit]]);
 });
 
 test("keeps an undated statistic without inventing a date column", () => {

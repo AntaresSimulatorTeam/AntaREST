@@ -36,7 +36,12 @@ import type {
   MatrixAggregates,
   NonEmptyMatrix,
 } from "../../shared/types";
-import { computeColumnWidths, formatGridNumber, getGridNumber } from "../../shared/utils";
+import {
+  computeColumnWidths,
+  fitResultGroupHeaders,
+  formatGridNumber,
+  getGridNumber,
+} from "../../shared/utils";
 import MatrixStats from "../MatrixStats";
 import { EMPTY_SELECTION, normalizeSelection } from "./selectionUtils";
 
@@ -114,7 +119,7 @@ function MatrixGrid({
       return visible;
     });
 
-    return { visibleColumns, visibleColumnIndices };
+    return { visibleColumns: fitResultGroupHeaders(visibleColumns), visibleColumnIndices };
   }, [columns, filterActive, gridToData, columnsIndices]);
 
   const visibleRows = rowsIndices.length;

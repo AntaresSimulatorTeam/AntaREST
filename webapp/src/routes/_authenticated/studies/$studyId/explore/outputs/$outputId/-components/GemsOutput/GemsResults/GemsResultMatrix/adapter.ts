@@ -15,11 +15,14 @@
 import { Column, TimeFrequency } from "@/components/Matrix/shared/constants";
 import type { EnhancedGridColumn } from "@/components/Matrix/shared/types";
 import {
+  formatGridNumber,
   generateDateTime,
   generateResultColumns,
   groupResultColumns,
 } from "@/components/Matrix/shared/utils";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
+import { measureTextWidth } from "@/utils/domUtils";
+import { isSearchMatching } from "@/utils/stringUtils";
 
 const periods = {
   hour: { level: TimeFrequency.Hourly, length: 16 },
@@ -47,6 +50,59 @@ function getRowDates({ startDate, steps, stepSize, timeGranularity }: GemsViewMa
   return { dateTime, rowHeaders };
 }
 
+export function filterColumns(
+  matrix: GemsViewMatrix,
+  searches: string[],
+  stats?: string[],
+): GemsViewMatrix {
+  // As in the legacy viewer, an empty statistics selection includes all statistics.
+  if (!searches.length && !stats?.length) {
+    return matrix;
+  }
+
+  const indices = matrix.columns.flatMap(([metric, unit, stat], i) => {
+    const label = unit ? `${metric} (${unit})` : metric;
+    const matchesSearch = !searches.length || isSearchMatching(searches, label);
+    const matchesStat = !stat || !stats?.length || stats.includes(stat);
+
+    return matchesSearch && matchesStat ? [i] : [];
+  });
+
+  if (indices.length === matrix.columns.length) {
+    return matrix;
+  }
+
+  if (!indices.length) {
+    return { index: { ...matrix.index, startDate: null, steps: 0 }, columns: [], data: [] };
+  }
+
+  return {
+    index: matrix.index,
+    columns: indices.map((i) => matrix.columns[i]),
+    data: matrix.data.map((row) => indices.map((i) => row[i])),
+  };
+}
+
+// Measure once per column, reserving room for the grid's six fractional digits.
+function getValueWidth(data: GemsViewMatrix["data"], column: number) {
+  let magnitude = 0;
+  let negative = false;
+  let fractional = false;
+
+  for (const row of data) {
+    const value = row[column] ?? 0;
+    magnitude = Math.max(magnitude, Math.abs(value));
+    negative ||= value < 0;
+    fractional ||= !Number.isInteger(value);
+  }
+
+  const value = negative ? -Math.ceil(magnitude) : Math.ceil(magnitude);
+  const integer = formatGridNumber({ value }).replace(/\d/g, "0");
+  const text = fractional ? `${integer}.000000` : integer;
+
+  return Math.ceil(measureTextWidth(text, "13px Inter, sans-serif")) + 20;
+}
+
 export function getResultGrid(
   { index, columns, data }: GemsViewMatrix,
   isDarkMode: boolean,
@@ -57,6 +113,12 @@ export function getResultGrid(
     generateResultColumns({ titles: columns }),
     isDarkMode,
   );
+
+  for (const [i, column] of gridColumns.entries()) {
+    const valueWidth = getValueWidth(data, i);
+    const headerWidth = measureTextWidth(column.title, "bold 11px Inter, sans-serif") + 20;
+    column.width = Math.max(column.width ?? 50, Math.ceil(headerWidth), valueWidth);
+  }
 
   if (dates) {
     gridColumns.unshift({

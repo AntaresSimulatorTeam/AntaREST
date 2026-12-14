@@ -13,20 +13,25 @@
  */
 
 import CustomScrollbar from "@/components/CustomScrollbar";
+import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
 import SelectFE from "@/components/fieldEditors/SelectFE";
 import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
 import EmptyView from "@/components/page/EmptyView";
+import { outputQueries } from "@/queries/outputs/queries";
 import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import GridOffIcon from "@mui/icons-material/GridOff";
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
-import { useState } from "react";
+import { Badge, Box, IconButton, Stack, Tooltip } from "@mui/material";
+import { useQueries } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import OutputCategorySelect from "../../OutputCategorySelect";
 import OutputResultsLayout from "../../OutputResultsLayout";
 import { outputSelectSlots } from "../../outputSelectStyles";
+import OutputStatisticsFilter from "../../OutputStatisticsFilter";
 import GemsResultMatrix from "./GemsResultMatrix";
+import { filterColumns } from "./GemsResultMatrix/adapter";
 import MonteCarloYearField from "./MonteCarloYearField";
 import useResultSelection from "./useResultSelection";
 
@@ -40,6 +45,59 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
   const { selection, options, pattern, select } = useResultSelection(views, nbYears);
   const { category, view, location, aggregation, mcYear } = selection;
   const [filter, setFilter] = useState<MatrixFilterHandle | null>(null);
+  const [searches, setSearches] = useState<string[]>([]);
+  const [inputSearch, setInputSearch] = useState("");
+  const [stats, setStats] = useState<string[]>();
+  const [pendingFilter, setPendingFilter] = useState<string>();
+
+  const params =
+    view !== undefined &&
+    location !== undefined &&
+    pattern &&
+    (pattern.scenario || mcYear !== undefined)
+      ? {
+          studyId,
+          outputId,
+          viewId: view,
+          metricLocation: location,
+          timeGranularity: pattern.timeGranularity,
+          mcYear,
+        }
+      : undefined;
+  const queries = params ? [outputQueries.gemsViewMatrix(params)] : [];
+  const matrix = useQueries({ queries }).at(0);
+  const result = matrix?.data;
+
+  const statistics = useMemo(
+    () => [...new Set(result?.columns.map(([, , stat]) => stat).filter(Boolean))],
+    [result?.columns],
+  );
+  const selectedStats = useMemo(
+    () => stats && statistics.filter((stat) => stats.includes(stat)),
+    [statistics, stats],
+  );
+  const data = useMemo(() => {
+    const terms = inputSearch ? [...searches, inputSearch] : searches;
+
+    return result && filterColumns(result, terms, selectedStats);
+  }, [result, searches, inputSearch, selectedStats]);
+
+  const canFilter = matrix?.isPending || !!data?.columns.length;
+  const selectionKey = JSON.stringify(selection);
+
+  // A click during a year change belongs only to the matrix being loaded.
+  useEffect(() => {
+    if (!pendingFilter) {
+      return;
+    }
+
+    if (!canFilter || pendingFilter !== selectionKey) {
+      setPendingFilter(undefined);
+    } else if (filter) {
+      setPendingFilter(undefined);
+      filter.toggleFilter();
+    }
+  }, [pendingFilter, selectionKey, canFilter, filter]);
 
   if (views.length === 0) {
     return <EmptyView title={t("study.outputs.gems.noViews")} icon={GridOffIcon} />;
@@ -59,21 +117,11 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
       return <EmptyView title={t("study.outputs.gems.noLocations")} />;
     }
 
-    if (!pattern.scenario && mcYear === undefined) {
+    if (!matrix || !params) {
       return <EmptyView title={t("global.noData")} />;
     }
 
-    return (
-      <GemsResultMatrix
-        ref={setFilter}
-        studyId={studyId}
-        outputId={outputId}
-        viewId={view}
-        metricLocation={location}
-        timeGranularity={pattern.timeGranularity}
-        mcYear={mcYear}
-      />
-    );
+    return <GemsResultMatrix ref={setFilter} params={params} query={matrix} data={data} />;
   }
 
   ////////////////////////////////////////////////////////////////
@@ -101,6 +149,23 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
       <Stack alignItems="center" spacing={1}>
         <CustomScrollbar style={{ flex: 1, minWidth: 0 }}>
           <Stack spacing={1} sx={{ pt: 1, width: "max-content" }}>
+            <SearchMultipleFE
+              value={searches}
+              inputValue={inputSearch}
+              onSearchValuesChange={setSearches}
+              onInputValueChange={setInputSearch}
+              size="extra-small"
+              sx={{ minWidth: 120 }}
+            />
+            {statistics.length > 0 && (
+              <OutputStatisticsFilter
+                value={selectedStats ?? statistics}
+                options={statistics}
+                onChange={(value) =>
+                  setStats(value.length === statistics.length ? undefined : value)
+                }
+              />
+            )}
             <SelectFE
               label={t("study.outputs.gems.view")}
               options={options.viewIds}
@@ -123,7 +188,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
             />
             {mcYear !== undefined && (
               <MonteCarloYearField
-                key={mcYear}
+                key={JSON.stringify([view, location, aggregation])}
                 year={mcYear}
                 nbYears={nbYears}
                 onChange={(mcYear) => select({ mcYear })}
@@ -131,10 +196,16 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
             )}
           </Stack>
         </CustomScrollbar>
-        {filter && (
+        {canFilter && (
           <Tooltip title={t("matrix.filter.filterData")}>
-            <IconButton aria-label={t("matrix.filter.filterData")} onClick={filter.toggleFilter}>
-              <FilterListIcon />
+            <IconButton
+              aria-label={t("matrix.filter.filterData")}
+              aria-description={filter?.active ? t("matrix.filter.active") : undefined}
+              onClick={() => (filter ? filter.toggleFilter() : setPendingFilter(selectionKey))}
+            >
+              <Badge color="primary" variant="dot" invisible={!filter?.active}>
+                <FilterListIcon />
+              </Badge>
             </IconButton>
           </Tooltip>
         )}

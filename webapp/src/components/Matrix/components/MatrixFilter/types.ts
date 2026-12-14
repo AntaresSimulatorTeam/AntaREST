@@ -57,6 +57,7 @@ export interface FilterCriteria {
 }
 
 export interface MatrixFilterHandle {
+  active: boolean;
   toggleFilter: () => void;
 }
 

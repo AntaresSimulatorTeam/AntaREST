@@ -18,6 +18,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { outputRoute } from "../../-searchParams";
 import OutputWorkspace from "../OutputWorkspace";
 import GemsViews from "./GemsViews";
 
@@ -29,6 +30,8 @@ interface Props {
 
 function GemsOutput({ studyId, output, showFiles }: Props) {
   const { t } = useTranslation();
+  const location = outputRoute.useSearch({ select: (search) => search.location });
+  const outputName = output.name || output.id;
 
   ////////////////////////////////////////////////////////////////
   // JSX
@@ -37,7 +40,7 @@ function GemsOutput({ studyId, output, showFiles }: Props) {
   return (
     <OutputWorkspace
       studyId={studyId}
-      outputName={output.name || output.id}
+      outputName={!showFiles && location ? `${outputName} / ${location}` : outputName}
       action={
         <RouterButton
           from="/studies/$studyId/explore/outputs/$outputId"

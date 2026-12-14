@@ -20,6 +20,8 @@ import type { OutputFileParams } from "@/services/api/studies/outputs/rawFiles/t
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
 import { queryOptions } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { ZodError } from "zod";
 import { DEFAULT_STALE_TIME_MS } from "../queryClient";
 import { queryListOptions } from "../utils";
 import { outputKeys } from "./keys";
@@ -41,6 +43,10 @@ export const outputQueries = {
     queryOptions({
       queryKey: outputKeys.gemsViewMatrix(params),
       queryFn: ({ signal }) => getGemsViewMatrix(params, signal),
+      retry: (count, error) =>
+        count < 3 &&
+        !(error instanceof ZodError) &&
+        !(isAxiosError(error) && error.response?.status === 404),
     }),
   rawFiles: (output: OutputParams) =>
     queryOptions({

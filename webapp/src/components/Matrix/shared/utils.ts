@@ -415,19 +415,6 @@ export function groupResultColumns(
   columns: Array<EnhancedGridColumn | ResultColumn>,
   isDarkMode: boolean,
 ): EnhancedGridColumn[] {
-  // Glide Data Grid renders the group header width as the sum of its sub-column widths.
-  // Stat sub-columns (exp, std, min…) auto-size to ~40–50 px based on their short title.
-  // When only 1–2 stats are visible after filtering, the group header text gets cropped.
-  // Fix: ensure the total sub-column width is always ≥ the group header text width,
-  // regardless of how many sub-columns are shown.
-  const APPROX_CHAR_WIDTH = 8; // px per character at "bold 11px Inter" (headerFontStyle)
-  const GROUP_HEADER_PADDING = 16; // 2 × cellHorizontalPadding (8 px each side)
-  // Conservative lower bound for Glide auto-sized stat columns (short titles like "exp").
-  // We only override when the required per-column minimum exceeds this threshold, so
-  // short group headers with many sub-columns are left to Glide's auto-sizing.
-  const MIN_AUTO_COL_WIDTH = 50;
-
-  // First pass: build the grouped column array
   const result: EnhancedGridColumn[] = columns.map((column): EnhancedGridColumn => {
     const titles = Array.isArray(column.title) ? column.title : [String(column.title)];
 
@@ -459,54 +446,35 @@ export function groupResultColumns(
     };
   });
 
-  // Second pass: count sub-columns per group and compute the minimum total width
-  // derived from the group header text — not from the sub-column widths themselves.
-  const groupInfo = new Map<string, { count: number; minRequired: number }>();
+  return fitResultGroupHeaders(result);
+}
 
-  for (const col of result) {
-    if (!col.group) {
-      continue;
-    }
+// Glide draws a group header across the combined widths of its visible statistics.
+export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
+  const APPROX_CHAR_WIDTH = 8;
+  const GROUP_HEADER_PADDING = 16;
+  const MIN_AUTO_COL_WIDTH = 50;
+  const counts = new Map<string, number>();
 
-    const entry = groupInfo.get(col.group);
-
-    if (entry) {
-      entry.count += 1;
-    } else {
-      groupInfo.set(col.group, {
-        count: 1,
-        minRequired: col.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING,
-      });
+  for (const { group, width } of columns) {
+    if (group && width !== 0) {
+      counts.set(group, (counts.get(group) ?? 0) + 1);
     }
   }
 
-  // Third pass: apply the per-column minimum so the group total ≥ header text width.
-  return result.map((col) => {
-    if (!col.group) {
+  if (!counts.size) {
+    return columns;
+  }
+
+  return columns.map((col) => {
+    if (!col.group || col.width === 0) {
       return col;
     }
 
-    const info = groupInfo.get(col.group);
+    const groupWidth = col.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING;
+    const width = Math.ceil(groupWidth / (counts.get(col.group) ?? 1));
 
-    if (!info) {
-      return col;
-    }
-
-    const { count, minRequired } = info;
-    const minColWidth = Math.ceil(minRequired / count);
-
-    // Skip when auto-sizing already covers it (short header, many sub-columns).
-    if (minColWidth <= MIN_AUTO_COL_WIDTH) {
-      return col;
-    }
-
-    const currentWidth = col.width ?? 0;
-
-    if (currentWidth >= minColWidth) {
-      return col;
-    }
-
-    return { ...col, width: minColWidth };
+    return width > Math.max(MIN_AUTO_COL_WIDTH, col.width ?? 0) ? { ...col, width } : col;
   });
 }
 

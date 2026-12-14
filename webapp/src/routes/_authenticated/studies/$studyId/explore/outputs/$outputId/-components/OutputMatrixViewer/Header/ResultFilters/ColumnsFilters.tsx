@@ -13,23 +13,15 @@
  */
 
 import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
-import SelectFE, { type SelectFEChangeEvent } from "@/components/fieldEditors/SelectFE";
 import { Stack } from "@mui/material";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
 import useOutputContext from "../../../../-hooks/useOutputContext";
-import { outputSelectSlots } from "../../../outputSelectStyles";
-import {
-  COLUMN_STATISTICS,
-  isMonteCarloModeHasStats,
-  type ColumnStatistics,
-  type ColumnStatisticsFilter,
-} from "../../utils";
+import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
+import { COLUMN_STATISTICS, isMonteCarloModeHasStats, type ColumnStatistics } from "../../utils";
 
 function ColumnsFilters() {
   const { monteCarloMode, setColumnsFilters, columnsFilters } = useOutputContext();
-  const { t } = useTranslation();
   const [searches, setSearches] = useState(columnsFilters.searches);
   const [inputSearch, setInputSearch] = useState("");
   const stats = COLUMN_STATISTICS.filter((stat) => columnsFilters.stats[stat]);
@@ -47,15 +39,15 @@ function ColumnsFilters() {
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  const handleStatsChange = (event: SelectFEChangeEvent<ColumnStatistics[]>) => {
-    const selectedStats = event.target.value;
-    const newStats = COLUMN_STATISTICS.reduce((acc, stat) => {
-      acc[stat] = selectedStats.includes(stat);
-      return acc;
-    }, {} as ColumnStatisticsFilter);
+  function handleStatsChange(selectedStats: ColumnStatistics[]) {
+    const newStats = { ...columnsFilters.stats };
+
+    for (const stat of COLUMN_STATISTICS) {
+      newStats[stat] = selectedStats.includes(stat);
+    }
 
     setColumnsFilters((prev) => ({ ...prev, stats: newStats }));
-  };
+  }
 
   ////////////////////////////////////////////////////////////////
   // JSX
@@ -72,15 +64,10 @@ function ColumnsFilters() {
         sx={{ minWidth: 120 }}
       />
       {isStatsEnabled && (
-        <SelectFE
-          label={t("study.outputs.statistics")}
+        <OutputStatisticsFilter
           value={stats}
           options={COLUMN_STATISTICS}
           onChange={handleStatsChange}
-          multiple
-          size="extra-small"
-          slotProps={outputSelectSlots}
-          sx={{ minWidth: 150 }}
         />
       )}
     </Stack>

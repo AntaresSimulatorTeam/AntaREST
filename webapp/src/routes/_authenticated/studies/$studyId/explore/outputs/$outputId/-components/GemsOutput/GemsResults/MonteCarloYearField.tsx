@@ -13,7 +13,7 @@
  */
 
 import NumberFE from "@/components/fieldEditors/NumberFE";
-import { useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -26,23 +26,25 @@ function MonteCarloYearField({ year, nbYears, onChange }: Props) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const resetYear = useCallback(() => {
+    const input = inputRef.current;
+
+    if (input && input.value !== String(year)) {
+      input.value = String(year);
+    }
+  }, [year]);
+
+  // Back and Forward can change the year without moving focus out of the field.
+  useLayoutEffect(resetYear, [resetYear]);
+
   ////////////////////////////////////////////////////////////////
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  function handleBlur() {
+  function handleChange() {
     const input = inputRef.current;
 
-    if (!input) {
-      return;
-    }
-
-    if (!input.validity.valid || !input.value) {
-      input.value = String(year);
-      return;
-    }
-
-    if (input.valueAsNumber !== year) {
+    if (input?.value && input.validity.valid && input.valueAsNumber !== year) {
       onChange(input.valueAsNumber);
     }
   }
@@ -59,7 +61,8 @@ function MonteCarloYearField({ year, nbYears, onChange }: Props) {
       size="extra-small"
       slotProps={{ htmlInput: { min: 1, max: nbYears, step: 1 } }}
       sx={{ width: 144 }}
-      onBlur={handleBlur}
+      onChange={handleChange}
+      onBlur={resetYear}
       onKeyDown={({ key }) => {
         if (key === "Enter") {
           inputRef.current?.blur();

@@ -98,13 +98,13 @@ function MatrixFilter({
     applyOperation(currentFilteredData);
   }, [applyOperation, currentFilteredData]);
 
-  // Expose toggle functionality via ref
   useImperativeHandle(
     ref,
     () => ({
+      active: filter.active,
       toggleFilter: handleDrawerToggle,
     }),
-    [handleDrawerToggle],
+    [filter.active, handleDrawerToggle],
   );
 
   ////////////////////////////////////////////////////////////////
