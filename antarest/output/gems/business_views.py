@@ -11,7 +11,7 @@
 # This file is part of the Antares project.
 
 """
-Reading of one location of a GEMS view as a matrix (file layout in `gems_view_files`).
+Reading of one location of a GEMS view as a matrix (file layout in `common`).
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ from antarest.core.exceptions import (
     InvalidGemsVariablesRequest,
     InvalidGemsViewData,
 )
-from antarest.output.filestudy.gems.common import (
+from antarest.output.gems.common import (
     BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
@@ -36,7 +36,7 @@ from antarest.output.filestudy.gems.common import (
     get_business_views_file,
     parse_breakdown_properties,
 )
-from antarest.output.filestudy.gems.units import UNITS_MAPPING
+from antarest.output.gems.units import UNITS_MAPPING
 from antarest.output.model.gems_views import (
     GemsAggregationPattern,
     GemsBreakdownProperties,

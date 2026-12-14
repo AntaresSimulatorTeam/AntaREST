@@ -16,8 +16,8 @@ from pathlib import Path
 import polars as pl
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
-from antarest.output.filestudy.gems.business_views import find_pattern, find_view, scan_view_rows
-from antarest.output.filestudy.gems.common import (
+from antarest.output.gems.business_views import find_pattern, find_view, scan_view_rows
+from antarest.output.gems.common import (
     METRIC_ID_COL,
     METRIC_LOCATION_COL,
     SCENARIO_ID_COL,

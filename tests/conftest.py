@@ -98,7 +98,7 @@ def project_path() -> Path:
 
 @pytest.fixture(scope="session")
 def gems_views_output_dir(project_path: Path) -> Path:
-    return project_path / "tests/output/filestudy/data/20261104-1636eco-gems_views"
+    return project_path / "tests/output/gems/data/20261104-1636eco-gems_views"
 
 
 @pytest.fixture
