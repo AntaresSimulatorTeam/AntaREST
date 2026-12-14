@@ -225,6 +225,10 @@ def test_import_output_override_logs(
         assert storage.get_logs(study_id, f"{EXPECTED_DATE}eco", LogType.STDERR) == "err log"
 
 
+def test_gems_results_are_not_supported(storage: V2OutputStorage) -> None:
+    assert storage.gems is None
+
+
 def test_import_output_time_index(storage: V2OutputStorage, study_id: str, output_path: Path) -> None:
     with db():
         output_name = storage.import_output(study_id, output_path)
@@ -232,19 +236,19 @@ def test_import_output_time_index(storage: V2OutputStorage, study_id: str, outpu
 
         assert storage.output_exists(study_id, f"{EXPECTED_DATE}eco")
 
-        hourly_index = storage.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY)
+        hourly_index = storage.legacy.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY)
         assert hourly_index == MatrixIndex(
             start_date="2018-01-01 00:00:00", steps=168, first_week_size=7, level=MatrixFrequency.HOURLY
         )
-        daily_index = storage.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.DAILY)
+        daily_index = storage.legacy.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.DAILY)
         assert daily_index == MatrixIndex(
             start_date="2018-01-01 00:00:00", steps=7, first_week_size=7, level=MatrixFrequency.DAILY
         )
-        weekly_index = storage.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.WEEKLY)
+        weekly_index = storage.legacy.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.WEEKLY)
         assert weekly_index == MatrixIndex(
             start_date="2018-01-01 00:00:00", steps=1, first_week_size=7, level=MatrixFrequency.WEEKLY
         )
-        monthly_index = storage.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.MONTHLY)
+        monthly_index = storage.legacy.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.MONTHLY)
         assert monthly_index == MatrixIndex(
             start_date="2018-01-01 00:00:00", steps=1, first_week_size=7, level=MatrixFrequency.MONTHLY
         )
@@ -257,7 +261,7 @@ def test_import_output_variable_list(storage: V2OutputStorage, study_id: str, ou
 
         assert storage.output_exists(study_id, f"{EXPECTED_DATE}eco")
 
-        variables_list = storage.get_variables_list(study_id, f"{EXPECTED_DATE}eco")
+        variables_list = storage.legacy.get_variables_list(study_id, f"{EXPECTED_DATE}eco")
         assert variables_list.model_dump() == {
             "mc_all": {
                 "areas": [
@@ -628,8 +632,8 @@ def test_copy_output(
         assert copy_err_logs == ""
 
         # Verify the copied output has the same variables list
-        src_variables = storage.get_variables_list(study_id, f"{EXPECTED_DATE}eco")
-        copy_variables = storage.get_variables_list("my-copy", f"{EXPECTED_DATE}eco")
+        src_variables = storage.legacy.get_variables_list(study_id, f"{EXPECTED_DATE}eco")
+        copy_variables = storage.legacy.get_variables_list("my-copy", f"{EXPECTED_DATE}eco")
         assert copy_variables.model_dump() == src_variables.model_dump()
 
         # Verify the copied output can be exported
@@ -646,8 +650,10 @@ def test_copy_output(
         assert not storage.is_output_archived("my-copy", f"{EXPECTED_DATE}eco")
 
         # Verify the copied output has the same time index
-        src_hourly_index = storage.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY)
-        copy_hourly_index = storage.get_output_time_index("my-copy", f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY)
+        src_hourly_index = storage.legacy.get_output_time_index(study_id, f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY)
+        copy_hourly_index = storage.legacy.get_output_time_index(
+            "my-copy", f"{EXPECTED_DATE}eco", MatrixFrequency.HOURLY
+        )
         assert copy_hourly_index == src_hourly_index
 
         # Verify the copied output can be written to directory
@@ -773,7 +779,7 @@ def test_aggregate_areas_values(
         output_name = storage.import_output(study_id, output_path)
 
         dfs = list(
-            storage.aggregate_output_data(
+            storage.legacy.aggregate_output_data(
                 study_id,
                 output_name,
                 query_file=MCAllAreasQueryFile.VALUES,
@@ -800,7 +806,7 @@ def test_aggregate_with_area_filter(
         output_name = storage.import_output(study_id, output_path)
 
         dfs = list(
-            storage.aggregate_output_data(
+            storage.legacy.aggregate_output_data(
                 study_id,
                 output_name,
                 query_file=MCAllAreasQueryFile.VALUES,
@@ -823,7 +829,7 @@ def test_aggregate_with_column_filter(
         output_name = storage.import_output(study_id, output_path)
 
         dfs = list(
-            storage.aggregate_output_data(
+            storage.legacy.aggregate_output_data(
                 study_id,
                 output_name,
                 query_file=MCAllAreasQueryFile.VALUES,
@@ -847,7 +853,7 @@ def test_aggregate_thermal_clusters(
         output_name = storage.import_output(study_id, output_path)
 
         dfs = list(
-            storage.aggregate_output_data(
+            storage.legacy.aggregate_output_data(
                 study_id,
                 output_name,
                 query_file=MCAllAreasQueryFile.DETAILS,

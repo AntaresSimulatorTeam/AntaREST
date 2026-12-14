@@ -11,32 +11,22 @@
 # This file is part of the Antares project.
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from http import HTTPStatus
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
-import pandas as pd
-import polars as pl
-from fastapi import HTTPException
 from pydantic import ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 from pydantic.alias_generators import to_camel
 
 from antarest.core.serde import AntaresBaseModel
 from antarest.launcher.adapters.abstractlauncher import SimulationLogs
 from antarest.launcher.model import LogType
-from antarest.output.filestudy.model import QueryFileType
-from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
-from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_type import OutputType
+from antarest.output.storage.gems_output_storage import IGemsOutputStorage
+from antarest.output.storage.legacy_output_storage import ILegacyOutputStorage
 from antarest.study.business.model.config.general_model import Mode
-from antarest.study.business.model.gems.view import GemsTimeGranularity
-from antarest.study.model import MatrixFrequency
 from antarest.study.storage.rawstudy.model.filesystem.inode import OriginalFile
-from antarest.study.storage.rawstudy.model.filesystem.root.output.simulation.mode.mcall.digest import DigestUI
 
 logger = logging.getLogger(__name__)
 
@@ -136,18 +126,24 @@ class OutputDetails(AntaresBaseModel):
         return data
 
 
-class DigestNotFoundError(HTTPException):
-    def __init__(self, study_id: str, output_id: str):
-        super().__init__(HTTPStatus.NOT_FOUND, f"Digest file not found for study {study_id} and output {output_id}")
-
-
 class IOutputStorage(ABC):
     """
-    Provides access to stored outputs.
+    Provides access to stored outputs, whatever their content.
+    Reading the results themselves goes through `legacy` or `gems`.
 
     That API must not be dependent on a particular storage implementation, in particular
     on the antares-solver file format.
     """
+
+    @property
+    @abstractmethod
+    def legacy(self) -> ILegacyOutputStorage:
+        """Reading of legacy (antares-solver) results."""
+
+    @property
+    @abstractmethod
+    def gems(self) -> IGemsOutputStorage | None:
+        """Reading of GEMS results, None if this storage does not support them."""
 
     @property
     @abstractmethod
@@ -243,49 +239,6 @@ class IOutputStorage(ABC):
         """Un-archive a study output."""
 
     @abstractmethod
-    def get_digest(self, study_id: str, output_id: str) -> DigestUI:
-        """
-        Digest of the output.
-
-        Raises:
-            DigestNotFoundError: if digest data is absent
-        """
-
-    @abstractmethod
-    def get_output_time_index(self, study_id: str, output_id: str, frequency: MatrixFrequency) -> MatrixIndex:
-        """
-        Get the time index (start date and step count) for output matrices with a given frequency.
-
-        Args:
-            study_id: ID of the study
-            output_id: ID of the output
-            frequency: temporal frequency (hourly, daily, weekly, monthly, annually)
-        Returns:
-            MatrixIndex with start_date, steps, first_week_size and level
-        """
-
-    @abstractmethod
-    def aggregate_output_data(
-        self,
-        study_id: str,
-        output_id: str,
-        query_file: QueryFileType,
-        frequency: MatrixFrequency,
-        ids_to_consider: Sequence[str],
-        columns_names: Sequence[str],
-        mc_years: Sequence[int] | None = None,
-    ) -> Iterator[pl.DataFrame]:
-        """
-        Aggregates output data based on several filtering conditions, as a stream of dataframes.
-        """
-
-    @abstractmethod
-    def get_variables_list(self, study_id: str, output_id: str) -> OutputVariablesList:
-        """
-        Get variables list of this output.
-        """
-
-    @abstractmethod
     def get_logs(self, study_id: str, output_id: str, log_type: LogType) -> str:
         """
         Retrieve logs.
@@ -301,14 +254,6 @@ class IOutputStorage(ABC):
     def get_raw_content(self, study_id: str, output_id: str, url: list[str], formatted: bool) -> Any:
         """
         Retrieves raw content based on a given url
-        """
-
-    @abstractmethod
-    def get_matrix_as_dataframe(
-        self, study_id: str, output_id: str, url: list[str], frequency: MatrixFrequency
-    ) -> pd.DataFrame:
-        """
-        Parses a matrix from a given url and returns it as a dataframe
         """
 
     @abstractmethod
@@ -336,94 +281,4 @@ class IOutputStorage(ABC):
         Raises:
             OutputNotFound: if the unarchived output does not exist.
             OutputFileNotFound: if the file does not exist in the output.
-        """
-
-    @abstractmethod
-    def get_gems_views(self, study_id: str, output_id: str) -> list[GemsTaxonomyViews] | None:
-        """
-        Returns the materialized GEMS views of the output grouped by taxonomy category, with their available locations.
-        Returns None if they have not been materialized yet, see `materialize_gems_views`.
-        The output must not be archived.
-
-        Raises:
-            OutputNotFound: if the unarchived output does not exist.
-            OutputGemsViewsNotFound: if the output does not contain GEMS views.
-        """
-
-    @abstractmethod
-    def materialize_gems_views(self, study_id: str, output_id: str) -> None:
-        """
-        Reads the GEMS views from the output and stores them, to be fetched with `get_gems_views`.
-        The output must not be archived.
-
-        Raises:
-            OutputNotFound: if the unarchived output does not exist.
-            OutputGemsViewsNotFound: if the output does not contain GEMS views.
-        """
-
-    @abstractmethod
-    def get_gems_view_matrix(
-        self,
-        study_id: str,
-        output_id: str,
-        view_id: str,
-        time_granularity: GemsTimeGranularity,
-        metric_location: str,
-        mc_year: int | None,
-    ) -> GemsViewMatrix:
-        """
-        Returns one location of a GEMS view as a matrix: one Monte Carlo year, or the statistics without one.
-
-        Raises:
-            OutputNotFound: if the unarchived output does not exist.
-            OutputGemsViewsNotFound: if the output has no GEMS views.
-            GemsViewsNotMaterialized: if the GEMS views are not materialized.
-            GemsViewNotFound: if there is no view with this id.
-            GemsViewMatrixNotFound: if there is no such pattern, location or file.
-            InvalidGemsViewData: if the view file is invalid.
-        """
-
-    @abstractmethod
-    def get_gems_variables_view(
-        self,
-        study_id: str,
-        output_id: str,
-        view_id: str,
-        time_granularity: GemsTimeGranularity,
-        metric_location: str,
-        metric_id: str,
-        breakdown_properties: dict[str, str] | None = None,
-    ) -> GemsVariablesViewMatrix:
-        """
-        Returns a GEMS view as a matrix for all Monte Carlo years for a pair (metric_id, metric_location)
-
-        Raises:
-            OutputNotFound: if the unarchived output does not exist.
-            OutputGemsViewsNotFound: if the output has no GEMS views.
-            GemsViewsNotMaterialized: if the GEMS views are not materialized.
-            GemsViewNotFound: if there is no view with this id.
-            GemsViewMatrixNotFound: if there is no such pattern, location or file.
-            InvalidGemsViewData: if the view file is invalid.
-        """
-
-    @abstractmethod
-    def scan_gems_view(self, study_id: str, output_id: str, query: GemsViewQuery) -> pl.LazyFrame:
-        """
-        Returns the rows of a GEMS view answering the query, unread.
-
-        Raises:
-            OutputNotFound: if the unarchived output does not exist.
-            OutputGemsViewsNotFound: if the output has no GEMS views.
-            GemsViewsNotMaterialized: if the GEMS views are not materialized.
-            GemsViewNotFound: if there is no view with this id.
-            GemsViewMatrixNotFound: if there is no such pattern or file.
-        """
-
-    @abstractmethod
-    def get_matrix_aggregation_result(
-        self, study_id: str, output_id: str, data_selection: StudyDownloadDTO
-    ) -> MatrixAggregationResultDTO:
-        """
-        Deprecated feature: returns some output data as a possibly large in-memory model.
-        Just another view of the underlying output data, still used by some clients of the API.
         """

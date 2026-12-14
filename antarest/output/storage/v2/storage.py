@@ -13,19 +13,13 @@ import logging
 import shutil
 import tempfile
 import uuid
-from collections.abc import Iterator, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
-import pandas as pd
-import polars as pl
 from typing_extensions import override
 
 from antarest.core.exceptions import (
-    OutputAggregationError,
     OutputAlreadyExists,
-    OutputGemsViewsNotFound,
-    OutputNotFound,
     ShouldNotHappenException,
 )
 from antarest.core.serde.ini_reader import IniReader
@@ -44,18 +38,17 @@ from antarest.output.filestudy.logs import find_simulation_log
 from antarest.output.filestudy.metadata import (
     extract_output_details,
 )
-from antarest.output.filestudy.model import QueryFileType
 from antarest.output.filestudy.variables import extract_variables_list
-from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
-from antarest.output.model.download import MatrixIndex
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_type import OutputType
+from antarest.output.storage.gems_output_storage import IGemsOutputStorage
+from antarest.output.storage.legacy_output_storage import ILegacyOutputStorage
 from antarest.output.storage.output_storage import (
     IOutputStorage,
     OutputDetails,
     OutputMetadata,
     OutputStorageType,
 )
+from antarest.output.storage.v2.legacy_storage import V2LegacyOutputStorage, require_metadata
 from antarest.output.storage.v2.repository import (
     DbOutputMetadataV2,
     OutputV2Repository,
@@ -63,19 +56,14 @@ from antarest.output.storage.v2.repository import (
 from antarest.output.storage.v2.variables_storage import (
     extract_output_to_parquet,
     parquet_output_dir,
-    read_output_from_parquet,
 )
 from antarest.study.business.model.config.general_model import Mode
-from antarest.study.business.model.gems.view import GemsTimeGranularity
-from antarest.study.model import MatrixFrequency
 from antarest.study.storage.rawstudy.model.filesystem.inode import OriginalFile
-from antarest.study.storage.rawstudy.model.filesystem.root.output.simulation.mode.mcall.digest import DigestUI
 from antarest.study.storage.utils import (
     SimulationRangeDefinition,
     extract_output_name,
     fix_study_root,
     get_disk_usage,
-    get_matrix_index,
     parse_simulation_range,
 )
 
@@ -133,17 +121,6 @@ def _extract_simulation_range(output_dir: Path) -> SimulationRangeDefinition:
     return parse_simulation_range(parameters["general"])
 
 
-def _db_metadata_to_simulation_range(metadata: DbOutputMetadataV2) -> SimulationRangeDefinition:
-    return SimulationRangeDefinition(
-        starting_month=metadata.start_month,
-        january_1st_weekday=metadata.january_first_weekday,
-        leap_year=metadata.leap_year,
-        start_day=metadata.start_day,
-        end_day=metadata.end_day,
-        first_weekday=metadata.first_weekday,
-    )
-
-
 def _db_metadata_to_details(metadata: DbOutputMetadataV2) -> OutputDetails:
     return OutputDetails(
         id=metadata.output_name,
@@ -179,15 +156,23 @@ class V2OutputStorage(IOutputStorage):
         self._repository = repository
         self._tmp_dir = tmp_dir
         self._variables_dir = variables_dir
+        self._legacy = V2LegacyOutputStorage(repository, variables_dir)
+
+    @override
+    @property
+    def legacy(self) -> ILegacyOutputStorage:
+        return self._legacy
+
+    @override
+    @property
+    def gems(self) -> IGemsOutputStorage | None:
+        return None
 
     def _get_metadata(self, study_id: str, output_name: str) -> DbOutputMetadataV2 | None:
         return self._repository.get_output_metadata(study_id, output_name)
 
     def _require_metadata(self, study_id: str, output_name: str) -> DbOutputMetadataV2:
-        metadata = self._repository.get_output_metadata(study_id, output_name)
-        if metadata is None:
-            raise OutputNotFound(f"Output {output_name} does not exist.")
-        return metadata
+        return require_metadata(self._repository, study_id, output_name)
 
     @override
     @property
@@ -373,21 +358,6 @@ class V2OutputStorage(IOutputStorage):
         self._repository.save_output_metadata(metadata)
 
     @override
-    def get_digest(self, study_id: str, output_id: str) -> DigestUI:
-        # TODO: at import time, extract and dave either as file or in DB
-        raise NotImplementedError()
-
-    @override
-    def get_variables_list(self, study_id: str, output_id: str) -> OutputVariablesList:
-        """
-        Get variables list of this output.
-        """
-        result = self._repository.get_output_variables_list(study_id, output_id)
-        if not result:
-            raise ValueError(f"Variables list not found for output {study_id}/{output_id}.")
-        return result
-
-    @override
     def write_output_to_dir(self, study_id: str, output_id: str, parent: Path) -> None:
         with tempfile.TemporaryDirectory(dir=self._tmp_dir) as tmp_dir:
             tmp_archive_path = Path(tmp_dir) / "output.zip"
@@ -399,49 +369,12 @@ class V2OutputStorage(IOutputStorage):
         return self._repository.get_log(study_id, output_id, log_type)
 
     @override
-    def get_output_time_index(self, study_id: str, output_id: str, frequency: MatrixFrequency) -> MatrixIndex:
-        metadata = self._require_metadata(study_id, output_id)
-        simulation_range = _db_metadata_to_simulation_range(metadata)
-        return get_matrix_index(simulation_range, is_output=True, level=frequency)
-
-    @override
-    def aggregate_output_data(
-        self,
-        study_id: str,
-        output_id: str,
-        query_file: QueryFileType,
-        frequency: MatrixFrequency,
-        ids_to_consider: Sequence[str],
-        columns_names: Sequence[str],
-        mc_years: Sequence[int] | None = None,
-    ) -> Iterator[pl.DataFrame]:
-        target_dir = parquet_output_dir(self._variables_dir, study_id, output_id)
-        has_data = False
-        for batch in read_output_from_parquet(
-            target_dir, query_file, frequency, ids_to_consider, columns_names, mc_years
-        ):
-            if batch.is_empty():
-                continue
-            has_data = True
-            yield batch
-
-        if not has_data:
-            raise OutputAggregationError(output_id, "No output data matching the criteria were found")
-
-    @override
     def get_disk_usage(self, study_id: str, output_id: str) -> int:
         output_dir = parquet_output_dir(self._variables_dir, study_id, output_id)
         return get_disk_usage(output_dir)
 
     @override
     def get_raw_content(self, study_id: str, output_id: str, url: list[str], formatted: bool) -> Any:
-        # todo: implement this
-        raise NotImplementedError()
-
-    @override
-    def get_matrix_as_dataframe(
-        self, study_id: str, output_id: str, url: list[str], frequency: MatrixFrequency
-    ) -> pd.DataFrame:
         # todo: implement this
         raise NotImplementedError()
 
@@ -456,47 +389,4 @@ class V2OutputStorage(IOutputStorage):
 
     @override
     def read_raw_file(self, study_id: str, output_id: str, path: PurePosixPath) -> bytes:
-        raise NotImplementedError()
-
-    @override
-    def get_gems_views(self, study_id: str, output_id: str) -> list[GemsTaxonomyViews] | None:
-        raise OutputGemsViewsNotFound(output_id)
-
-    @override
-    def materialize_gems_views(self, study_id: str, output_id: str) -> None:
-        raise OutputGemsViewsNotFound(output_id)
-
-    @override
-    def get_gems_view_matrix(
-        self,
-        study_id: str,
-        output_id: str,
-        view_id: str,
-        time_granularity: GemsTimeGranularity,
-        metric_location: str,
-        mc_year: int | None,
-    ) -> GemsViewMatrix:
-        raise OutputGemsViewsNotFound(output_id)
-
-    @override
-    def get_gems_variables_view(
-        self,
-        study_id: str,
-        output_id: str,
-        view_id: str,
-        time_granularity: GemsTimeGranularity,
-        metric_location: str,
-        metric_id: str,
-        breakdown_properties: dict[str, str] | None = None,
-    ) -> GemsVariablesViewMatrix:
-        raise OutputGemsViewsNotFound(output_id)
-
-    @override
-    def scan_gems_view(self, study_id: str, output_id: str, query: GemsViewQuery) -> pl.LazyFrame:
-        raise OutputGemsViewsNotFound(output_id)
-
-    @override
-    def get_matrix_aggregation_result(
-        self, study_id: str, output_id: str, data_selection: StudyDownloadDTO
-    ) -> MatrixAggregationResultDTO:
         raise NotImplementedError()
