@@ -17,8 +17,8 @@ import pytest
 from polars.testing import assert_frame_equal
 
 from antarest.core.exceptions import GemsViewMatrixNotFound
-from antarest.output.filestudy.gems.view_export import scan_view
-from antarest.output.filestudy.gems.views_materialization import extract_gems_views
+from antarest.output.gems.view_export import scan_view
+from antarest.output.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewQuery
 from antarest.study.business.model.gems.view import GemsTimeGranularity
 
