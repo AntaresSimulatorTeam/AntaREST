@@ -14,8 +14,9 @@ from typing_extensions import override
 from antarest.core.config import Config
 from antarest.core.interfaces.cache import ICache
 from antarest.core.remote.remote_executor import IRemoteExecutor
-from antarest.output.storage.file.abstract_storage import AbstractFileOutputStorage, IFileOutputsProvider
-from antarest.output.storage.file.repository import FileOutputRepository
+from antarest.output.storage.file.abstract_storage import AbstractFileOutputStorage
+from antarest.output.storage.file.outputs_provider import IFileOutputsProvider
+from antarest.output.storage.file.repository import FileOutputGemsViewsRepository, FileOutputVariablesRepository
 from antarest.output.storage.output_storage import OutputStorageType
 
 
@@ -30,10 +31,17 @@ class InStudyFileOutputStorage(AbstractFileOutputStorage):
         cache: ICache,
         config: Config,
         remote_executor: IRemoteExecutor,
-        repository: FileOutputRepository,
+        variables_repository: FileOutputVariablesRepository,
+        gems_views_repository: FileOutputGemsViewsRepository,
     ) -> None:
         super().__init__(
-            outputs_provider, cache, config, remote_executor, repository, OutputStorageType.IN_STUDY_FILE_TREE
+            outputs_provider,
+            cache,
+            config,
+            remote_executor,
+            variables_repository,
+            gems_views_repository,
+            OutputStorageType.IN_STUDY_FILE_TREE,
         )
 
     @override

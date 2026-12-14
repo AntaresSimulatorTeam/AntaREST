@@ -29,8 +29,8 @@ from antarest.core.utils.utils import current_time
 from antarest.launcher.model import LogType
 from antarest.output.dbmodel import Output
 from antarest.output.service import IStudyMetadataProvider, OutputService, StudyMetadata
-from antarest.output.storage.file.abstract_storage import FileStudyOutputs, IFileOutputsProvider
 from antarest.output.storage.file.in_study import InStudyFileOutputStorage
+from antarest.output.storage.file.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.output.storage.output_storage import IOutputStorage, OutputMetadata, OutputStorageType
 from antarest.study.model import (
     RawStudy,
@@ -126,7 +126,8 @@ def test_unarchive_output_for_other_workspace_is_executed_on_remote(
         config=Mock(),
         outputs_provider=file_outputs_provider,
         remote_executor=remote_executor,
-        repository=Mock(),
+        variables_repository=Mock(),
+        gems_views_repository=Mock(),
     )
 
     studies_metadata_repository = _studies_repository(study_mock)
@@ -228,7 +229,8 @@ def test_archive_output_locks(tmp_path: Path, command_context: CommandContext) -
         config=Mock(),
         outputs_provider=file_outputs_provider,
         remote_executor=Mock(),
-        repository=Mock(),
+        variables_repository=Mock(),
+        gems_views_repository=Mock(),
     )
 
     studies_metadata_repository = _studies_repository(study_mock)

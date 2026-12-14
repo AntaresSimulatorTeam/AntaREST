@@ -74,9 +74,9 @@ class DbOutputGemsViews(Base):
     views: Mapped[str] = mapped_column(String(), nullable=False)
 
 
-class FileOutputRepository:
+class FileOutputVariablesRepository:
     """
-    DB data for file output storage: stores variables list, variable views definitions and GEMS views.
+    DB data for file output storage: stores the variables list of legacy outputs.
     """
 
     def get_output_variables_list(self, study_id: str, output_id: str) -> OutputVariablesList | None:
@@ -87,6 +87,12 @@ class FileOutputRepository:
         db_model = DbOutputVariables.from_model(study_id, output_id, variables_list)
         db.session.add(db_model)
         db.session.commit()
+
+
+class FileOutputGemsViewsRepository:
+    """
+    DB data for file output storage: stores the views of GEMS outputs.
+    """
 
     def get_output_gems_views(self, study_id: str, output_id: str) -> list[GemsTaxonomyViews] | None:
         """

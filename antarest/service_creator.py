@@ -70,7 +70,7 @@ from antarest.output.repository import OutputRepository
 from antarest.output.service import OutputService
 from antarest.output.storage.file.in_study import InStudyFileOutputStorage
 from antarest.output.storage.file.out_of_study import OutOfStudyFileOutputStorage
-from antarest.output.storage.file.repository import FileOutputRepository
+from antarest.output.storage.file.repository import FileOutputGemsViewsRepository, FileOutputVariablesRepository
 from antarest.output.storage.output_storage import IOutputStorage, OutputStorageType
 from antarest.output.storage.v2.repository import OutputV2Repository
 from antarest.output.storage.v2.storage import V2OutputStorage
@@ -263,13 +263,15 @@ def build_output_service(
     matrix_service: ISimpleMatrixService,
 ) -> OutputService:
     remote_executor = RemoteWorkerExecutor(event_bus, config)
-    repository = FileOutputRepository()
+    variables_repository = FileOutputVariablesRepository()
+    gems_views_repository = FileOutputGemsViewsRepository()
     in_study_file_output_storage = InStudyFileOutputStorage(
         outputs_provider=study_service_as_in_study_file_outputs_provider(study_service),
         cache=cache,
         config=config,
         remote_executor=remote_executor,
-        repository=repository,
+        variables_repository=variables_repository,
+        gems_views_repository=gems_views_repository,
     )
 
     out_of_study_file_output_storage = OutOfStudyFileOutputStorage(
@@ -277,7 +279,8 @@ def build_output_service(
         cache=cache,
         config=config,
         remote_executor=remote_executor,
-        repository=repository,
+        variables_repository=variables_repository,
+        gems_views_repository=gems_views_repository,
     )
 
     storages = build_output_storage_list(config, in_study_file_output_storage, out_of_study_file_output_storage)
