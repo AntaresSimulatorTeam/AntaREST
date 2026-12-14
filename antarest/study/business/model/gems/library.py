@@ -114,7 +114,7 @@ class _GemsModelVariables(GemsBaseModel):
     upper_bound: VariablesBound = None
 
 
-class _GemsModels(GemsBaseModel):
+class GemsModel(GemsBaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: GemsId
@@ -142,4 +142,4 @@ class GemsLibrary(GemsBaseModel):
     version: str | None = None
     taxonomy: str = Field(min_length=1)
     port_types: list[_GemsPortType] = Field(default_factory=list)
-    models: list[_GemsModels] = Field(default_factory=list)
+    models: list[GemsModel] = Field(default_factory=list)
