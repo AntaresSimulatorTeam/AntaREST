@@ -193,8 +193,8 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
             component_parameters.setdefault(parameter_row.component_id, []).append(
                 {
                     "id": parameter_row.parameter_id,
-                    "time-dependent": parameter_row.time_dependent,
-                    "scenario-dependent": parameter_row.scenario_dependent,
+                    "time_dependent": parameter_row.time_dependent,
+                    "scenario_dependent": parameter_row.scenario_dependent,
                     "value": parameter_row.matrix_id if is_dataseries else parameter_row.value,
                 }
             )
@@ -474,7 +474,7 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
     def _raise_the_right_area_connection_exception(
         self, connections: List[GemsAreaConnection], e: IntegrityError
     ) -> NoReturn:
-        self._check_legacy_connections_components_and_ports("area-connections", connections, e)
+        self._check_legacy_connections_components_and_ports("areaConnections", connections, e)
 
         area_ids = set(self.get_impl().get_all_area_ids())
         for connection in connections:
@@ -490,7 +490,7 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
     def _raise_the_right_thermal_capacity_connection_exception(
         self, connections: List[GemsThermalCapacityConnection], e: IntegrityError
     ) -> NoReturn:
-        self._check_legacy_connections_components_and_ports("thermal-capacity-connections", connections, e)
+        self._check_legacy_connections_components_and_ports("thermalCapacityConnections", connections, e)
 
         table = THERMAL_CLUSTER_TABLE
         stmt = select(table.c.area_id, table.c.thermal_id).where(table.c.study_data_id == self._study_data_id)

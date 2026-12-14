@@ -80,7 +80,7 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
             {
                 "id": "library1",
                 "taxonomy": "antares_legacy_taxonomy",
-                "models": [{"id": "model1", "taxonomy-category": "consumption"}],
+                "models": [{"id": "model1", "taxonomyCategory": "consumption"}],
             }
         )
     )

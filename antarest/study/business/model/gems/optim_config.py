@@ -22,8 +22,7 @@ from typing import Annotated, Any, Self, TypeAlias
 from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, PositiveInt, model_validator
 
 from antarest.core.model import GemsId
-from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
+from antarest.study.business.model.gems.base import GemsBaseModel
 from antarest.study.business.model.gems.system import ModelId
 
 _SCENARIO_RANGE_REGEX = re.compile(r"^\s*(\d+)\s*-\s*(\d+)\s*$")  # ex: "4-35"
@@ -60,8 +59,8 @@ def _validate_scenario_entry(value: int | str) -> int | str:
 ScenarioEntry: TypeAlias = Annotated[int | str, AfterValidator(_validate_scenario_entry)]
 
 
-class _GemsTimeScope(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsTimeScope(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     first_time_step: NonNegativeInt = 0
     last_time_step: NonNegativeInt = 0
@@ -69,12 +68,12 @@ class _GemsTimeScope(AntaresBaseModel):
     @model_validator(mode="after")
     def _check_time_steps(self) -> Self:
         if self.last_time_step < self.first_time_step:
-            raise ValueError("'last-time-step' must be greater than or equal to 'first-time-step'")
+            raise ValueError("'lastTimeStep' must be greater than or equal to 'firstTimeStep'")
         return self
 
 
-class _GemsScenarioScope(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsScenarioScope(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     include: list[ScenarioEntry] | None = None
     exclude: list[ScenarioEntry] | None = None
@@ -86,8 +85,8 @@ class SolverName(StrEnum):
     GUROBI = "gurobi"
 
 
-class _GemsSolverOptions(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsSolverOptions(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     name: SolverName = SolverName.HIGHS
     logs: bool = False
@@ -107,8 +106,8 @@ class GemsResolutionMode(StrEnum):
     BENDERS_DECOMPOSITION = "benders-decomposition"
 
 
-class _GemsResolution(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsResolution(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     mode: GemsResolutionMode = GemsResolutionMode.FRONTAL
     block_length: PositiveInt | None = None
@@ -119,12 +118,12 @@ class _GemsResolution(AntaresBaseModel):
     def _check_blocks(self) -> Self:
         block_modes = {GemsResolutionMode.SEQUENTIAL_SUBPROBLEMS, GemsResolutionMode.PARALLEL_SUBPROBLEMS}
         if self.mode in block_modes and self.block_length is None:
-            raise ValueError(f"'block-length' is required for mode '{self.mode}'")
+            raise ValueError(f"'blockLength' is required for mode '{self.mode}'")
 
         if self.mode != GemsResolutionMode.SEQUENTIAL_SUBPROBLEMS:
             if self.block_overlap is not None or self.carry_over_length is not None:
                 raise ValueError(
-                    f"'block-overlap' and 'carry-over-length' are only allowed with mode "
+                    f"'blockOverlap' and 'carryOverLength' are only allowed with mode "
                     f"'{GemsResolutionMode.SEQUENTIAL_SUBPROBLEMS}', not '{self.mode}'"
                 )
             return self
@@ -132,9 +131,9 @@ class _GemsResolution(AntaresBaseModel):
         assert self.block_length is not None  # Just for mypy, we know it's not None here due to the first validation
         overlap = self.block_overlap or 0
         if overlap >= self.block_length:
-            raise ValueError("'block-overlap' must be lower than 'block-length'")
+            raise ValueError("'blockOverlap' must be lower than 'blockLength'")
         if self.carry_over_length is not None and self.carry_over_length > overlap:
-            raise ValueError("'carry-over-length' must be lower than or equal to 'block-overlap'")
+            raise ValueError("'carryOverLength' must be lower than or equal to 'blockOverlap'")
         return self
 
 
@@ -143,8 +142,8 @@ class GemsOutOfBoundsMode(StrEnum):
     DROP = "drop"
 
 
-class GemsOutOfBoundsConstraint(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class GemsOutOfBoundsConstraint(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
     mode: GemsOutOfBoundsMode = GemsOutOfBoundsMode.CYCLIC
@@ -156,14 +155,14 @@ def _check_unique_ids(items: list[Any], context: str) -> None:
         raise ValueError(f"Duplicated ids in {context}")
 
 
-class GemsOutOfBoundsProcessing(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class GemsOutOfBoundsProcessing(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     constraints: list[GemsOutOfBoundsConstraint] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _check_unique(self) -> Self:
-        _check_unique_ids(self.constraints, "'out-of-bounds-processing' constraints")
+        _check_unique_ids(self.constraints, "'outOfBoundsProcessing' constraints")
         return self
 
 
@@ -173,15 +172,15 @@ class GemsDecompositionLocation(StrEnum):
     MASTER_AND_SUBPROBLEMS = "master-and-subproblems"
 
 
-class _GemsDecompositionElement(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsDecompositionElement(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
     location: GemsDecompositionLocation = GemsDecompositionLocation.SUBPROBLEMS
 
 
-class _GemsModelDecomposition(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsModelDecomposition(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     variables: list[_GemsDecompositionElement] = Field(default_factory=list)
     constraints: list[_GemsDecompositionElement] = Field(default_factory=list)
@@ -189,9 +188,9 @@ class _GemsModelDecomposition(AntaresBaseModel):
 
     @model_validator(mode="after")
     def _check_unique(self) -> Self:
-        _check_unique_ids(self.variables, "'model-decomposition' variables")
-        _check_unique_ids(self.constraints, "'model-decomposition' constraints")
-        _check_unique_ids(self.objective_contributions, "'model-decomposition' objective-contributions")
+        _check_unique_ids(self.variables, "'modelDecomposition' variables")
+        _check_unique_ids(self.constraints, "'modelDecomposition' constraints")
+        _check_unique_ids(self.objective_contributions, "'modelDecomposition' objectiveContributions")
         return self
 
 
@@ -207,8 +206,8 @@ class GemsHeuristicElementType(StrEnum):
     VARIABLE_UPPER_BOUND = "variable-upper-bound"
 
 
-class _GemsHeuristicElement(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsHeuristicElement(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     heuristic_element: str
     id: GemsId
@@ -220,8 +219,8 @@ def _check_unique_heuristic_elements(elements: list[_GemsHeuristicElement], cont
         raise ValueError(f"Heuristic elements must appear only once in {context}")
 
 
-class _GemsHeuristic(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsHeuristic(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsHeuristicId
     inputs: list[_GemsHeuristicElement]
@@ -241,8 +240,8 @@ class _GemsHeuristic(AntaresBaseModel):
         return self
 
 
-class GemsOptimConfigModel(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsOptimConfigModel(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: ModelId
     out_of_bounds_processing: GemsOutOfBoundsProcessing | None = None
@@ -256,8 +255,8 @@ class GemsOptimConfigModel(AntaresBaseModel):
         return self
 
 
-class GemsOptimConfig(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsOptimConfig(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     time_scope: _GemsTimeScope | None = None
     scenario_scope: _GemsScenarioScope | None = None

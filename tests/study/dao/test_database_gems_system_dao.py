@@ -132,7 +132,7 @@ def test_save_components_fully_replaces_existing_ones(dao_10_2: StudyDao) -> Non
             "id": "comp1",
             "model": "andromede-v1-models-weo-hybrid.dsr",
             "parameters": [
-                {"id": "param4", "time-dependent": False, "scenario-dependent": False, "value": 7.0},
+                {"id": "param4", "timeDependent": False, "scenarioDependent": False, "value": 7.0},
             ],
         }
     )
@@ -141,7 +141,7 @@ def test_save_components_fully_replaces_existing_ones(dao_10_2: StudyDao) -> Non
             "id": "comp3",
             "model": "andromede-v1-models-weo-hybrid.electrolyser",
             "parameters": [
-                {"id": "param5", "time-dependent": False, "scenario-dependent": False, "value": 8.0},
+                {"id": "param5", "timeDependent": False, "scenarioDependent": False, "value": 8.0},
             ],
             "properties": [
                 {"id": "prop4", "value": "third_component"},
@@ -202,7 +202,7 @@ def test_connections_can_link_2_ports_of_the_same_component(dao_10_2: StudyDao) 
             "models": [
                 {
                     "id": "dsr",
-                    "taxonomy-category": "consumption",
+                    "taxonomyCategory": "consumption",
                     "properties": [],
                     "parameters": [],
                     "ports": [{"id": "port1", "type": "flow"}, {"id": "port2", "type": "flow"}],
@@ -372,17 +372,17 @@ def test_deleting_a_cluster_removes_its_connections(dao_10_2: StudyDao) -> None:
             {
                 "id": "sys_id",
                 "components": [{"id": "electrolyser", "model": "andromede-v1-models-weo-hybrid.electrolyser"}],
-                "area-connections": [{"component": "electrolyser", "port": "hydrogen_port", "area": "west"}],
-                "thermal-capacity-connections": [
+                "areaConnections": [{"component": "electrolyser", "port": "hydrogen_port", "area": "west"}],
+                "thermalCapacityConnections": [
                     {
                         "component": "electrolyser",
                         "port": "power_port",
-                        "thermal-component": {"area": "west", "cluster-id": "gas_cluster"},
+                        "thermalComponent": {"area": "west", "clusterId": "gas_cluster"},
                     },
                     {
                         "component": "electrolyser",
                         "port": "hydrogen_port",
-                        "thermal-component": {"area": "west", "cluster-id": "coal_cluster"},
+                        "thermalComponent": {"area": "west", "clusterId": "coal_cluster"},
                     },
                 ],
             }
@@ -436,60 +436,60 @@ def test_deleting_an_area_removes_its_connections_and_the_ones_of_its_clusters(d
     "section, connections, error_msg",
     [
         pytest.param(
-            "area-connections",
+            "areaConnections",
             [{"component": "unknown", "port": "power_port", "area": "west"}],
-            "area-connections: component 'unknown' does not exist",
+            "areaConnections: component 'unknown' does not exist",
             id="unknown_component",
         ),
         pytest.param(
-            "area-connections",
+            "areaConnections",
             [{"component": "dsr", "port": "balance_port", "area": "unknown"}],
             "Component 'dsr' is connected to a non-existing area 'unknown'",
             id="unknown_area",
         ),
         pytest.param(
-            "thermal-capacity-connections",
+            "thermalCapacityConnections",
             [
                 {
                     "component": "dsr",
                     "port": "balance_port",
-                    "thermal-component": {"area": "west", "cluster-id": "unknown"},
+                    "thermalComponent": {"area": "west", "clusterId": "unknown"},
                 }
             ],
             "Component 'dsr' is connected to a non-existing thermal cluster 'unknown' in area 'west'",
             id="unknown_cluster",
         ),
         pytest.param(
-            "thermal-capacity-connections",
+            "thermalCapacityConnections",
             [
                 {
                     "component": "dsr",
                     "port": "balance_port",
-                    "thermal-component": {"area": "unknown", "cluster-id": "gas_cluster"},
+                    "thermalComponent": {"area": "unknown", "clusterId": "gas_cluster"},
                 }
             ],
             "Component 'dsr' is connected to a non-existing thermal cluster 'gas_cluster' in area 'unknown'",
             id="unknown_cluster_area",
         ),
         pytest.param(
-            "thermal-capacity-connections",
+            "thermalCapacityConnections",
             [
                 {
                     "component": "dsr",
                     "port": "balance_port",
-                    "thermal-component": {"area": "West", "cluster-id": "Gas_Cluster"},
+                    "thermalComponent": {"area": "West", "clusterId": "Gas_Cluster"},
                 }
             ],
             "Component 'dsr' is connected to a non-existing thermal cluster 'Gas_Cluster' in area 'west'",
             id="cluster_id_not_lowercased",
         ),
         pytest.param(
-            "area-connections",
+            "areaConnections",
             [
                 {"component": "dsr", "port": "balance_port", "area": "west"},
                 {"component": "dsr", "port": "balance_port", "area": "west-h2"},
             ],
-            "area-connections: port 'balance_port' of component 'dsr' is connected more than once",
+            "areaConnections: port 'balance_port' of component 'dsr' is connected more than once",
             id="port_connected_twice",
         ),
     ],
@@ -554,11 +554,11 @@ def test_cannot_delete_area_whose_clusters_are_connected_to_gems_in_filesystem_s
         {
             "id": "sys_id",
             "components": [{"id": "electrolyser", "model": "andromede-v1-models-weo-hybrid.electrolyser"}],
-            "thermal-capacity-connections": [
+            "thermalCapacityConnections": [
                 {
                     "component": "electrolyser",
                     "port": "power_port",
-                    "thermal-component": {"area": "west", "cluster-id": "gas_cluster"},
+                    "thermalComponent": {"area": "west", "clusterId": "gas_cluster"},
                 }
             ],
         }
@@ -648,7 +648,7 @@ def _create_component_with_data_series_path(
     dao: StudyDao, component_id: str, parameter_id: str, csv_path: Path
 ) -> GemsComponent:
     parameter = GemsParameters.model_validate(
-        {"id": parameter_id, "time-dependent": True, "scenario-dependent": False, "value": str(csv_path)},
+        {"id": parameter_id, "timeDependent": True, "scenarioDependent": False, "value": str(csv_path)},
     )
     add_file_content_to_matrix_store(dao, parameter, csv_path)
 

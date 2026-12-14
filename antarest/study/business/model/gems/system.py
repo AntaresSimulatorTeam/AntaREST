@@ -20,12 +20,11 @@ from antarest.core.exceptions import (
     GemsParameterValueIsNotConstantButShouldBe,
 )
 from antarest.core.model import LowerCaseStr
-from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 
-class GemsParameters(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsParameters(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     time_dependent: bool
@@ -58,8 +57,8 @@ class GemsParameters(AntaresBaseModel):
         return str(self.value)
 
 
-class _GemsProperties(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsProperties(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     value: str
@@ -76,8 +75,8 @@ class IntegerStrategyHeuristicId(StrEnum):
     ACCURATE = "accurate"
 
 
-class _IntegerStrategy(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _IntegerStrategy(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: IntegerStrategyId
     heuristic_id: IntegerStrategyHeuristicId | None = None
@@ -85,10 +84,10 @@ class _IntegerStrategy(AntaresBaseModel):
     @model_validator(mode="after")
     def validate_integer_strategy(self) -> Self:
         if self.id == IntegerStrategyId.HEURISTIC and self.heuristic_id is None:
-            raise ValueError("heuristic-id is required when id is 'heuristic'")
+            raise ValueError("heuristicId is required when id is 'heuristic'")
 
         if self.heuristic_id is not None and self.id != IntegerStrategyId.HEURISTIC:
-            raise ValueError("heuristic-id is forbidden when id is not 'heuristic'")
+            raise ValueError("heuristicId is forbidden when id is not 'heuristic'")
 
         return self
 
@@ -102,8 +101,8 @@ def split_library_and_model_id(model_id: ModelId) -> tuple[str, str]:
     return library_id, model_id
 
 
-class GemsComponent(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsComponent(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     model: ModelId
@@ -113,8 +112,8 @@ class GemsComponent(AntaresBaseModel):
     properties: List[_GemsProperties] = []
 
 
-class GemsComponentConnection(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case, frozen=True)
+class GemsComponentConnection(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     component1: str
     component2: str
@@ -122,8 +121,8 @@ class GemsComponentConnection(AntaresBaseModel):
     port2: str
 
 
-class GemsAreaConnection(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsAreaConnection(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     component: str
     port: str
@@ -131,28 +130,28 @@ class GemsAreaConnection(AntaresBaseModel):
     area: LowerCaseStr
 
 
-class _GemsThermalComponent(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsThermalComponent(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     # Antares Simulator lowercases the area, but matches the cluster id exactly
     area: LowerCaseStr
     cluster_id: str
 
 
-class GemsThermalCapacityConnection(AntaresBaseModel):
+class GemsThermalCapacityConnection(GemsBaseModel):
     """
     Connects a port of a GEMS component to a legacy thermal cluster, whose capacity is replaced by the port field.
     """
 
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+    model_config = ConfigDict(extra="forbid")
 
     component: str
     port: str
     thermal_component: _GemsThermalComponent
 
 
-class GemsSystem(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="allow", alias_generator=to_kebab_case)
+class GemsSystem(GemsBaseModel):
+    model_config = ConfigDict(extra="allow")
 
     id: str
     description: str | None = None
