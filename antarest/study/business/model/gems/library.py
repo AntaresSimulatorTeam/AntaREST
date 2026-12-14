@@ -115,7 +115,7 @@ class _GemsModelVariables(AntaresBaseModel):
     upper_bound: VariablesBound = None
 
 
-class _GemsModels(AntaresBaseModel):
+class GemsModel(AntaresBaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
 
     id: GemsId
@@ -143,4 +143,4 @@ class GemsLibrary(AntaresBaseModel):
     version: str | None = None
     taxonomy: str = Field(min_length=1)
     port_types: list[_GemsPortType] = Field(default_factory=list)
-    models: list[_GemsModels] = Field(default_factory=list)
+    models: list[GemsModel] = Field(default_factory=list)
