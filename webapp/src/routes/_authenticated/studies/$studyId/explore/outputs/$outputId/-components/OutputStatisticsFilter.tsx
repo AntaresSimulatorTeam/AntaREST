@@ -44,6 +44,7 @@ function OutputStatisticsFilter<T extends string>({ options, value, onChange }: 
           labelPlacement="top"
           value={value.includes(stat)}
           size="extra-small"
+          color="default"
           onChange={(_, checked) =>
             onChange(checked ? [...value, stat] : value.filter((item) => item !== stat))
           }

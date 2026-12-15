@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import "../../../../-shared/__tests__/setup";
+import "../../-shared/__tests__/setup";
 
 import studySyntheses from "@/redux/ducks/studySyntheses";
 import { getOutputs } from "@/services/api/studies/outputs";
@@ -27,8 +27,8 @@ import { Provider } from "react-redux";
 import {
   createOutputTestRouter,
   preloadOutputViewer,
-} from "../../../../-shared/__tests__/createOutputTestRouter";
-import { output } from "../../../../-shared/__tests__/fixtures";
+} from "../../-shared/__tests__/createOutputTestRouter";
+import { output } from "../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/studies/outputs", () => ({ getOutputs: vi.fn() }));
 vi.mock("@/services/api/studies/outputs/gemsViews", () => ({
@@ -45,7 +45,7 @@ vi.mock("@/services/api/study", () => ({
     districts: {},
   }),
 }));
-vi.mock("../../OutputMatrixViewer", () => ({
+vi.mock("../-components/OutputMatrixViewer", () => ({
   default: ({ item }: { item: { id: string } }) => <p>Matrix for {item.id}</p>,
 }));
 
