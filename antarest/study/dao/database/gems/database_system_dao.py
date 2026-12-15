@@ -509,7 +509,11 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
         raise ValueError("The thermal capacity connections table is not filled as it should") from e
 
     @override
-    def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
+    def does_component_parameter_exist(self, component_id: str, parameter_id: str) -> bool:
+        parameter_row = self._get_component_parameter_row(component_id, parameter_id)
+        return parameter_row is not None
+
+    def _get_component_parameter_row(self, component_id: str, parameter_id: str) -> Row[tuple[Any]] | None:
         study_data_id = self._study_data_id
         session = self._db_session
 
@@ -519,6 +523,11 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
             GEMS_COMPONENT_PARAMETERS_TABLE.c.parameter_id == parameter_id,
         )
         parameter_row = session.execute(stmt).fetchone()
+        return parameter_row
+
+    @override
+    def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
+        parameter_row = self._get_component_parameter_row(component_id, parameter_id)
         if parameter_row is None:
             raise GemsParameterNotFound(f"Parameter '{parameter_id}' not found for component '{component_id}'")
         if parameter_row.matrix_id is None:

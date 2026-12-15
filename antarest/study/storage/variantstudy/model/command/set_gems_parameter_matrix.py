@@ -29,7 +29,7 @@ from antarest.study.storage.variantstudy.model.command_listener.command_listener
 from antarest.study.storage.variantstudy.model.model import CommandDTO
 
 
-class SetGemsParameterMatrix(ICommand):
+class ReplaceGemsComponentParameterMatrix(ICommand):
     """
     Command used to replace the matrix referenced by a time-/scenario-dependent GEMS component parameter.
     """

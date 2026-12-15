@@ -11,14 +11,19 @@
 # This file is part of the Antares project.
 from polars import DataFrame
 
-from antarest.core.exceptions import GemsInvalidParameterValue, GemsParameterValueIsConstantButShouldNotBe
+from antarest.core.exceptions import (
+    GemsInvalidParameterValue,
+    GemsParameterNotFound,
+)
 from antarest.matrixstore.model import MatrixData
 from antarest.study.business.study_interface import StudyInterface
-from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import SetGemsParameterMatrix
+from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import (
+    ReplaceGemsComponentParameterMatrix,
+)
 from antarest.study.storage.variantstudy.model.command_context import CommandContext
 
 
-class GemsInputMatrixManagement:
+class GemsSystemManagement:
     """
     Interface for managing input matrices in the study.
     """
@@ -26,7 +31,7 @@ class GemsInputMatrixManagement:
     def __init__(self, command_context: CommandContext) -> None:
         self._command_context = command_context
 
-    def get_gems_matrix(self, study: StudyInterface, component_id: str, parameter_id: str) -> DataFrame:
+    def get_component_matrix(self, study: StudyInterface, component_id: str, parameter_id: str) -> DataFrame:
         """
         Fetches the input matrix related to a GEMS component parameter for a given study.
 
@@ -40,7 +45,7 @@ class GemsInputMatrixManagement:
         """
         return study.get_study_dao().get_parameter_series(component_id, parameter_id)
 
-    def set_gems_matrix(
+    def set_component_matrix(
         self,
         study: StudyInterface,
         component_id: str,
@@ -66,14 +71,10 @@ class GemsInputMatrixManagement:
                 f"Parameter '{parameter_id}' must be time- and/or scenario-dependent to hold a matrix value"
             )
 
-        # Ensures the component/parameter exists (and that GEMS is available for this study), reusing the
-        # read-only DAO check. A constant value is fine here, since we're about to replace it with a matrix.
-        try:
-            study.get_study_dao().get_parameter_series(component_id, parameter_id)
-        except GemsParameterValueIsConstantButShouldNotBe:
-            pass
+        if not study.get_study_dao().does_component_parameter_exist(component_id, parameter_id):
+            raise GemsParameterNotFound(f"Parameter '{parameter_id}' does not exist for component '{component_id}'")
 
-        command = SetGemsParameterMatrix(
+        command = ReplaceGemsComponentParameterMatrix(
             component_id=component_id,
             parameter_id=parameter_id,
             time_dependent=time_dependent,
