@@ -21,7 +21,7 @@ from starlette.testclient import TestClient
 from antarest.core.serde.json import from_json
 from antarest.core.tasks.model import TaskStatus
 from antarest.core.utils.fastapi_sqlalchemy import db
-from antarest.output.storage.file.repository import DbOutputVariables
+from antarest.output.storage.legacy.repository import DbOutputVariables
 from antarest.output.variable_view.db import OutputVariablesViewsModel
 from antarest.study.model import MatrixFrequency
 from tests.integration.assets import ASSETS_DIR as INTEGRATION_ASSETS_DIR

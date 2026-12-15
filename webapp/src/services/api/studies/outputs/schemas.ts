@@ -16,7 +16,7 @@ import z from "zod";
 
 const modeSchema = z.enum(["Economy", "Adequacy", "Expansion"]);
 
-const storageTypeSchema = z.enum(["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE", "V2"]);
+const storageTypeSchema = z.enum(["IN_STUDY_FILE_TREE", "OUT_OF_STUDY_FILE_TREE"]);
 
 const outputTypeSchema = z.enum(["LEGACY", "GEMS_VIEWS"]);
 

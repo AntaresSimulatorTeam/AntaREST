@@ -29,8 +29,8 @@ from antarest.core.utils.archives import ArchiveFormat, archive_dir
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.matrixstore.repository import MatrixContentRepository, MatrixRepository
 from antarest.matrixstore.service import MatrixService
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
-from antarest.output.storage.file.outputs_provider import FileStudyOutputs, IFileOutputsProvider
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.study.business.model.thermal_cluster_model import ThermalClusterCreation
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.dao.database.models.area import RESERVES_TABLE

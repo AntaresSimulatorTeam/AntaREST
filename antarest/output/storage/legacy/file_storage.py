@@ -26,14 +26,14 @@ from antarest.output.filestudy.model import QueryFileType, find_mode_dir
 from antarest.output.filestudy.variables import extract_variables_list
 from antarest.output.model import MatrixAggregationResultDTO, OutputVariablesList, StudyDownloadDTO
 from antarest.output.model.download import MatrixIndex
-from antarest.output.storage.file.outputs_provider import (
+from antarest.output.storage.legacy.repository import FileOutputVariablesRepository
+from antarest.output.storage.legacy.storage import DigestNotFoundError, ILegacyOutputStorage
+from antarest.output.storage.outputs_provider import (
     IFileOutputsProvider,
     get_archived_output_path,
     get_output_path,
     is_output_archived,
 )
-from antarest.output.storage.file.repository import FileOutputVariablesRepository
-from antarest.output.storage.legacy_output_storage import DigestNotFoundError, ILegacyOutputStorage
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.model import MatrixFrequency
 from antarest.study.storage.rawstudy.model.filesystem.config.files import parse_single_output

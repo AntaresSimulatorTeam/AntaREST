@@ -66,7 +66,6 @@ class TestArchiveOldStudiesIntegration:
                 output = next(o for o in services.output_service.list_outputs(study_id) if o.id == output_id)
                 assert not output.archived
 
-    @pytest.mark.parametrize("storage_type", [OutputStorageType.OUT_OF_STUDY_FILE_TREE, OutputStorageType.V2])
     @pytest.mark.parametrize("dry_run", [False, True])
     def test_inactive_variant_preserves_outputs_until_the_unarchiving_threshold(
         self,
@@ -74,7 +73,6 @@ class TestArchiveOldStudiesIntegration:
         services: Services,
         output_zip: Path,
         tmp_path: Path,
-        storage_type: OutputStorageType,
         dry_run: bool,
     ) -> None:
         response = admin_client.post("/v1/studies", params={"name": "Parent study"})
@@ -85,7 +83,9 @@ class TestArchiveOldStudiesIntegration:
         variant_id = response.json()
         with current_user_context(DEFAULT_ADMIN_USER):
             with db(), output_zip.open("rb") as output_file:
-                output_id = services.output_service.import_output(variant_id, output_file, storage_type=storage_type)
+                output_id = services.output_service.import_output(
+                    variant_id, output_file, storage_type=OutputStorageType.OUT_OF_STUDY_FILE_TREE
+                )
             assert output_id is not None
             for action in (services.output_service.archive_output, services.output_service.unarchive_output):
                 with db():
@@ -116,11 +116,10 @@ class TestArchiveOldStudiesIntegration:
             result = archive_old_studies(services.study, services.output_service, 60, 7, dry_run, tmp_path)
 
             assert result.status == BackGroundTaskStatus.SUCCESS
-            eligible = storage_type != OutputStorageType.V2
-            assert result.archived_outputs == int(eligible)
+            assert result.archived_outputs == 1
             with db():
                 output = next(o for o in services.output_service.list_outputs(variant_id) if o.id == output_id)
-                assert output.archived is (eligible and not dry_run)
+                assert output.archived is (not dry_run)
 
     def test_study_is_archived_only_when_its_variants_are_inactive_too(
         self, admin_client: TestClient, services: Services, output_zip: Path, tmp_path: Path

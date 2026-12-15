@@ -18,7 +18,6 @@ from antarest.core.tasks.model import TaskStatus
 from tests.integration.utils import wait_task_completion
 
 
-@pytest.mark.parametrize("storage_type", ["in_study", "outside_study"], indirect=True)
 @pytest.mark.usefixtures("storage_type")
 def test_output_raw_files(client: TestClient, user_access_token: str, internal_study_id: str) -> None:
     client.headers = {"Authorization": f"Bearer {user_access_token}"}
@@ -94,7 +93,6 @@ def test_output_raw_files(client: TestClient, user_access_token: str, internal_s
     assert res.json()["exception"] == "UnsupportedOperationOnArchivedOutput"
 
 
-@pytest.mark.parametrize("storage_type", ["in_study", "outside_study"], indirect=True)
 @pytest.mark.usefixtures("storage_type")
 def test_output_raw_files_path_traversal(
     client: TestClient, user_access_token: str, internal_study_id: str, tmp_path: Path
