@@ -134,6 +134,12 @@ class FileStudyGemsSystemDao(GemsSystemDao, ABC):
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 
     @override
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
+
+    @override
     def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 

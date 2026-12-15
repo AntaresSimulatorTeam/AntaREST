@@ -74,6 +74,13 @@ class GemsSystemManagement:
         if not study.get_study_dao().does_component_parameter_exist(component_id, parameter_id):
             raise GemsParameterNotFound(f"Parameter '{parameter_id}' does not exist for component '{component_id}'")
 
+        if not study.get_study_dao().are_parameter_flags_valid(
+            component_id, parameter_id, time_dependent, scenario_dependent
+        ):
+            raise GemsInvalidParameterValue(
+                f"Invalid combination of time- and scenario-dependent flags for parameter '{parameter_id}' of component '{component_id}'"
+            )
+
         command = ReplaceGemsComponentParameterMatrix(
             component_id=component_id,
             parameter_id=parameter_id,

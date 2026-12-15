@@ -36,7 +36,10 @@ from antarest.study.business.model.gems.system import (
 )
 from antarest.study.dao.api.gems_system_dao import GemsSystemDao
 from antarest.study.dao.database.dao_context import DatabaseDaoBase
-from antarest.study.dao.database.models.gems.library import GEMS_MODELS_PORTS_TABLE
+from antarest.study.dao.database.models.gems.library import (
+    GEMS_MODELS_PARAMETERS_TABLE,
+    GEMS_MODELS_PORTS_TABLE,
+)
 from antarest.study.dao.database.models.gems.system import (
     GEMS_AREA_CONNECTIONS_TABLE,
     GEMS_COMPONENT_CONNECTIONS_TABLE,
@@ -512,6 +515,28 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
     def does_component_parameter_exist(self, component_id: str, parameter_id: str) -> bool:
         parameter_row = self._get_component_parameter_row(component_id, parameter_id)
         return parameter_row is not None
+
+    @override
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        components_library_and_model = self._get_components_library_and_model()
+        lib_id, model_id = components_library_and_model[component_id]
+
+        stmt = select(GEMS_MODELS_PARAMETERS_TABLE).where(
+            GEMS_MODELS_PARAMETERS_TABLE.c.library_id == lib_id,
+            GEMS_MODELS_PARAMETERS_TABLE.c.model_id == model_id,
+            GEMS_MODELS_PARAMETERS_TABLE.c.parameter_id == parameter_id,
+        )
+        parameter_row = self._db_session.execute(stmt).fetchone()
+
+        if parameter_row is None:
+            raise GemsParameterNotFound(f"Parameter '{parameter_id}' not found for component '{component_id}'")
+
+        is_time_dependent_valid = parameter_row.time_dependent or not time_dependent
+        is_scenario_dependent_valid = parameter_row.scenario_dependent or not scenario_dependent
+
+        return is_time_dependent_valid and is_scenario_dependent_valid
 
     def _get_component_parameter_row(self, component_id: str, parameter_id: str) -> Row[tuple[Any]] | None:
         study_data_id = self._study_data_id

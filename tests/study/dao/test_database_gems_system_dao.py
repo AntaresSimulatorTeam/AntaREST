@@ -697,6 +697,35 @@ def test_set_parameter_series_raises_when_dependency_flags_are_both_false(
         dao.set_parameter_series("dsr", "max_load", time_dependent=False, scenario_dependent=False, matrix_id=matrix_id)
 
 
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_are_parameter_flags_valid(dao_10_2: StudyDao, matrix_service: ISimpleMatrixService) -> None:
+    dao = dao_10_2
+    add_system_file_to_study_dao(dao)
+
+    # When both flags are True, all possible flag combinations are valid
+    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=True, scenario_dependent=False)
+    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=False, scenario_dependent=True)
+    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=True, scenario_dependent=True)
+    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=False, scenario_dependent=False)
+
+    # When both flags are False, the only valid combination is when the parameter is not time- and scenario-dependent
+    assert dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=False, scenario_dependent=False)
+    assert (
+        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=False, scenario_dependent=True)
+        is False
+    )
+    assert (
+        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=True, scenario_dependent=True) is False
+    )
+    assert (
+        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=True, scenario_dependent=False)
+        is False
+    )
+
+    with pytest.raises(GemsParameterNotFound, match="Parameter 'non_existing_parameter' not found for component 'dsr'"):
+        dao.are_parameter_flags_valid("dsr", "non_existing_parameter", time_dependent=True, scenario_dependent=True)
+
+
 def _create_component_with_data_series_path(
     dao: StudyDao, component_id: str, parameter_id: str, csv_path: Path
 ) -> GemsComponent:

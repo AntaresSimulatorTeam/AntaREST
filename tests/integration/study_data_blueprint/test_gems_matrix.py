@@ -10,6 +10,9 @@
 #
 # This file is part of the Antares project.
 
+from typing import Any
+
+import pytest
 from starlette.testclient import TestClient
 
 from antarest.core.utils.fastapi_sqlalchemy import db
@@ -158,3 +161,41 @@ def test_set_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestCl
         "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
         "exception": "GemsUnavailableForFileSystemStudies",
     }
+
+
+@pytest.mark.parametrize(
+    "flags, status_code",
+    [
+        ({"time_dependent": False, "scenario_dependent": False}, 400),
+        ({"time_dependent": "not_a_bool", "scenario_dependent": True}, 422),
+        ({"time_dependent": True, "scenario_dependent": "not_a_bool"}, 422),
+        ({"time_dependent": True}, 422),
+        ({}, 422),
+    ],
+)
+def test_set_gems_matrix_with_invalid_flags_does_not_save(
+    flags: dict[str, Any], status_code: int, study_service: StudyService, admin_client: TestClient
+) -> None:
+    client = admin_client
+    study_id = client.post(
+        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "database"}
+    ).json()
+
+    with db():
+        study = study_service.get_study(study_id)
+        dao = study_service.storage_service.raw_study_service.get_study_dao(study)
+        add_system_file_to_study_dao(dao)
+
+    matrix_url = f"/v1/studies/{study_id}/components/dsr/parameters/max_load/matrix"
+    initial = client.get(matrix_url)
+    assert initial.status_code == 200
+
+    res = client.put(matrix_url, params=flags, json=[[1.1], [2.2], [3.3]])
+    assert res.status_code == status_code
+    if status_code == 400:
+        assert res.json()["exception"] == "GemsInvalidParameterValue"
+
+    # Nothing was saved: the matrix is unchanged
+    after = client.get(matrix_url)
+    assert after.status_code == 200
+    assert after.json() == initial.json()

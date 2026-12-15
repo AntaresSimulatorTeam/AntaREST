@@ -1030,6 +1030,12 @@ class ReadOnlyAdapter(ReadOnlyStudyDao):
         return self._adaptee.does_component_parameter_exist(component_id, parameter_id)
 
     @override
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        return self._adaptee.are_parameter_flags_valid(component_id, parameter_id, time_dependent, scenario_dependent)
+
+    @override
     def get_parameter_series(self, component_id: str, parameter_id: str) -> pl.DataFrame:
         return self._adaptee.get_parameter_series(component_id, parameter_id)
 

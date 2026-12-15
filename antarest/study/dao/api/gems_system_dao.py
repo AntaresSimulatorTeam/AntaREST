@@ -31,6 +31,12 @@ class ReadOnlyGemsSystemDao(ABC):
         raise NotImplementedError()
 
     @abstractmethod
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        raise NotImplementedError()
+
+    @abstractmethod
     def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
         """
         Returns the matrix referenced by a time-/scenario-dependent parameter.
