@@ -16,6 +16,7 @@ import MatrixFilterButton from "@/components/Matrix/components/MatrixFilter/Matr
 import SimpleLoader from "@/components/loaders/SimpleLoader";
 import ErrorView from "@/components/page/ErrorView";
 import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
+import { flexContentSx } from "@/components/styles";
 import { outputQueries } from "@/queries/outputs/queries";
 import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsViews/types";
 import { getErrorMessage } from "@/utils/apiUtils";
@@ -99,7 +100,7 @@ function GemsResultMatrix({ params, selectors }: Props) {
     <>
       {toolbar}
       <RefetchErrorAlert isRefetchError={matrix.isRefetchError} error={error} action={retry} />
-      <Box sx={{ flex: 1, minHeight: 0 }}>
+      <Box sx={flexContentSx}>
         <GemsResultGrid
           ref={drawer.ref}
           params={params}

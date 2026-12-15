@@ -22,7 +22,7 @@ export type AggregateType = (typeof Aggregate)[keyof typeof Aggregate];
 export type TimeFrequencyType = (typeof TimeFrequency)[keyof typeof TimeFrequency];
 
 export type DateIncrementFunction = (date: Date, amount: number) => Date;
-export type FormatFunction = (date: Date, firstWeekSize?: number) => string;
+export type FormatFunction = (date: Date, firstWeekSize: number) => string;
 export type RowCountSource = "matrixIndex" | "dataLength";
 
 // TODO: replace all accessed matrix arrays `number[][]` by NonEmptyMatrix tuple
@@ -30,13 +30,13 @@ export type RowCountSource = "matrixIndex" | "dataLength";
 export type NonEmptyMatrix = NonEmptyArray<NonEmptyArray<number>>;
 
 /**
- * Packs together actual datetimes and some metadata
- * that can be useful for filtering/formatting
+ * Dates and formatting metadata for the matrix's built-in date column.
+ * A custom row header can supply its dates to the filters independently.
  */
 export interface DateTimes {
   values: Date[];
   /** Only needed to format legacy week numbers. */
-  first_week_size?: number;
+  first_week_size: number;
   level: TimeFrequencyType;
 }
 

@@ -23,13 +23,8 @@ import useOutputContext from "../../../../-hooks/useOutputContext";
 import { isAreaOrDistrict } from "../../../../-utils";
 import { outputAutocompleteSlots } from "../../../styles";
 import { isClusterDataType } from "../../utils";
+import { resultFilterStyles } from "../styles";
 import { getClusters, getVariables } from "./utils";
-
-const autocompleteSx = {
-  width: 200,
-  maxWidth: 1,
-  "& input": { fontSize: "body2.fontSize", height: "auto" },
-};
 
 function VariablesFilters() {
   const { t } = useTranslation();
@@ -121,7 +116,7 @@ function VariablesFilters() {
           noOptionsText={t("study.outputs.noClusters")}
           size="extra-small"
           slotProps={outputAutocompleteSlots}
-          sx={autocompleteSx}
+          sx={resultFilterStyles.autocomplete}
           renderInput={(params) => (
             <StringFE {...params} label={getClusterFieldLabel()} size="extra-small" />
           )}
@@ -137,7 +132,7 @@ function VariablesFilters() {
         noOptionsText={t("study.outputs.noVariables")}
         size="extra-small"
         slotProps={outputAutocompleteSlots}
-        sx={autocompleteSx}
+        sx={resultFilterStyles.autocomplete}
         renderInput={(params) => (
           <StringFE {...params} label={t("study.outputs.variable")} size="extra-small" />
         )}

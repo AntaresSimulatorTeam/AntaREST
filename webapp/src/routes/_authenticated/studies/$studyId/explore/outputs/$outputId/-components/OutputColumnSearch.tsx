@@ -13,9 +13,11 @@
  */
 
 import SearchMultipleFE from "@/components/fieldEditors/SearchMultipleFE";
+import { compactIconButtonSx } from "@/components/styles";
 import SearchIcon from "@mui/icons-material/Search";
 import { Box, ClickAwayListener, IconButton, Tooltip } from "@mui/material";
 import { useRef, useState } from "react";
+import { columnSearchStyles } from "./styles";
 
 interface Props {
   label: string;
@@ -60,7 +62,7 @@ function OutputColumnSearch({ label, tooltip, value, inputValue, ...handlers }: 
           ref={buttonRef}
           aria-label={label}
           onClick={() => setExpanded(true)}
-          sx={{ width: 32, height: 32 }}
+          sx={compactIconButtonSx}
         >
           <SearchIcon />
         </IconButton>
@@ -70,7 +72,7 @@ function OutputColumnSearch({ label, tooltip, value, inputValue, ...handlers }: 
 
   return (
     <ClickAwayListener onClickAway={() => setExpanded(false)}>
-      <Box sx={{ minWidth: { xs: 1, sm: 192 }, maxWidth: 1 }}>
+      <Box sx={columnSearchStyles.container}>
         <SearchMultipleFE
           {...handlers}
           inputRef={expanded ? focusInput : undefined}
@@ -81,12 +83,7 @@ function OutputColumnSearch({ label, tooltip, value, inputValue, ...handlers }: 
           value={value}
           inputValue={inputValue}
           size="extra-small"
-          sx={{
-            "& .MuiAutocomplete-inputRoot .MuiAutocomplete-input": {
-              fieldSizing: "content",
-              width: "auto",
-            },
-          }}
+          sx={columnSearchStyles.field}
         />
       </Box>
     </ClickAwayListener>

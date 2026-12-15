@@ -37,7 +37,7 @@ import { useUnmount } from "react-use";
 import useOutputContext from "../../-hooks/useOutputContext";
 import { createOutputDataPath, isLink } from "../../-utils";
 import NoMatchingColumns from "../NoMatchingColumns";
-import { getSearchTerms } from "../searchUtils";
+import { getSearchTerms } from "../utils";
 import { DATE_GRID_COLUMN, DEFAULT_COLUMNS_FILTERS, hasColumnStatistics } from "./utils";
 
 function OutputMatrix() {

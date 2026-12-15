@@ -33,13 +33,15 @@ interface Props {
 function GemsResultGrid({
   ref,
   params: { studyId, outputId, viewId, mcYear },
-  grid: { data, index, sourceColumns, columns, dateTime, rowHeaders },
+  grid: { data, index, sourceColumns, columns, calendar },
   onResetFilters,
 }: Props) {
   const { t } = useTranslation();
 
-  // Share time filters across locations. Column positions require the same layout.
-  const rowKey = JSON.stringify(["gems", outputId, viewId, mcYear === undefined]);
+  // Share time filters across locations and individual years. Statistics across
+  // scenarios use a separate scope. Column positions require the same layout.
+  const isScenarioSummary = mcYear === undefined;
+  const rowKey = JSON.stringify(["gems", outputId, viewId, isScenarioSummary]);
   const key = useMemo(
     () => JSON.stringify([rowKey, index, sourceColumns]),
     [rowKey, index, sourceColumns],
@@ -66,13 +68,13 @@ function GemsResultGrid({
     <FilterableMatrixGrid
       key={key}
       ref={ref}
-      filterPersistence={{ studyId, key, rowKey: dateTime ? rowKey : undefined }}
+      filterPersistence={{ studyId, key, rowKey: calendar ? rowKey : undefined }}
       columns={columns}
       data={data}
       rows={data.length}
-      rowHeaders={rowHeaders}
-      dateTime={dateTime}
-      timeFrequency={dateTime?.level}
+      rowHeaders={calendar?.rowHeaders}
+      rowDates={calendar?.dates}
+      timeFrequency={calendar?.level}
       readOnly
     />
   );

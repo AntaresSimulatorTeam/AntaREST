@@ -15,6 +15,7 @@
 import CheckBoxFE from "@/components/fieldEditors/CheckBoxFE";
 import { FormGroup } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { statisticsFilterStyles } from "./styles";
 
 interface Props<T extends string> {
   options: readonly T[];
@@ -34,30 +35,7 @@ function OutputStatisticsFilter<T extends string>({ options, value, onChange }: 
       row
       role="group"
       aria-label={t("study.outputs.statistics")}
-      sx={{
-        maxWidth: 1,
-        mt: -1,
-        "& .MuiFormControlLabel-root": {
-          m: 0,
-          minWidth: 24,
-          px: 0.25,
-          pb: 1,
-          borderRadius: 1,
-          "&:hover": { bgcolor: "action.hover" },
-          "&:has(.Mui-focusVisible)": {
-            outline: "2px solid",
-            outlineColor: "primary.main",
-            outlineOffset: -1,
-          },
-        },
-        "& .MuiFormControlLabel-label": {
-          typography: "caption",
-          lineHeight: "16px",
-          color: "text.secondary",
-        },
-        "& .MuiCheckbox-root": { p: 0 },
-        "& .MuiSvgIcon-root": { fontSize: "body2.fontSize" },
-      }}
+      sx={statisticsFilterStyles}
     >
       {options.map((stat) => (
         <CheckBoxFE

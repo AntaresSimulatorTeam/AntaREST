@@ -19,7 +19,7 @@ import {
   HEADER_FONT,
   TimeFrequency,
 } from "@/components/Matrix/shared/constants";
-import type { DateTimes, EnhancedGridColumn } from "@/components/Matrix/shared/types";
+import type { EnhancedGridColumn, TimeFrequencyType } from "@/components/Matrix/shared/types";
 import {
   formatGridNumber,
   formatResultLabel,
@@ -30,34 +30,47 @@ import {
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { measureTextWidth } from "@/utils/domUtils";
 import { isSearchMatching } from "@/utils/stringUtils";
+import { lightFormat } from "date-fns";
 
 export interface ResultGrid {
   index: GemsViewMatrix["index"];
   sourceColumns: GemsViewMatrix["columns"];
   columns: EnhancedGridColumn[];
   data: number[][];
-  dateTime?: DateTimes;
-  rowHeaders?: string[];
+  /** Absent for undated results. The labels and filter dates describe the same rows. */
+  calendar?: {
+    dates: Date[];
+    level: TimeFrequencyType;
+    rowHeaders: string[];
+  };
 }
 
-const periods = {
-  hour: { level: TimeFrequency.Hourly, length: 16 },
-  day: { level: TimeFrequency.Daily, length: 10 },
-  week: { level: TimeFrequency.Weekly, length: 10 },
-  month: { level: TimeFrequency.Monthly, length: 7 },
-  year: { level: TimeFrequency.Annual, length: 4 },
+const GEMS_PERIODS = {
+  hour: { level: TimeFrequency.Hourly, format: "yyyy-MM-dd HH:mm" },
+  day: { level: TimeFrequency.Daily, format: "yyyy-MM-dd" },
+  week: { level: TimeFrequency.Weekly, format: "yyyy-MM-dd" },
+  month: { level: TimeFrequency.Monthly, format: "yyyy-MM" },
+  year: { level: TimeFrequency.Annual, format: "yyyy" },
 };
 
-function getRowDates({ startDate, steps, stepSize, timeGranularity }: GemsViewMatrix["index"]) {
+function getResultCalendar({
+  startDate,
+  steps,
+  stepSize,
+  timeGranularity,
+}: GemsViewMatrix["index"]) {
   if (startDate === null) {
     return;
   }
 
-  const { level, length } = periods[timeGranularity];
-  const values = generateRowDates({ startDate, steps, level, stepSize });
-  const rowHeaders = values.map((date) => date.toISOString().slice(0, length).replace("T", " "));
+  const { level, format } = GEMS_PERIODS[timeGranularity];
+  const dates = generateRowDates({ startDate, steps, level, stepSize });
 
-  return { dateTime: { values, level }, rowHeaders };
+  // GEMS labels each period by its start, including weeks. Legacy matrices use
+  // first_week_size to compute week numbers, which has no role in these labels.
+  const rowHeaders = dates.map((date) => lightFormat(date, format));
+
+  return { dates, level, rowHeaders };
 }
 
 export function getMatchingColumnIndices(
@@ -95,7 +108,7 @@ function getValueWidth(data: GemsViewMatrix["data"], column: number) {
 }
 
 export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
-  const dates = getRowDates(index);
+  const calendar = getResultCalendar(index);
   const valueWidths = columns.map((_, i) => getValueWidth(data, i));
 
   // The numeric grid uses NaN for missing cells. Reuse dense rows from the query cache.
@@ -105,11 +118,11 @@ export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
       : row.map((value) => value ?? Number.NaN),
   );
 
-  return { dates, index, columns, valueWidths, data: values };
+  return { calendar, index, columns, valueWidths, data: values };
 }
 
 export function getResultGrid(
-  { index, columns, valueWidths, data, dates }: ReturnType<typeof prepareResultMatrix>,
+  { index, columns, valueWidths, data, calendar }: ReturnType<typeof prepareResultMatrix>,
   matchingColumnIndices: number[],
   isDarkMode: boolean,
   dateTitle: string,
@@ -132,17 +145,17 @@ export function getResultGrid(
     column.width = Math.max(column.width ?? 50, headerWidth, valueWidth);
   }
 
-  if (dates) {
+  if (calendar) {
     gridColumns.unshift({
       id: "date",
       type: Column.Text,
       title: dateTitle,
       editable: false,
-      width: index.timeGranularity === "hour" ? 148 : 108,
+      width: calendar.level === TimeFrequency.Hourly ? 148 : 108,
     });
   }
 
   const values = showAll ? data : data.map((row) => matchingColumnIndices.map((i) => row[i]));
 
-  return { ...dates, index, columns: gridColumns, sourceColumns, data: values };
+  return { calendar, index, columns: gridColumns, sourceColumns, data: values };
 }

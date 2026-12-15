@@ -93,13 +93,13 @@ export const TIME_FREQUENCY_CONFIG: Record<
   },
   [TimeFrequency.Weekly]: {
     increment: addWeeks,
-    format: (date: Date, firstWeekSize?: number) => {
+    format: (date: Date, firstWeekSize: number) => {
       const weekStart = startOfWeek(date, { locale: getLocale() });
 
       const weekNumber = getWeek(weekStart, {
         locale: getLocale(),
         weekStartsOn: firstWeekSize === 1 ? 0 : 1,
-        firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate | undefined,
+        firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate,
       });
 
       return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;

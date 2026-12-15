@@ -12,50 +12,42 @@
  * This file is part of the Antares project.
  */
 
-import type {
-  GemsViewMatrixParams,
-  GemsViews,
-} from "@/services/api/studies/outputs/gemsViews/types";
-import type { OutputParams } from "@/services/api/studies/outputs/types";
+import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import { useEffect } from "react";
 import { outputRoute, type GemsOutputSearch } from "../../../-searchParams";
+import { ResultStatus } from "./constants";
+import type { ResultSelection } from "./types";
 
 type View = GemsViews[number]["viewIds"][string];
-type ResultSelection =
-  | { status: "no-views" }
-  | { status: "no-category-views" }
-  | { status: "no-aggregations" }
-  | { status: "no-locations" }
-  | { status: "no-years" }
-  | { status: "ready"; params: Omit<GemsViewMatrixParams, keyof OutputParams> };
 
 function resolveMatrixRequest(
   { category, view, location, mcYear }: GemsOutputSearch,
   pattern: View["aggregationPatterns"][number] | undefined,
 ): ResultSelection {
   if (category === undefined) {
-    return { status: "no-views" };
+    return { status: ResultStatus.NoViews };
   }
 
   if (view === undefined) {
-    return { status: "no-category-views" };
+    return { status: ResultStatus.NoCategoryViews };
   }
 
-  // A view without patterns also has no locations. Explain the missing pattern first.
+  // Locations are read from files for each aggregation pattern, so a view without
+  // patterns has neither. Explain the missing pattern first.
   if (!pattern) {
-    return { status: "no-aggregations" };
+    return { status: ResultStatus.NoAggregations };
   }
 
   if (location === undefined) {
-    return { status: "no-locations" };
+    return { status: ResultStatus.NoLocations };
   }
 
   if (!pattern.scenario && mcYear === undefined) {
-    return { status: "no-years" };
+    return { status: ResultStatus.NoYears };
   }
 
   return {
-    status: "ready",
+    status: ResultStatus.Ready,
     params: {
       viewId: view,
       metricLocation: location,

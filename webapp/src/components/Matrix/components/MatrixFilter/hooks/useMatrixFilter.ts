@@ -70,6 +70,7 @@ export function useMatrixFilter({
   const { currentState, setMatrixData, aggregateTypes } = useMatrixContext();
   const dispatch = useAppDispatch();
   const { studyId, key, rowKey } = persistence ?? {};
+
   const scope = useMemo(() => {
     if (!studyId || key === undefined) {
       return undefined;
@@ -92,6 +93,8 @@ export function useMatrixFilter({
   const [localFilter, setLocalFilter] = useState(defaultFilter);
   const [operation, setOperation] = useState(defaultOperation);
 
+  // The selector combines separate row and column records. Unrelated Redux
+  // updates can return a new wrapper with the same criteria.
   const savedFilters = useAppSelector(
     (state) => scope && getMatrixFilters(state, scope, defaultFilter),
     shallowEqual,

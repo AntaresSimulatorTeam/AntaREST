@@ -169,13 +169,14 @@ export function getLocale(): Locale {
 }
 
 /**
- * Generates row dates for a legacy matrix.
+ * Generates row dates for a legacy matrix. Weekly labels use first_week_size
+ * to determine how the first week is numbered, including at a year boundary.
  *
  * @param config - Matrix index from the API.
  * @param config.start_date - Start of the first row.
  * @param config.steps - Number of rows to generate.
  * @param config.first_week_size - Number of days in the first week (from 1 to 7).
- * @param config.level - Time frequency of the rows.
+ * @param config.level - Annual, monthly, weekly, daily or hourly frequency of the rows.
  * @returns UTC row dates and the metadata used for formatting them.
  */
 export function generateDateTime({
@@ -196,7 +197,9 @@ export function generateDateTime({
  * @param config.startDate - Start of the first row, interpreted as UTC if no offset is supplied.
  * @param config.steps - Number of rows to generate.
  * @param config.level - Time unit of the interval.
- * @param config.stepSize - Number of periods between consecutive rows.
+ * @param config.stepSize - Number of periods between consecutive rows. Only GEMS calendars
+ * currently supply this interval. For example, an hourly calendar with a step of 2 has rows
+ * at 00:00, 02:00, 04:00 and so on. Legacy matrices advance one period per row.
  * @returns The UTC start of each row.
  */
 export function generateRowDates({
@@ -397,6 +400,14 @@ export function calculateMatrixAggregates({
   return aggregates;
 }
 
+/**
+ * Use the same variable label for result headers and search. Append the unit
+ * in parentheses only when it contains more than whitespace.
+ *
+ * @param variable - Variable name, including any breakdown.
+ * @param unit - Unit supplied by the result file.
+ * @returns A label such as "OV. COST (Euro)" or "OV. COST".
+ */
 export function formatResultLabel(variable: string, unit?: string) {
   const name = variable.trim();
   const trimmedUnit = unit?.trim();
@@ -408,9 +419,9 @@ export function formatResultLabel(variable: string, unit?: string) {
  * Creates grouped columns specifically for result matrices by processing title arrays.
  *
  * This function expects columns with titles in a specific array format [variable, unit, stat]:
- * - Position 1: Variable name (e.g., "OV. COST")
- * - Position 2: Unit (e.g., "Euro", "MW")
- * - Position 3: Statistic type (e.g., "MIN", "MAX", "STD")
+ * - Index 0: Variable name (e.g., "OV. COST")
+ * - Index 1: Unit (e.g., "Euro", "MW")
+ * - Index 2: Statistic type (e.g., "MIN", "MAX", "STD")
  *
  * Example of expected title format:
  * ```typescript
@@ -430,7 +441,7 @@ export function formatResultLabel(variable: string, unit?: string) {
  * - titles[2] will always be the statistic type
  * This makes the solution fragile to API changes.
  *
- * @param columns - Array of EnhancedGridColumn objects to be processed
+ * @param columns - Result columns and any plain columns such as the date column
  * @param isDarkMode - Boolean flag based on the theme to switch columns group headers color
  * @returns Array of EnhancedGridColumn objects with grouping applied
  * @example
@@ -447,10 +458,15 @@ export function groupResultColumns(
   columns: Array<EnhancedGridColumn | ResultColumn>,
   isDarkMode: boolean,
 ): EnhancedGridColumn[] {
-  const result: EnhancedGridColumn[] = columns.map((column): EnhancedGridColumn => {
-    const [variable = "", unit, statistic] = Array.isArray(column.title)
-      ? column.title.map(String)
-      : [String(column.title)];
+  // First build the grouped columns. The date column already has a plain title.
+  const result = columns.map((column): EnhancedGridColumn => {
+    const titles = Array.isArray(column.title) ? column.title : [column.title];
+
+    // Extract the components of a result column in the order supplied by the API.
+    // [0]: Variable name (e.g., "OV. COST")
+    // [1]: Unit (e.g., "Euro")
+    // [2]: Statistic type (e.g., "MIN", "MAX", "STD")
+    const [variable = "", unit, statistic] = titles.map(String);
     const title = formatResultLabel(variable, unit);
     const stat = statistic?.trim();
 
@@ -465,7 +481,7 @@ export function groupResultColumns(
     return {
       ...column,
       group: title, // Group header title
-      title: stat.toLowerCase(), // Sub columns title,
+      title: stat.toLowerCase(), // Statistic sub-column title
       themeOverride: isDarkMode ? groupHeaderTheme.dark : groupHeaderTheme.light,
     };
   });
@@ -473,11 +489,22 @@ export function groupResultColumns(
   return fitResultGroupHeaders(result);
 }
 
-// Glide draws a group header across the combined widths of its visible statistics.
+/**
+ * Glide draws a group header across the combined widths of its visible statistics.
+ * Short titles like "exp" and "std" auto-size to about 40–50 px. When filtering
+ * leaves only one or two of them, the group name can get clipped. Recompute the
+ * minimum width from the group label each time the visible columns change.
+ *
+ * @param columns - Visible result columns in display order.
+ * @returns The columns with enough combined width for each group header.
+ */
 export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
-  const APPROX_CHAR_WIDTH = 8;
-  const GROUP_HEADER_PADDING = 16;
+  const APPROX_CHAR_WIDTH = 8; // Pixels per character at bold 11px Inter (headerFontStyle).
+  const GROUP_HEADER_PADDING = 16; // Two 8 px cellHorizontalPadding margins.
+  // Leave short group headers with many sub-columns to Glide's auto-sizing.
   const MIN_AUTO_COL_WIDTH = 50;
+
+  // Count the visible sub-columns that share each header.
   const counts = new Map<string, number>();
 
   for (const { group } of columns) {
@@ -490,15 +517,22 @@ export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
     return columns;
   }
 
-  return columns.map((col) => {
-    if (!col.group) {
-      return col;
+  // Divide the required header width among the remaining statistics.
+  return columns.map((column) => {
+    if (!column.group) {
+      return column;
     }
 
-    const groupWidth = col.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING;
-    const width = Math.ceil(groupWidth / (counts.get(col.group) ?? 1));
+    const groupWidth = column.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING;
+    const visibleStats = counts.get(column.group) ?? 1;
+    const minWidth = Math.ceil(groupWidth / visibleStats);
 
-    return width > Math.max(MIN_AUTO_COL_WIDTH, col.width ?? 0) ? { ...col, width } : col;
+    // Skip when auto-sizing or a wider numeric value already covers the label.
+    if (minWidth <= Math.max(MIN_AUTO_COL_WIDTH, column.width ?? 0)) {
+      return column;
+    }
+
+    return { ...column, width: minWidth };
   });
 }
 

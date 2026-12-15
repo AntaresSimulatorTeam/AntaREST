@@ -28,10 +28,26 @@ const matrix: GemsViewMatrix = {
 test("aligns dated values and filters across missing cells and multi-hour steps", () => {
   const grid = getResultGrid(prepareResultMatrix(matrix), [0], false, "Date");
 
-  expect(grid.rowHeaders).toEqual(["2026-03-29 00:00", "2026-03-29 02:00", "2026-03-29 04:00"]);
-  expect(grid.dateTime?.values[2].getHours()).toBe(4);
+  expect(grid.calendar?.rowHeaders).toEqual([
+    "2026-03-29 00:00",
+    "2026-03-29 02:00",
+    "2026-03-29 04:00",
+  ]);
+  expect(grid.calendar?.dates[2].getHours()).toBe(4);
   expect(grid.columns.map(({ title }) => title)).toEqual(["Date", "storage / LEVELS (MWh)"]);
   expect(grid.data).toEqual([[0], [Number.NaN], [12]]);
+});
+
+test("labels multi-week periods by their start date across the year boundary", () => {
+  const results: GemsViewMatrix = {
+    ...matrix,
+    index: { ...matrix.index, startDate: "2025-12-29T00:00:00", timeGranularity: "week" },
+  };
+
+  const grid = getResultGrid(prepareResultMatrix(results), [0], false, "Date");
+
+  expect(grid.calendar?.rowHeaders).toEqual(["2025-12-29", "2026-01-12", "2026-01-26"]);
+  expect(grid.calendar?.dates[1].toISOString()).toBe("2026-01-12T00:00:00.000Z");
 });
 
 test("keeps the correct amount fully visible when isolating a metric and statistic", () => {
@@ -63,7 +79,7 @@ test("keeps the correct amount fully visible when isolating a metric and statist
   rerender("load");
 
   expect(result.current?.data).toEqual([[12]]);
-  expect(result.current?.rowHeaders).toBe(grid?.rowHeaders);
+  expect(result.current?.calendar).toBe(grid?.calendar);
 });
 
 test("keeps an undated statistic without inventing a date column", () => {
@@ -75,7 +91,7 @@ test("keeps an undated statistic without inventing a date column", () => {
 
   const grid = getResultGrid(prepareResultMatrix(results), [0], false, "Date");
 
-  expect(grid.dateTime).toBeUndefined();
+  expect(grid.calendar).toBeUndefined();
   expect(grid.columns).toMatchObject([{ group: "CASHFLOW (Euro)", title: "exp", editable: false }]);
   expect(grid.data).toEqual([[35]]);
 });

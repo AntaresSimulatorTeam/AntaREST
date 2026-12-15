@@ -20,16 +20,10 @@ import { useTranslation } from "react-i18next";
 import OutputCategorySelect from "../../OutputCategorySelect";
 import OutputResultsLayout from "../../OutputResultsLayout";
 import OutputToolbar from "../../OutputToolbar";
+import { EMPTY_RESULT_MESSAGES, ResultStatus } from "./constants";
 import GemsResultMatrix from "./GemsResultMatrix";
 import GemsResultSelectors from "./GemsResultSelectors";
 import useResultSelection from "./useResultSelection";
-
-const emptyMessages = {
-  "no-category-views": "study.outputs.gems.noCategoryViews",
-  "no-aggregations": "study.outputs.gems.noAggregations",
-  "no-locations": "study.outputs.gems.noLocations",
-  "no-years": "global.noData",
-} as const;
 
 interface Props extends OutputParams {
   nbYears: number;
@@ -45,8 +39,8 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
   // JSX
   ////////////////////////////////////////////////////////////////
 
-  if (result.status === "no-views") {
-    return <EmptyView title={t("study.outputs.gems.noViews")} icon={GridOffIcon} />;
+  if (result.status === ResultStatus.NoViews) {
+    return <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} icon={GridOffIcon} />;
   }
 
   const selectors = (
@@ -77,12 +71,12 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
       value={location}
       onSelect={(location) => select({ location })}
     >
-      {result.status === "ready" ? (
+      {result.status === ResultStatus.Ready ? (
         <GemsResultMatrix params={{ studyId, outputId, ...result.params }} selectors={selectors} />
       ) : (
         <>
           <OutputToolbar selectors={selectors} />
-          <EmptyView title={t(emptyMessages[result.status])} />
+          <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} />
         </>
       )}
     </OutputResultsLayout>

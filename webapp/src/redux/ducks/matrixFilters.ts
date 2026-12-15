@@ -22,12 +22,15 @@ import { createAction, createReducer } from "@reduxjs/toolkit";
 import type { AppState } from ".";
 import { makeActionName } from "../utils";
 
-interface StudyFilters {
+/** Saved matrix criteria within one study, indexed by row scope and column layout. */
+interface MatrixFiltersForStudy {
   rows: Record<string, { filters: RowFilter[]; active?: boolean }>;
   columns: Record<string, { filter: FilterValues; active: boolean }>;
 }
 
-const initialState: Record<string, StudyFilters> = {};
+type MatrixFiltersState = Record<string, MatrixFiltersForStudy>;
+
+const initialState: MatrixFiltersState = {};
 const n = makeActionName("matrixFilters");
 
 export const setMatrixFilters = createAction<
@@ -36,6 +39,20 @@ export const setMatrixFilters = createAction<
 
 export const resetMatrixFilters = createAction<MatrixFilterPersistence>(n("RESET_MATRIX_FILTERS"));
 
+/**
+ * Restore each axis independently. A new layout can inherit the time filter
+ * while using its own column defaults. A saved false keeps the shared filter
+ * disabled even if the current layout previously had an active column filter.
+ *
+ * @param state - Redux state.
+ * @param state.matrixFilters - In-memory settings grouped by study.
+ * @param scope - Keys for the current matrix.
+ * @param scope.studyId - Study that owns the filters.
+ * @param scope.key - Layout whose column positions match the current grid.
+ * @param scope.rowKey - Optional key shared by layouts with compatible time filters.
+ * @param defaults - Initial criteria for any axis with no saved settings.
+ * @returns Complete filter settings, or undefined if an axis has no settings or defaults.
+ */
 export function getMatrixFilters(
   { matrixFilters }: Pick<AppState, "matrixFilters">,
   { studyId, key, rowKey = key }: MatrixFilterPersistence,
@@ -57,8 +74,11 @@ export function getMatrixFilters(
   };
 }
 
-function hasValues({ type, range, list }: FilterValues) {
-  return type === "range" ? Boolean(range) : Boolean(list?.length);
+function hasFilterValues(filter: FilterValues) {
+  // Both modes retain their values when switching. Only the selected mode applies.
+  const values = filter[filter.type];
+
+  return Array.isArray(values) ? values.length > 0 : values !== undefined;
 }
 
 export default createReducer(initialState, (builder) => {
@@ -67,22 +87,26 @@ export default createReducer(initialState, (builder) => {
       setMatrixFilters,
       (draftState, { payload: { studyId, key, rowKey = key, filters } }) => {
         const { active, rowsFilters, columnsFilter } = filters;
-        const hasRows = rowsFilters.some(hasValues);
+        const hasRowCriteria = rowsFilters.some(hasFilterValues);
 
         draftState[studyId] ??= { rows: {}, columns: {} };
 
         // Share the toggle only when a row criterion applies across layouts.
+        // A column-only selection must not activate filters on another layout.
         draftState[studyId].rows[rowKey] = {
           filters: rowsFilters,
-          active: hasRows ? active : undefined,
+          active: hasRowCriteria ? active : undefined,
         };
+
+        // Preserve the local toggle for when another layout clears the shared rows.
         draftState[studyId].columns[key] = {
           filter: columnsFilter,
-          active: active && (!hasRows || hasValues(columnsFilter)),
+          active: active && (!hasRowCriteria || hasFilterValues(columnsFilter)),
         };
       },
     )
     .addCase(resetMatrixFilters, (draftState, { payload: { studyId, key, rowKey = key } }) => {
+      // Other layouts keep their positional column selections.
       delete draftState[studyId]?.rows[rowKey];
       delete draftState[studyId]?.columns[key];
     });

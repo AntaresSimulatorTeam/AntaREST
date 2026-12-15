@@ -19,6 +19,7 @@ import GridOnOutlinedIcon from "@mui/icons-material/GridOnOutlined";
 import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import OutputWorkspace from "../OutputWorkspace";
+import { workspaceStyles } from "../styles";
 import GemsViews from "./GemsViews";
 
 interface Props {
@@ -48,7 +49,7 @@ function GemsOutput({ studyId, output, showFiles }: Props) {
           variant="outlined"
           color={showFiles ? "primary" : "secondary"}
           size="extra-small"
-          sx={{ px: 1, py: 0.25, whiteSpace: "nowrap" }}
+          sx={workspaceStyles.action}
           startIcon={showFiles ? <GridOnOutlinedIcon /> : <FolderOpenOutlinedIcon />}
         >
           {t(showFiles ? "global.matrix" : "global.files")}

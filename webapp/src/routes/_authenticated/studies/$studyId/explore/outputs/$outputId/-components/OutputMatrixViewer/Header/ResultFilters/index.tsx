@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
 import useOutputContext from "../../../../-hooks/useOutputContext";
 import { outputSelectSlots } from "../../../styles";
+import { resultFilterStyles } from "../styles";
 import { FREQUENCY_OPTIONS, getDataTypeOptions, MONTE_CARLO_MODE_OPTIONS } from "./utils";
 
 function ResultFilters() {
@@ -84,7 +85,7 @@ function ResultFilters() {
         options={MONTE_CARLO_MODE_OPTIONS}
         size="extra-small"
         slotProps={outputSelectSlots}
-        sx={{ minWidth: 108, maxWidth: 1 }}
+        sx={resultFilterStyles.monteCarlo}
         onChange={(event) => setMonteCarloMode(event.target.value)}
       />
       <SelectFE
@@ -93,7 +94,7 @@ function ResultFilters() {
         options={dataTypeOptions}
         size="extra-small"
         slotProps={outputSelectSlots}
-        sx={{ minWidth: 112, maxWidth: 1 }}
+        sx={resultFilterStyles.display}
         onChange={(event) => setDataType(event.target.value)}
       />
       <SelectFE
@@ -103,7 +104,7 @@ function ResultFilters() {
         size="extra-small"
         onChange={(event) => setFrequency(event.target.value)}
         slotProps={outputSelectSlots}
-        sx={{ minWidth: 96 }}
+        sx={resultFilterStyles.temporality}
       />
       {isYearByYearMode && (
         <NumberFE
@@ -117,7 +118,7 @@ function ResultFilters() {
           }}
           onValueChange={(value) => setLocalYear(value)}
           size="extra-small"
-          sx={{ width: 80 }}
+          sx={resultFilterStyles.year}
         />
       )}
     </>

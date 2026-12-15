@@ -13,8 +13,7 @@
  */
 
 import { Stack } from "@mui/material";
-
-const rowSx = { flexWrap: "wrap", maxWidth: 1 };
+import { toolbarStyles } from "./styles";
 
 interface Props {
   selectors: React.ReactNode;
@@ -27,10 +26,10 @@ function OutputToolbar({ selectors, children }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack spacing={1} sx={{ ...rowSx, pt: 1, flexShrink: 0 }}>
+    <Stack spacing={1} sx={toolbarStyles.root}>
       {selectors}
       {children && (
-        <Stack spacing={1} sx={{ ...rowSx, ml: "auto", justifyContent: "flex-end" }}>
+        <Stack spacing={1} sx={toolbarStyles.actions}>
           {children}
         </Stack>
       )}

@@ -26,12 +26,12 @@ import MatrixFilterButton from "./MatrixFilterButton";
 import MultiRowFilter from "./MultiRowFilter";
 import Operations from "./Operations";
 import SelectionSummary from "./SelectionSummary";
-import { COMPONENT_DIMENSIONS, DESIGN_TOKENS, DRAWER_STYLES } from "./styles";
+import { COMPONENT_DIMENSIONS, DRAWER_STYLES } from "./styles";
 import type { MatrixFilterProps } from "./types";
 import { extractDatesInfo, getMatrixDimensions } from "./utils";
 
 function MatrixFilter({
-  dateTime,
+  rowDates,
   isTimeSeries,
   timeFrequency,
   readOnly,
@@ -58,11 +58,12 @@ function MatrixFilter({
     });
 
   const datesInfo = useMemo(() => {
-    if (!dateTime || dateTime.values.length === 0) {
+    if (!rowDates?.length) {
       return [];
     }
-    return extractDatesInfo(dateTime.values);
-  }, [dateTime]);
+
+    return extractDatesInfo(rowDates);
+  }, [rowDates]);
 
   // Filtered data based on current filter settings
   const currentFilteredData = useFilteredData({
@@ -98,6 +99,8 @@ function MatrixFilter({
     applyOperation(currentFilteredData);
   }, [applyOperation, currentFilteredData]);
 
+  // Expose the drawer toggle and filter state to toolbars outside the matrix.
+  // A restored filter can be active before the user opens the drawer.
   useImperativeHandle(
     ref,
     () => ({
@@ -124,31 +127,14 @@ function MatrixFilter({
         // eliminating the click target that triggers onClose.
         // Using transparent backdrop preserves the invisible click target
         // for pointer events while removing the visual overlay.
-        slotProps={{
-          backdrop: {
-            sx: {
-              backgroundColor: "transparent",
-            },
-          },
-        }}
-        PaperProps={{
-          sx: DRAWER_STYLES.paper,
-        }}
+        slotProps={{ backdrop: { sx: DRAWER_STYLES.backdrop } }}
+        PaperProps={{ sx: DRAWER_STYLES.paper }}
         transitionDuration={COMPONENT_DIMENSIONS.drawer.transitionDuration}
-        sx={{
-          zIndex: (theme) => DESIGN_TOKENS.zIndex.drawer(theme),
-        }}
+        sx={DRAWER_STYLES.root}
       >
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            mb: DESIGN_TOKENS.spacing.sm,
-            flexShrink: 0,
-          }}
-        >
+        <Box sx={DRAWER_STYLES.header}>
           <FilterControls isFilterActive={filter.active} onToggleFilter={handleFilterToggle} />
-          <Box sx={{ display: "flex", gap: DESIGN_TOKENS.spacing.sm }}>
+          <Box sx={DRAWER_STYLES.actions}>
             <Tooltip title={t("matrix.filter.resetFilters")}>
               <IconButton onClick={resetFilters} size="small">
                 <FilterAltOffIcon fontSize="small" />
@@ -162,11 +148,11 @@ function MatrixFilter({
           </Box>
         </Box>
 
-        <Box sx={{ mb: DESIGN_TOKENS.spacing.sm }}>
+        <Box sx={DRAWER_STYLES.summary}>
           <SelectionSummary filteredData={currentFilteredData} />
         </Box>
 
-        <Divider sx={{ mb: DESIGN_TOKENS.spacing.sm, flexShrink: 0 }} />
+        <Divider sx={DRAWER_STYLES.divider} />
 
         <Box sx={DRAWER_STYLES.scrollableContent}>
           <ColumnFilter filter={filter} setFilter={setFilter} columnCount={columnCount} />

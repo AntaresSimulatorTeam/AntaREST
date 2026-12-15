@@ -97,7 +97,8 @@ function openWorkspace(href = outputPath, nbYears = 2) {
   const client = createQueryClient();
   const user = userEvent.setup();
 
-  client.setQueryDefaults([...metadata.queryKey, "matrix"], { retryDelay: 0 });
+  // The shared test client disables retries. Exercise the matrix override against a retrying client.
+  client.setQueryDefaults([...metadata.queryKey, "matrix"], { retry: 1, retryDelay: 0 });
   client.setQueryData(outputQueries.list(outputParams.studyId).queryKey, [{ ...output, nbYears }]);
 
   const router = createOutputTestRouter(href);
@@ -376,8 +377,8 @@ test("opens filters for the new year when clicked while its matrix loads", async
   expect(await screen.findByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
 });
 
-test.each([400, 422, 500])(
-  "leaves a deterministic matrix error (%i) for manual retry",
+test.each([400, 422, 500, 503])(
+  "shows a matrix error (%i) until the user retries",
   async (status) => {
     vi.mocked(getGemsViewMatrix).mockRejectedValueOnce(
       requestError(status, "Cannot read this matrix"),
@@ -391,14 +392,6 @@ test.each([400, 422, 500])(
     expect(await screen.findByText("global.noData")).toBeVisible();
   },
 );
-
-test("automatically retries a temporarily unavailable matrix", async () => {
-  vi.mocked(getGemsViewMatrix).mockRejectedValueOnce(requestError(503, "Service unavailable"));
-
-  openWorkspace();
-
-  expect(await screen.findByText("global.noData")).toBeVisible();
-});
 
 test("translates matrix validation errors on initial load and refresh", async () => {
   const error = new ZodError([]);

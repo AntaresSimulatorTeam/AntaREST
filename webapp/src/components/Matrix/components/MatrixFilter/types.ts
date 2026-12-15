@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import type { DateTimes, TimeFrequencyType } from "../../shared/types";
+import type { TimeFrequencyType } from "../../shared/types";
 import type { FILTER_OPERATORS, FILTER_TYPES, TIME_INDEXING } from "./constants";
 
 export type FilterType = (typeof FILTER_TYPES)[keyof typeof FILTER_TYPES];
@@ -43,11 +43,18 @@ export interface FilterState {
 
 export type PersistedMatrixFilters = Pick<FilterState, "active" | "rowsFilters" | "columnsFilter">;
 
+/**
+ * Identifies saved filter settings. The hook adds the time frequency to both
+ * keys so switching between hourly and daily matrices preserves each selection.
+ */
 export interface MatrixFilterPersistence {
   studyId: string;
-  /** Logical view and matrix slot, independent of the area or cluster. */
+  /** Logical view and matrix slot. Include the layout when column positions can change. */
   key: string;
-  /** Share row filters across layouts whose column positions differ. Defaults to key. */
+  /**
+   * Share temporal filters across areas or clusters even when their columns differ.
+   * Defaults to key when the same scope applies to both axes.
+   */
   rowKey?: string;
 }
 
@@ -57,12 +64,15 @@ export interface FilterCriteria {
 }
 
 export interface MatrixFilterHandle {
+  /** Whether the grid applies the criteria, even when the drawer is closed. */
   active: boolean;
+  /** Opens or closes the drawer without changing the active criteria. */
   toggleFilter: () => void;
 }
 
 export interface MatrixFilterProps {
-  dateTime?: DateTimes;
+  /** Date at each original row index, independent of how the grid formats its labels. */
+  rowDates?: Date[];
   isTimeSeries: boolean;
   timeFrequency?: TimeFrequencyType;
   readOnly?: boolean;

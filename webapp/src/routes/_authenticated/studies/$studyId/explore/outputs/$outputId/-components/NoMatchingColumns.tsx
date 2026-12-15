@@ -16,6 +16,7 @@ import EmptyView from "@/components/page/EmptyView";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import { Box, Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { noMatchingColumnsStyles } from "./styles";
 
 interface Props {
   title: string;
@@ -30,9 +31,7 @@ function NoMatchingColumns({ title, onReset }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Box
-      sx={{ height: 1, overflowY: "auto", "& .MuiSvgIcon-root": { flexShrink: 1, minHeight: 0 } }}
-    >
+    <Box sx={noMatchingColumnsStyles}>
       <EmptyView
         title={title}
         icon={SearchOffIcon}

@@ -125,7 +125,7 @@ function TestMatrix({
           isDirty={false}
         >
           <MatrixFilter
-            dateTime={dateTime}
+            rowDates={dateTime.values}
             isTimeSeries
             timeFrequency={TimeFrequency.Hourly}
             persistence={PERSISTENCE}

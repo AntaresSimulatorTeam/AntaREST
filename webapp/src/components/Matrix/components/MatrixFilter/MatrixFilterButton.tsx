@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import { compactIconButtonSx } from "@/components/styles";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { Badge, IconButton, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,7 @@ function MatrixFilterButton({ active, disabled, onClick, size = "small" }: Props
         aria-description={active ? t("matrix.filter.active") : undefined}
         disabled={disabled}
         onClick={onClick}
-        sx={size === "small" ? { width: 32, height: 32 } : undefined}
+        sx={size === "small" ? compactIconButtonSx : undefined}
       >
         <Badge color="primary" variant="dot" invisible={!active}>
           <FilterListIcon />

@@ -85,13 +85,15 @@ function MatrixGrid({
   const { t } = useTranslation();
   const [gridSelection, setGridSelection] = useState<GridSelection>(EMPTY_SELECTION);
 
+  // Standalone grids have no filter context. Their callers can still hide columns.
   const context = useContext(MatrixContext);
   const filterCriteria = context?.filterPreview.active ? context.filterPreview.criteria : undefined;
   const { rowsIndices, columnsIndices } = filterCriteria ?? {};
 
   const { gridToData } = useColumnMapping(columns);
 
-  // Keep the original data coordinates for display, copying, and selection statistics.
+  // Toolbar filters hide columns in the grid, while drawer criteria refer to the
+  // original data. Keep source coordinates for display, copying, edits and statistics.
   const { visibleColumns, visibleColumnIndices } = useMemo(() => {
     if (!columnsIndices && !columns.some(({ hidden }) => hidden)) {
       return { visibleColumns: columns };
@@ -104,6 +106,8 @@ function MatrixGrid({
         return false;
       }
 
+      // Non-data columns (dates, labels and aggregates) have no data coordinates.
+      // Keep them visible unless the caller explicitly hid them.
       const dataCell = gridToData([col, 0]);
 
       if (dataCell && selectedColumns && !selectedColumns.has(dataCell[0])) {

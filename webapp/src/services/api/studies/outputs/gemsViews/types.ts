@@ -24,10 +24,12 @@ export type GemsViewsState =
 
 export type GemsViewMatrix = z.infer<typeof gemsViewMatrixSchema>;
 
-export interface GemsViewMatrixParams extends OutputParams {
+export interface GemsViewMatrixSelection {
   viewId: string;
   metricLocation: string;
   timeGranularity: GemsViewMatrix["index"]["timeGranularity"];
   /** One-based Monte Carlo year. Omit for statistics across years. */
   mcYear?: number;
 }
+
+export type GemsViewMatrixParams = OutputParams & GemsViewMatrixSelection;

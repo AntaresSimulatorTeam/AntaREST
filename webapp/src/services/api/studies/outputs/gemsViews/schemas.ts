@@ -42,6 +42,7 @@ export const gemsViewMatrixSchema = z
       startDate: z.iso.datetime({ local: true }).nullable(),
       steps: z.int().nonnegative(),
       timeGranularity: timeGranularitySchema,
+      /** Row i starts i × stepSize periods of timeGranularity after startDate. */
       stepSize: z.int().positive(),
     }),
     /** Variable (including any breakdown), unit and statistic, in display order. */

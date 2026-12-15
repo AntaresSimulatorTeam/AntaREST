@@ -16,6 +16,7 @@ import SelectFE from "@/components/fieldEditors/SelectFE";
 import { useTranslation } from "react-i18next";
 import { outputSelectSlots } from "../../styles";
 import MonteCarloYearField from "./MonteCarloYearField";
+import { resultSelectorStyles } from "./styles";
 import type useResultSelection from "./useResultSelection";
 
 interface Props
@@ -45,7 +46,7 @@ function GemsResultSelectors({
         onChange={({ target }) => select({ view: target.value })}
         size="extra-small"
         slotProps={outputSelectSlots}
-        sx={{ minWidth: 112, maxWidth: "min(360px, 100%)" }}
+        sx={resultSelectorStyles.view}
       />
       <SelectFE
         label={t("study.outputs.gems.aggregation")}
@@ -55,7 +56,7 @@ function GemsResultSelectors({
         onChange={({ target }) => select({ aggregation: target.value })}
         size="extra-small"
         slotProps={outputSelectSlots}
-        sx={{ minWidth: "min(140px, 100%)", maxWidth: "min(360px, 100%)" }}
+        sx={resultSelectorStyles.aggregation}
       />
       {mcYear !== undefined && (
         <MonteCarloYearField

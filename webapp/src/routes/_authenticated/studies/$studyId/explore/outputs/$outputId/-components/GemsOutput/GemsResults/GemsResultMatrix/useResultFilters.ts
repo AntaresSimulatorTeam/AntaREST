@@ -14,7 +14,7 @@
 
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { useMemo, useState } from "react";
-import { getSearchTerms } from "../../../searchUtils";
+import { getSearchTerms } from "../../../utils";
 
 function useResultFilters(columns: GemsViewMatrix["columns"] | undefined) {
   const [searches, setSearches] = useState<string[]>([]);
