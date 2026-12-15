@@ -25,7 +25,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { DateIncrementFunction, FormatFunction, TimeFrequencyType } from "./types";
-import { getLocale } from "./utils";
+import { formatWeekNumber, getLocale } from "./utils";
 
 ////////////////////////////////////////////////////////////////
 // Enums
@@ -76,13 +76,7 @@ export const CELL_CONTENT_PADDING = 20;
  * The WEEKLY frequency is of particular interest as it implements custom week starts
  * and handles ISO week numbering.
  */
-export const TIME_FREQUENCY_CONFIG: Record<
-  TimeFrequencyType,
-  {
-    increment: DateIncrementFunction;
-    format: FormatFunction;
-  }
-> = {
+export const TIME_FREQUENCY_CONFIG = {
   [TimeFrequency.Annual]: {
     increment: addYears,
     format: () => i18n.t("global.time.annual"),
@@ -102,7 +96,7 @@ export const TIME_FREQUENCY_CONFIG: Record<
         firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate,
       });
 
-      return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;
+      return formatWeekNumber(weekNumber);
     },
   },
   [TimeFrequency.Daily]: {
@@ -113,4 +107,4 @@ export const TIME_FREQUENCY_CONFIG: Record<
     increment: addHours,
     format: (date: Date) => format(date, "EEE d MMM HH:mm", { locale: getLocale() }),
   },
-};
+} satisfies Record<TimeFrequencyType, { increment: DateIncrementFunction; format: FormatFunction }>;

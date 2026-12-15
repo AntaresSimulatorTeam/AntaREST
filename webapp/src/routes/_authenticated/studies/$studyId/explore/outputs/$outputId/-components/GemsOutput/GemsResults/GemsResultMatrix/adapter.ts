@@ -17,20 +17,23 @@ import {
   CELL_FONT,
   Column,
   HEADER_FONT,
+  TIME_FREQUENCY_CONFIG,
   TimeFrequency,
 } from "@/components/Matrix/shared/constants";
-import type { EnhancedGridColumn, TimeFrequencyType } from "@/components/Matrix/shared/types";
+import type { EnhancedGridColumn } from "@/components/Matrix/shared/types";
 import {
   formatGridNumber,
   formatResultLabel,
+  formatWeekNumber,
   generateResultColumns,
   generateRowDates,
   groupResultColumns,
 } from "@/components/Matrix/shared/utils";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
+import { getWeekFromDayOfYear } from "@/utils/date/dateUtils";
 import { measureTextWidth } from "@/utils/domUtils";
 import { isSearchMatching } from "@/utils/stringUtils";
-import { lightFormat } from "date-fns";
+import { getDayOfYear, lightFormat } from "date-fns";
 
 export interface ResultGrid {
   index: GemsViewMatrix["index"];
@@ -38,39 +41,43 @@ export interface ResultGrid {
   columns: EnhancedGridColumn[];
   data: number[][];
   /** Absent for undated results. The labels and filter dates describe the same rows. */
-  calendar?: {
-    dates: Date[];
-    level: TimeFrequencyType;
-    rowHeaders: string[];
-  };
+  calendar?: ReturnType<typeof getResultCalendar>;
 }
 
-const GEMS_PERIODS = {
-  hour: { level: TimeFrequency.Hourly, format: "yyyy-MM-dd HH:mm" },
-  day: { level: TimeFrequency.Daily, format: "yyyy-MM-dd" },
-  week: { level: TimeFrequency.Weekly, format: "yyyy-MM-dd" },
-  month: { level: TimeFrequency.Monthly, format: "yyyy-MM" },
-  year: { level: TimeFrequency.Annual, format: "yyyy" },
-};
+const GEMS_TIME_FREQUENCIES = {
+  hour: TimeFrequency.Hourly,
+  day: TimeFrequency.Daily,
+  week: TimeFrequency.Weekly,
+  month: TimeFrequency.Monthly,
+  year: TimeFrequency.Annual,
+} as const;
 
-function getResultCalendar({
-  startDate,
-  steps,
-  stepSize,
-  timeGranularity,
-}: GemsViewMatrix["index"]) {
+export function getResultCalendar(
+  { startDate, steps, stepSize, timeGranularity }: GemsViewMatrix["index"],
+  title: string,
+) {
   if (startDate === null) {
     return;
   }
 
-  const { level, format } = GEMS_PERIODS[timeGranularity];
+  const level = GEMS_TIME_FREQUENCIES[timeGranularity];
   const dates = generateRowDates({ startDate, steps, level, stepSize });
+  const rowHeaders = dates.map((date) => {
+    // GEMS supplies period starts without the legacy first_week_size. Use the
+    // same week number as the temporal filter for each period's start date.
+    if (level === TimeFrequency.Weekly) {
+      return formatWeekNumber(getWeekFromDayOfYear(getDayOfYear(date)));
+    }
 
-  // GEMS labels each period by its start, including weeks. Legacy matrices use
-  // first_week_size to compute week numbers, which has no role in these labels.
-  const rowHeaders = dates.map((date) => lightFormat(date, format));
+    // Unlike a single legacy annual result, a GEMS view can span several years.
+    if (level === TimeFrequency.Annual && steps > 1) {
+      return lightFormat(date, "yyyy");
+    }
 
-  return { dates, level, rowHeaders };
+    return TIME_FREQUENCY_CONFIG[level].format(date);
+  });
+
+  return { title, dates, level, rowHeaders };
 }
 
 export function getMatchingColumnIndices(
@@ -108,7 +115,6 @@ function getValueWidth(data: GemsViewMatrix["data"], column: number) {
 }
 
 export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
-  const calendar = getResultCalendar(index);
   const valueWidths = columns.map((_, i) => getValueWidth(data, i));
 
   // The numeric grid uses NaN for missing cells. Reuse dense rows from the query cache.
@@ -118,14 +124,14 @@ export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
       : row.map((value) => value ?? Number.NaN),
   );
 
-  return { calendar, index, columns, valueWidths, data: values };
+  return { index, columns, valueWidths, data: values };
 }
 
 export function getResultGrid(
-  { index, columns, valueWidths, data, calendar }: ReturnType<typeof prepareResultMatrix>,
+  { index, columns, valueWidths, data }: ReturnType<typeof prepareResultMatrix>,
   matchingColumnIndices: number[],
   isDarkMode: boolean,
-  dateTitle: string,
+  calendar: ResultGrid["calendar"],
 ): ResultGrid {
   if (!matchingColumnIndices.length) {
     return { index, columns: [], sourceColumns: [], data: [] };
@@ -149,7 +155,7 @@ export function getResultGrid(
     gridColumns.unshift({
       id: "date",
       type: Column.Text,
-      title: dateTitle,
+      title: calendar.title,
       editable: false,
       width: calendar.level === TimeFrequency.Hourly ? 148 : 108,
     });

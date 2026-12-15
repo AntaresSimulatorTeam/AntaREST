@@ -27,12 +27,13 @@
  * This file is part of the Antares project.
  */
 
+import i18n from "@/i18n";
 import type { MatrixIndex } from "@/types/types";
 import { measureTextWidth } from "@/utils/domUtils";
 import { getCurrentLanguage } from "@/utils/i18nUtils";
-import { UTCDate } from "@date-fns/utc";
+import { utc } from "@date-fns/utc";
 import type { Item } from "@glideapps/glide-data-grid";
-import type { Locale } from "date-fns";
+import { type Locale, parseISO } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { Decimal } from "decimal.js-light";
 import { groupHeaderTheme } from "../styles";
@@ -169,6 +170,16 @@ export function getLocale(): Locale {
 }
 
 /**
+ * Use the same localized label for week numbers from different matrix calendars.
+ *
+ * @param weekNumber - One-based week number in the matrix's calendar.
+ * @returns A short label such as "W. 03" in English or "S. 03" in French.
+ */
+export function formatWeekNumber(weekNumber: number) {
+  return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;
+}
+
+/**
  * Generates row dates for a legacy matrix. Weekly labels use first_week_size
  * to determine how the first week is numbered, including at a year boundary.
  *
@@ -216,34 +227,20 @@ export function generateRowDates({
   const { increment } = TIME_FREQUENCY_CONFIG[level];
 
   /**
-   * TIMEZONE DETECTION BUG FIX:
+   * Timezone detection bug fixed in PR #2584 (17ce4c0ba8).
    *
-   * Previously, we used a naive approach to detect timezone information:
-   *   startDate.includes("Z") || startDate.includes("+") || startDate.includes("-")
+   * Checking startDate.includes("Z") || startDate.includes("+") || startDate.includes("-")
+   * mistook the hyphens in "2018-01-01 00:00:00" for a timezone offset.
+   * Parsing that timestamp in the browser's local timezone (UTC+1) shifted it to
+   * "2017-12-31T23:00:00.000Z". The first row showed "Sun 31 Dec 23:00"
+   * instead of "Mon 1 Jan 00:00".
    *
-   * This caused a critical bug where date strings like "2018-01-01 00:00:00"
-   * were incorrectly identified as having timezone info because they contain
-   * "-" characters in the date part (2018-01-01).
-   *
-   * Result: The "Z" suffix wasn't appended, causing dates to be interpreted
-   * in local timezone instead of UTC, leading to:
-   * - "2018-01-01 00:00:00" → "2017-12-31T23:00:00.000Z" in UTC+1
-   * - Display showed "Sun 31 Dec 23:00" instead of "Mon 1 Jan 00:00"
-   *
-   * SOLUTION:
-   * Use a regex that only matches timezone indicators at the END of the string:
-   * - /[Z]$/ matches "Z" at the end
-   * - /[+-]\d{2}:?\d{2}$/ matches "+HH:MM", "+HHMM", "-HH:MM", "-HHMM" at the end
-   *
-   * This ensures date separators like "2018-01-01" are not mistaken for timezone info.
+   * The original fix checked for a trailing Z, ±HH:MM or ±HHMM before appending Z.
+   * parseISO recognizes those offsets. The UTC context is essential for timestamps
+   * without an offset and keeps row increments in UTC across daylight saving changes.
+   * See the UTC regression cases in __tests__/utils.integration.test.ts.
    */
-  const timezoneRegex = /[Z]$|[+-]\d{2}:?\d{2}$/;
-  const hasTimezone = timezoneRegex.test(startDate);
-
-  // Append 'Z' to indicate UTC if no timezone is specified
-  const dateStr = hasTimezone ? startDate : `${startDate}Z`;
-
-  const initialDate = new UTCDate(dateStr);
+  const initialDate = parseISO(startDate, { in: utc });
 
   return Array.from({ length: steps }, (_, index) => increment(initialDate, index * stepSize));
 }
