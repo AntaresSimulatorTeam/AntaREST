@@ -20,12 +20,12 @@ from antarest.output.gems.view_export import scan_view
 from antarest.output.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_type import OutputType
-from antarest.output.storage.file.outputs_provider import (
+from antarest.output.storage.gems.repository import FileOutputGemsViewsRepository
+from antarest.output.storage.gems.storage import IGemsOutputStorage
+from antarest.output.storage.outputs_provider import (
     IFileOutputsProvider,
     require_unarchived_output_path,
 )
-from antarest.output.storage.file.repository import FileOutputGemsViewsRepository
-from antarest.output.storage.gems_output_storage import IGemsOutputStorage
 from antarest.study.business.model.gems.view import GemsTimeGranularity
 
 

@@ -31,8 +31,8 @@ from antarest.core.utils.archives import ArchiveFormat
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.login.model import Group, Identity
 from antarest.matrixstore.service import ISimpleMatrixService
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
-from antarest.output.storage.file.outputs_provider import FileStudyOutputs, IFileOutputsProvider
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.study.dao.file.file_study_factory_dao import FileStudyDaoFactory
 from antarest.study.main import build_study_service
 from antarest.study.model import (

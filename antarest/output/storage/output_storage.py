@@ -23,8 +23,8 @@ from antarest.core.serde import AntaresBaseModel
 from antarest.launcher.adapters.abstractlauncher import SimulationLogs
 from antarest.launcher.model import LogType
 from antarest.output.model.output_type import OutputType
-from antarest.output.storage.gems_output_storage import IGemsOutputStorage
-from antarest.output.storage.legacy_output_storage import ILegacyOutputStorage
+from antarest.output.storage.gems.storage import IGemsOutputStorage
+from antarest.output.storage.legacy.storage import ILegacyOutputStorage
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.storage.rawstudy.model.filesystem.inode import OriginalFile
 
@@ -33,7 +33,6 @@ logger = logging.getLogger(__name__)
 
 class OutputStorageType(StrEnum):
     IN_STUDY_FILE_TREE = "IN_STUDY_FILE_TREE"
-    V2 = "V2"
     OUT_OF_STUDY_FILE_TREE = "OUT_OF_STUDY_FILE_TREE"
 
 
@@ -142,8 +141,8 @@ class IOutputStorage(ABC):
 
     @property
     @abstractmethod
-    def gems(self) -> IGemsOutputStorage | None:
-        """Reading of GEMS results, None if this storage does not support them."""
+    def gems(self) -> IGemsOutputStorage:
+        """Reading of GEMS results."""
 
     @property
     @abstractmethod

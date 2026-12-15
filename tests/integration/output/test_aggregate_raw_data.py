@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 from httpx import Headers
 from starlette.testclient import TestClient
 
@@ -406,12 +407,12 @@ class TestRawDataAggregationMCInd:
     Check the aggregation of Raw Data from studies outputs
     """
 
+    @pytest.mark.usefixtures("storage_type")
     def test_area_aggregation(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Test the aggregation of areas data
@@ -421,7 +422,6 @@ class TestRawDataAggregationMCInd:
         for params, expected_result_filename in AREAS_REQUESTS__IND:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/areas/aggregate/mc-ind/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
@@ -440,12 +440,12 @@ class TestRawDataAggregationMCInd:
                 expected_df[col] = expected_df[col].astype(df[col].dtype)
             pd.testing.assert_frame_equal(_sort_by_id(df), _sort_by_id(expected_df))
 
+    @pytest.mark.usefixtures("storage_type")
     def test_links_aggregation(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Test the aggregation of links data
@@ -455,7 +455,6 @@ class TestRawDataAggregationMCInd:
         for params, expected_result_filename in LINKS_REQUESTS__IND:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/links/aggregate/mc-ind/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
@@ -474,12 +473,12 @@ class TestRawDataAggregationMCInd:
                 expected_df[col] = expected_df[col].astype(df[col].dtype)
             pd.testing.assert_frame_equal(_sort_by_id(df), _sort_by_id(expected_df))
 
+    @pytest.mark.usefixtures("storage_type")
     def test_different_formats(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Tests that all formats work and produce the same result
@@ -489,7 +488,6 @@ class TestRawDataAggregationMCInd:
         for params, expected_result_filename in SAME_REQUEST_DIFFERENT_FORMATS__IND:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/links/aggregate/mc-ind/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
@@ -601,12 +599,12 @@ class TestRawDataAggregationMCAll:
     Check the aggregation of Raw Data from studies outputs in `economy/mc-all`
     """
 
+    @pytest.mark.usefixtures("storage_type")
     def test_area_aggregation(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Test the aggregation of areas data
@@ -616,7 +614,6 @@ class TestRawDataAggregationMCAll:
         for params, expected_result_filename in AREAS_REQUESTS__ALL:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/areas/aggregate/mc-all/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
@@ -636,12 +633,12 @@ class TestRawDataAggregationMCAll:
                 expected_df[col] = expected_df[col].astype(df[col].dtype)
             pd.testing.assert_frame_equal(_sort_by_id(df), _sort_by_id(expected_df))
 
+    @pytest.mark.usefixtures("storage_type")
     def test_links_aggregation(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Test the aggregation of links data
@@ -651,7 +648,6 @@ class TestRawDataAggregationMCAll:
         for params, expected_result_filename in LINKS_REQUESTS__ALL:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/links/aggregate/mc-all/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
@@ -671,12 +667,12 @@ class TestRawDataAggregationMCAll:
                 expected_df[col] = expected_df[col].astype(df[col].dtype)
             pd.testing.assert_frame_equal(_sort_by_id(df), _sort_by_id(expected_df))
 
+    @pytest.mark.usefixtures("storage_type")
     def test_different_formats(
         self,
         client: TestClient,
         user_access_token: str,
         internal_study_id: str,
-        storage_type: dict[str, str],
     ) -> None:
         """
         Tests that all formats work and produce the same result
@@ -686,7 +682,6 @@ class TestRawDataAggregationMCAll:
         for params, expected_result_filename in SAME_REQUEST_DIFFERENT_FORMATS__ALL:
             params = {**params}
             output_id = params.pop("output_id")
-            output_id = storage_type.get(output_id, output_id)
             res = client.get(f"/v1/studies/{internal_study_id}/links/aggregate/mc-all/{output_id}", params=params)
             assert res.status_code == 200, res.json()
             download_id = res.json()
