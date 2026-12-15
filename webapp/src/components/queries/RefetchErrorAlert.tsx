@@ -20,9 +20,10 @@ export interface RefetchErrorAlertProps {
   isRefetchError: boolean;
   error: Error | null;
   action?: React.ReactNode;
+  flexItem?: boolean;
 }
 
-function RefetchErrorAlert({ isRefetchError, error, action }: RefetchErrorAlertProps) {
+function RefetchErrorAlert({ isRefetchError, error, action, flexItem }: RefetchErrorAlertProps) {
   const { t } = useTranslation();
 
   if (!isRefetchError) {
@@ -30,7 +31,7 @@ function RefetchErrorAlert({ isRefetchError, error, action }: RefetchErrorAlertP
   }
 
   return (
-    <Alert severity="error" action={action} sx={{ mb: 1 }}>
+    <Alert severity="error" action={action} sx={flexItem ? undefined : { mb: 1 }}>
       <AlertTitle>{t("query.error.refetch")}</AlertTitle>
       {error && getErrorMessage(error)}
     </Alert>

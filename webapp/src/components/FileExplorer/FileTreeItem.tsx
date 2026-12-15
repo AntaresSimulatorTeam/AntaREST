@@ -15,31 +15,30 @@
 import RouterTreeItem from "@/components/router/RouterTreeItem";
 import HomeIcon from "@mui/icons-material/Home";
 import { Box, Tooltip } from "@mui/material";
-import { useParams } from "@tanstack/react-router";
+import type { ToOptions } from "@tanstack/react-router";
 import {
   getTreeItemIcon,
   getTreeItemType,
   isTreeItemFolder,
   ROOT_FOLDER_PATH,
   type TreeItemData,
-} from "../../-utils";
+} from "./utils";
 
 interface Props {
   path: string;
   item: TreeItemData;
+  getItemLinkOptions: (path: string) => ToOptions;
   disabled?: boolean;
 }
 
-function TreeItem({ item: treeData, path, disabled }: Props) {
-  const params = useParams({ from: "/_authenticated/studies/$studyId/explore/user-resources/" });
+function FileTreeItem({ item: treeData, path, getItemLinkOptions, disabled }: Props) {
   const name = isTreeItemFolder(treeData) ? treeData.name : treeData;
-  const Icon = path === ROOT_FOLDER_PATH ? null : getTreeItemIcon(getTreeItemType(treeData));
+  const isRoot = path === ROOT_FOLDER_PATH;
+  const Icon = isRoot ? null : getTreeItemIcon(getTreeItemType(treeData));
 
   return (
     <RouterTreeItem
-      to="/studies/$studyId/explore/user-resources"
-      params={params}
-      search={{ path }}
+      {...getItemLinkOptions(path)}
       itemId={path}
       label={
         <Tooltip title={name}>
@@ -58,17 +57,18 @@ function TreeItem({ item: treeData, path, disabled }: Props) {
         </Tooltip>
       }
       disabled={disabled}
-      slots={path === ROOT_FOLDER_PATH ? { iconContainer: HomeIcon } : undefined}
+      slots={isRoot ? { iconContainer: HomeIcon } : undefined}
     >
       {isTreeItemFolder(treeData) &&
         [...treeData.directories, ...treeData.files].map((data) => {
           const itemName = isTreeItemFolder(data) ? data.name : data;
 
           return (
-            <TreeItem
+            <FileTreeItem
               key={itemName}
               path={path ? `${path}/${itemName}` : itemName}
               item={data}
+              getItemLinkOptions={getItemLinkOptions}
               disabled={disabled}
             />
           );
@@ -77,4 +77,4 @@ function TreeItem({ item: treeData, path, disabled }: Props) {
   );
 }
 
-export default TreeItem;
+export default FileTreeItem;

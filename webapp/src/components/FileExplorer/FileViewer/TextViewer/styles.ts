@@ -14,15 +14,16 @@
 
 import type { SxProps, Theme } from "@mui/material";
 
-export const textContentSx: SxProps<Theme> = ({ vars }) => ({
+export const textContentSx = {
   p: 2,
   minHeight: 0,
   overflow: "auto",
   flex: 1,
   borderRadius: 1,
-  bgcolor: vars.palette.background.paper,
-  color: vars.palette.text.primary,
+  bgcolor: "background.paper",
+  color: "text.primary",
   fontFamily: "monospace",
+  fontSize: "body2.fontSize",
   lineHeight: 1.5,
   whiteSpace: "pre",
-});
+} satisfies SxProps<Theme>;
