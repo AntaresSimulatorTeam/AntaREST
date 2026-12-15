@@ -54,7 +54,7 @@ from antarest.core.serde.ini_writer import IniWriter
 from antarest.core.utils.archives import extract_archive_from_path, extract_archive_from_stream
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.core.utils.polars import write_tsv
-from antarest.core.utils.utils import current_time, is_path_safe
+from antarest.core.utils.utils import current_time, has_safe_parts, is_path_safe, resolve_allowing_missing
 from antarest.login.model import Group, Identity
 from antarest.login.utils import get_user_impersonator, require_current_user
 from antarest.output.filestudy.metadata import parse_output_config
@@ -463,12 +463,40 @@ def get_workspace_from_config(config: Config, workspace_name: str, default_allow
         raise WorkspaceNotFound(f"Workspace {workspace_name} not found")
 
 
-def get_folder_from_workspace(workspace: WorkspaceConfig, folder: str) -> Path:
-    if not is_path_safe(workspace.path, folder):
-        raise FolderNotFoundInWorkspace(f"Invalid path for folder: {folder} in workspace {workspace}")
+def is_workspace_path_safe(config: Config, workspace: WorkspaceConfig, folder: str) -> bool:
+    """Allow desktop folder links to resolve into other configured external workspaces."""
+    if not config.desktop_mode:
+        return is_path_safe(workspace.path, folder)
+
+    if not has_safe_parts(folder):
+        return False
+
+    try:
+        workspace_root = resolve_allowing_missing(workspace.path)
+        target = resolve_allowing_missing(workspace.path / folder)
+    except OSError:
+        return False
+    if target.is_relative_to(workspace_root):
+        return True
+
+    for other_workspace in config.storage.workspaces.values():
+        if other_workspace.path == workspace.path:
+            continue
+        try:
+            other_root = other_workspace.path.resolve(strict=True)
+        except OSError:
+            continue
+        if target.is_relative_to(other_root):
+            return True
+    return False
+
+
+def get_folder_from_workspace(config: Config, workspace: WorkspaceConfig, folder: str) -> Path:
+    if not is_workspace_path_safe(config, workspace, folder):
+        raise FolderNotFoundInWorkspace(f"Invalid path for folder: {folder!r}")
     folder_path = workspace.path / folder
     if not folder_path.is_dir():
-        raise FolderNotFoundInWorkspace(f"Provided path is not dir: {folder} in workspace {workspace}")
+        raise FolderNotFoundInWorkspace(f"Path is not a directory: {folder!r}")
     return folder_path
 
 

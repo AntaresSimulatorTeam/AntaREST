@@ -305,8 +305,8 @@ def test_partial_scan(tmp_path: Path, caplog: t.Any) -> None:
         watcher.scan(workspace_name="default", workspace_directory_path=str(default))
 
     with caplog.at_level(level=logging.INFO, logger="antarest.study.storage.utils"):
-        # scan the `default` directory
-        watcher.scan(workspace_name="test", workspace_directory_path=str(default))
+        # scan the `default` directory, which is the root of the `test` workspace
+        watcher.scan(workspace_name="test", workspace_directory_path="")
 
         # verify that only one study has been scanned
         assert service.sync_studies_on_disk.call_count == 1

@@ -14,9 +14,10 @@ import datetime
 import glob
 import http
 import logging
+import os
 import time
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, TypeVar
 
 from fastapi import HTTPException
@@ -228,6 +229,46 @@ def remove_first_match(elements: list[T], predicate: Callable[[T], bool]) -> Non
         elements.remove(elt)
 
 
+MAX_PATH_DEPTH = 255
+
+
+def has_safe_parts(sub_path: str) -> bool:
+    """
+    Check the shape of a sub path before it touches the filesystem.
+
+    Rejects:
+    - Absolute paths: `parent / "/etc"` gives `/etc`, and `C:/workspace / "D:/studies"` gives `D:/studies`,
+      dropping the parent. Callers build paths relative to the parent and cannot express them.
+    - `..` components: `studies/../../etc` climbs out of the parent folder.
+    - Paths deeper than `MAX_PATH_DEPTH`: `a/a/.../a` repeated thousands of times in one URL
+      makes resolving the path cost time quadratic in its depth.
+    - On Windows, components containing a colon: `D:secret` is relative to the current directory
+      of drive D:, and `dir/folder::$INDEX_ALLOCATION` is another name for `dir/folder` (an NTFS stream).
+    """
+    path = Path(sub_path)
+    if path.anchor or ".." in path.parts or len(path.parts) > MAX_PATH_DEPTH:
+        return False
+    return not (isinstance(path, PureWindowsPath) and any(":" in part for part in path.parts))
+
+
+def resolve_allowing_missing(path: Path) -> Path:
+    """
+    Resolve the links in `path` for a safety check, tolerating only missing parts.
+
+    Neither mode of `Path.resolve()` fits a safety check:
+    - `strict=False` (the default) is best effort: on any error, not only a missing part, it stops
+      following links and appends the rest as plain text. When a chain of links expands past the
+      path length limit, or loops, it returns a path that looks inside the parent folder while the
+      OS follows the remaining links outside of it.
+    - `strict=True` also raises on missing parts, so a missing folder would be reported as unsafe
+      instead of not found.
+
+    `os.path.ALLOW_MISSING` tolerates only missing parts, which are appended as text: a missing part
+    cannot be a link. Symlink loops, over-long paths and permission errors raise `OSError`.
+    """
+    return Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
+
+
 def is_path_safe(parent_path: Path, sub_path: str) -> bool:
     """
     Check if the provided sub path is safe to prevent path traversal attack.
@@ -239,8 +280,12 @@ def is_path_safe(parent_path: Path, sub_path: str) -> bool:
     Returns:
         `True` if `sub_path` is safe, `False` otherwise.
     """
-    requested_path = parent_path / sub_path
-    requested_path = requested_path.resolve()
-    safe_dir = parent_path.resolve()
+    if not has_safe_parts(sub_path):
+        return False
+    try:
+        requested_path = resolve_allowing_missing(parent_path / sub_path)
+        safe_dir = resolve_allowing_missing(parent_path)
+    except OSError:
+        return False
     # check whether the requested path is a subdirectory of the parent path
     return requested_path.is_relative_to(safe_dir)
