@@ -11,7 +11,7 @@
 # This file is part of the Antares project.
 import pytest
 
-from antarest.output.filestudy.gems.common import parse_breakdown_properties
+from antarest.output.gems.common import parse_breakdown_properties
 
 
 def test_parse_breakdown_properties() -> None:

@@ -32,9 +32,8 @@ from antarest.core.utils.archives import ArchiveFormat, archive_dir
 from antarest.launcher.adapters.abstractlauncher import SimulationLogs
 from antarest.launcher.model import LogType
 from antarest.output.model.output_type import OutputType
-from antarest.output.storage.file.abstract_storage import FileStudyOutputs, IFileOutputsProvider
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
-from antarest.output.storage.file.out_of_study import OutOfStudyFileOutputStorage
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.out_of_study import OutOfStudyFileOutputStorage
 from antarest.output.storage.output_storage import (
     IOutputStorage,
     OutputDetails,
@@ -44,6 +43,7 @@ from antarest.output.storage.output_storage import (
     OutputSettingsOptimization,
     OutputStorageType,
 )
+from antarest.output.storage.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.study.business.model.config.general_model import Mode
 from antarest.study.model import DEFAULT_WORKSPACE_NAME
 from tests.test_helpers.dates import utc_to_local
@@ -110,7 +110,8 @@ def output_storage(request: pytest.FixtureRequest, tmp_path: Path, sta_mini_zip_
         cache=LocalCache(),
         config=Mock(),
         remote_executor=executor,
-        repository=Mock(),
+        variables_repository=Mock(),
+        gems_views_repository=Mock(),
     )
 
 
@@ -352,7 +353,7 @@ def test_failed_compression_preserves_source_and_cleans_temporary_zip(
         target.write_bytes(b"partial ZIP")
         raise OSError("Compression failed")
 
-    with patch("antarest.output.storage.file.abstract_storage.archive_dir", side_effect=fail_compression):
+    with patch("antarest.output.storage.abstract_storage.archive_dir", side_effect=fail_compression):
         with pytest.raises(OSError, match="Compression failed"):
             output_storage.archive_study_output("STA-mini", output_id)
 

@@ -22,7 +22,7 @@ from fastapi.openapi.models import Example
 from fastapi.params import Query
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 
-from antarest.core.api_types import SanitizedStr, UuidStr
+from antarest.core.api_types import Header, Index, SanitizedStr, UuidStr
 from antarest.core.exceptions import IncorrectPathError
 from antarest.core.model import SUB_JSON
 from antarest.core.serde.json import from_json, to_json
@@ -352,12 +352,8 @@ def create_raw_study_routes() -> APIRouter:
             Query(alias="path", description="Relative path of the matrix to download", title="Matrix Path"),
         ],
         export_format: ExportFormatQuery = TableExportFormat.CSV,
-        with_header: Annotated[
-            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
-        ] = True,
-        with_index: Annotated[
-            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
-        ] = True,
+        with_header: Header = True,
+        with_index: Index = True,
     ) -> FileResponse:
         """
         Download a matrix in a given format.

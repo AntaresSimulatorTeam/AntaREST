@@ -111,16 +111,6 @@ class DbConfig(ConfigBaseModel):
     pool_use_lifo: bool = False
 
 
-class V2OutputStorageConfig(ConfigBaseModel):
-    """
-    Configuration for "new style" internal output storage
-    """
-
-    enable: bool = False
-    archive_dir: Path = Path("./output-archives")
-    variables_dir: Path = Path("./output-variables")
-
-
 class OutOfStudyFileOutputStorageConfig(ConfigBaseModel):
     """
     Configuration for output storage in a single dir for all studies
@@ -137,7 +127,6 @@ class OutOfStudyFileOutputStorageConfig(ConfigBaseModel):
 class OutputStorageConfig(ConfigBaseModel):
     """Configuration for output storage"""
 
-    v2: V2OutputStorageConfig = V2OutputStorageConfig()
     out_of_study: OutOfStudyFileOutputStorageConfig = Field(default_factory=OutOfStudyFileOutputStorageConfig)
     default_storage_type: OutputStorageType = OutputStorageType.IN_STUDY_FILE_TREE
 
@@ -150,12 +139,6 @@ class OutputStorageConfig(ConfigBaseModel):
             default_storage_type = OutputStorageType(data["default_storage_type"])
             data["default_storage_type"] = default_storage_type
         return data
-
-    @model_validator(mode="after")
-    def _validate_default_storage_type(self) -> "OutputStorageConfig":
-        if self.default_storage_type == OutputStorageType.V2 and not self.v2.enable:
-            raise ValueError("You cannot set v2 storage as your default storage and not enable it")
-        return self
 
 
 class StudyStorageConfig(ConfigBaseModel):

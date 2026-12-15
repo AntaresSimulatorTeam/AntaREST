@@ -11,7 +11,7 @@
 # This file is part of the Antares project.
 
 """
-Extraction of the GEMS views metadata of an output (file layout in `gems_view_files`).
+Extraction of the GEMS views metadata of an output (file layout in `common`).
 """
 
 from pathlib import Path
@@ -19,7 +19,7 @@ from pathlib import Path
 import polars as pl
 
 from antarest.core.exceptions import InvalidGemsViewData
-from antarest.output.filestudy.gems.common import (
+from antarest.output.gems.common import (
     BREAKDOWN_PROPERTIES_COL,
     METRIC_ID_COL,
     METRIC_LOCATION_COL,

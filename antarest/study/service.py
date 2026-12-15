@@ -2850,10 +2850,7 @@ class StudyService:
 
         if with_index:
             matrix_index = self.get_matrix_startdate(study_id, path)
-            time_column = pd.date_range(
-                start=matrix_index.start_date, periods=len(pandas_df), freq=matrix_index.level.value[0]
-            )
-            pandas_df.index = time_column
+            matrix_index.set_as_df_index(pandas_df)
 
         adjust_matrix_columns_index(
             pandas_df,

@@ -65,7 +65,7 @@ from antarest.output.model import (
     OutputViewStatus,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_id import is_valid_output_id
 from antarest.output.repository import OutputRepository
 from antarest.output.storage.output_storage import (
@@ -220,7 +220,7 @@ class OutputGemsViewsMaterializationTask:
         msg = f"Materializing GEMS views for study '{self._study_id}' and output '{self._output_id}'"
         notifier.notify_message(msg)
         storage = self._output_service._find_output_storage(self._study_id, self._output_id)
-        storage.materialize_gems_views(self._study_id, self._output_id)
+        storage.gems.materialize_gems_views(self._study_id, self._output_id)
         msg = f"Successfully materialized GEMS views for study '{self._study_id}' and output '{self._output_id}'"
         notifier.notify_message(msg)
         return TaskResult(success=True, message=msg)
@@ -287,7 +287,7 @@ class OutputService:
 
     def get_digest_file(self, study_id: str, output_id: str) -> DigestUI:
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
-        return self._find_output_storage(study_id, output_id).get_digest(study_id, output_id)
+        return self._find_output_storage(study_id, output_id).legacy.get_digest(study_id, output_id)
 
     def _get_ongoing_variables_view_materialization_task(
         self, item_identifier: OutputItemId, study_id: str, output_id: str, frequency: MatrixFrequency
@@ -482,7 +482,9 @@ class OutputService:
             MatrixIndex with start_date, steps, first_week_size and level
         """
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
-        return self._find_output_storage(study_id, output_id).get_output_time_index(study_id, output_id, frequency)
+        return self._find_output_storage(study_id, output_id).legacy.get_output_time_index(
+            study_id, output_id, frequency
+        )
 
     def export_output(self, study_uuid: str, output_uuid: str) -> FileDownloadTaskDTO:
         """
@@ -545,7 +547,7 @@ class OutputService:
 
         storage = self._find_output_storage(study_id, output_id)
 
-        result = storage.get_matrix_aggregation_result(study_id, output_id, data)
+        result = storage.legacy.get_matrix_aggregation_result(study_id, output_id, data)
         with open(tmp_file, "w", encoding="utf-8") as fh:
             fh.write(result.model_dump_json())
 
@@ -587,7 +589,6 @@ class OutputService:
         return [
             output.id
             for storage in self._storages
-            if storage.storage_type != OutputStorageType.V2
             for output in storage.list_outputs(study_id)
             if not output.archived and self._is_output_older_than(output.id, unarchiving_dates.get(output.id), cutoff)
         ]
@@ -766,7 +767,7 @@ class OutputService:
                 stopwatch = StopWatch()
                 logger.info(f"Launch aggregation step for output '{output_id}' of study '{uuid}'.")
 
-                results = self._find_output_storage(uuid, output_id).aggregate_output_data(
+                results = self._find_output_storage(uuid, output_id).legacy.aggregate_output_data(
                     uuid,
                     output_id,
                     query_file,
@@ -812,7 +813,7 @@ class OutputService:
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
 
         storage = self._find_output_storage(study_id, output_id)
-        return storage.get_variables_list(study_id, output_id)
+        return storage.legacy.get_variables_list(study_id, output_id)
 
     def get_output_variables_information(self, study_id: str, output_id: str) -> OutputVariablesInformation:
         """
@@ -965,7 +966,7 @@ class OutputService:
     def get_matrix_as_dataframe(
         self, study_id: str, output_id: str, url: list[str], frequency: MatrixFrequency
     ) -> pd.DataFrame:
-        return self._find_output_storage(study_id, output_id).get_matrix_as_dataframe(
+        return self._find_output_storage(study_id, output_id).legacy.get_matrix_as_dataframe(
             study_id, output_id, url, frequency
         )
 
@@ -1012,7 +1013,7 @@ class OutputService:
         if storage.is_output_archived(study_id, output_id):
             raise UnsupportedOperationOnArchivedOutput(output_id)
 
-        views = storage.get_gems_views(study_id, output_id)
+        views = storage.gems.get_gems_views(study_id, output_id)
         if views is not None:
             return views
 
@@ -1031,7 +1032,7 @@ class OutputService:
         if storage.is_output_archived(study_id, output_id):
             raise UnsupportedOperationOnArchivedOutput(output_id)
 
-        if storage.get_gems_views(study_id, output_id) is not None:
+        if storage.gems.get_gems_views(study_id, output_id) is not None:
             raise HTTPException(status_code=417, detail="The output GEMS views are already materialized in DB")
 
         # If a task materializing the same views is already running, returns its id
@@ -1065,4 +1066,74 @@ class OutputService:
         """
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
         storage = self._find_unarchived_output_storage(study_id, output_id)
-        return storage.get_gems_view_matrix(study_id, output_id, view_id, time_granularity, metric_location, mc_year)
+        return storage.gems.get_gems_view_matrix(
+            study_id, output_id, view_id, time_granularity, metric_location, mc_year
+        )
+
+    def get_gems_variable_view(
+        self,
+        study_id: str,
+        output_id: str,
+        view_id: str,
+        time_granularity: GemsTimeGranularity,
+        metric_location: str,
+        metric_id: str,
+        breakdown_properties: dict[str, str] | None = None,
+    ) -> GemsVariablesViewMatrix:
+        """
+        Returns a matrix corresponding to values of all scenarios for a pair (metric_location, metric_id) of a GEMS view.
+        The GEMS views must be materialized.
+        """
+        self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
+        storage = self._find_unarchived_output_storage(study_id, output_id)
+        return storage.gems.get_gems_variables_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, breakdown_properties
+        )
+
+    def create_gems_view_download(
+        self,
+        study_id: str,
+        output_id: str,
+        query: GemsViewQuery,
+        download_expiration_time_in_minutes: int,
+    ) -> str:
+        """
+        Returns:
+            the ID of the download.
+        """
+        self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
+        if query.statistics and query.mc_years:
+            raise HTTPException(status_code=422, detail="Monte Carlo years cannot be selected with statistics")
+        storage = self._find_unarchived_output_storage(study_id, output_id)
+        rows = storage.gems.scan_gems_view(study_id, output_id, query)
+
+        study_name = self._studies_repository.get_study_metadata(study_id).name
+        file_download = self._file_transfer_manager.request_download(
+            f"{study_name}-{study_id}-{output_id}-{query.view_id}.parquet",
+            f"gems_view_{query.view_id}_{study_id}_{output_id}.parquet",
+            expiration_time_in_minutes=download_expiration_time_in_minutes,
+        )
+        download_id: str = file_download.id
+        target = Path(file_download.path)
+
+        def export_gems_view_task(notifier: ITaskNotifier) -> TaskResult:
+            try:
+                rows.sink_parquet(target)
+                self._file_transfer_manager.set_ready(download_id, use_notification=False)
+            except Exception as e:
+                self._file_transfer_manager.fail(download_id, str(e))
+                raise
+            return TaskResult(
+                success=True,
+                message=f"Successfully exported GEMS view '{query.view_id}' of output '{output_id}'.",
+            )
+
+        self._task_service.add_task(
+            export_gems_view_task,
+            f"Export GEMS view {query.view_id} of output {output_id} of study {study_id}.",
+            task_type=TaskType.OUTPUT_GEMS_VIEW_EXPORT,
+            ref_id=study_id,
+            progress=None,
+            custom_event_messages=None,
+        )
+        return download_id

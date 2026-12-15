@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from antarest.output.filestudy.gems.views_materialization import (
+from antarest.output.gems.views_materialization import (
     extract_gems_views,
     parse_gems_view_configs,
     read_metric_locations,

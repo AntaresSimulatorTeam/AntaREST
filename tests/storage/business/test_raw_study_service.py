@@ -31,8 +31,8 @@ from antarest.core.utils.archives import ArchiveFormat
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.login.model import Group, Identity
 from antarest.matrixstore.service import ISimpleMatrixService
-from antarest.output.storage.file.abstract_storage import FileStudyOutputs, IFileOutputsProvider
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.study.dao.file.file_study_factory_dao import FileStudyDaoFactory
 from antarest.study.main import build_study_service
 from antarest.study.model import (
@@ -332,7 +332,12 @@ timestamp = 1599488150
             return FileStudyOutputs(outputs_path=study_path / "output", study_workspace=DEFAULT_WORKSPACE_NAME)
 
     output_storage = InStudyFileOutputStorage(
-        OutputsProvider(), cache=Mock(), config=Mock(), remote_executor=Mock(), repository=Mock()
+        OutputsProvider(),
+        cache=Mock(),
+        config=Mock(),
+        remote_executor=Mock(),
+        variables_repository=Mock(),
+        gems_views_repository=Mock(),
     )
 
     # Test

@@ -29,8 +29,8 @@ from antarest.core.utils.archives import ArchiveFormat, archive_dir
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.matrixstore.repository import MatrixContentRepository, MatrixRepository
 from antarest.matrixstore.service import MatrixService
-from antarest.output.storage.file.abstract_storage import FileStudyOutputs, IFileOutputsProvider
-from antarest.output.storage.file.in_study import InStudyFileOutputStorage
+from antarest.output.storage.in_study import InStudyFileOutputStorage
+from antarest.output.storage.outputs_provider import FileStudyOutputs, IFileOutputsProvider
 from antarest.study.business.model.thermal_cluster_model import ThermalClusterCreation
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.dao.database.models.area import RESERVES_TABLE
@@ -223,7 +223,12 @@ def test_export_output(tmp_path: Path) -> None:
             return FileStudyOutputs(outputs_path=root / "output", study_workspace=DEFAULT_WORKSPACE_NAME)
 
     output_storage = InStudyFileOutputStorage(
-        OutputsProvider(), cache=Mock(), config=Mock(), remote_executor=Mock(), repository=Mock()
+        OutputsProvider(),
+        cache=Mock(),
+        config=Mock(),
+        remote_executor=Mock(),
+        variables_repository=Mock(),
+        gems_views_repository=Mock(),
     )
 
     output_storage.export_output(study.id, output_id, export_path)

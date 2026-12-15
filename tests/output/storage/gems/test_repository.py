@@ -17,9 +17,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from antarest.core.utils.fastapi_sqlalchemy import db
-from antarest.output.filestudy.gems.views_materialization import extract_gems_views
+from antarest.output.gems.views_materialization import extract_gems_views
 from antarest.output.model.gems_views import GemsTaxonomyViews
-from antarest.output.storage.file.repository import DbOutputGemsViews, FileOutputRepository
+from antarest.output.storage.gems.repository import DbOutputGemsViews, FileOutputGemsViewsRepository
 from antarest.study.model import Study
 from tests.helpers import create_study
 
@@ -38,7 +38,7 @@ def study_id() -> str:
 
 
 def test_gems_views_round_trip(study_id: str, gems_views: list[GemsTaxonomyViews]) -> None:
-    repository = FileOutputRepository()
+    repository = FileOutputGemsViewsRepository()
     with db():
         assert repository.get_output_gems_views(study_id, "output") is None
 
@@ -55,7 +55,7 @@ def test_gems_views_round_trip(study_id: str, gems_views: list[GemsTaxonomyViews
 
 
 def test_delete_output_gems_views(study_id: str, gems_views: list[GemsTaxonomyViews]) -> None:
-    repository = FileOutputRepository()
+    repository = FileOutputGemsViewsRepository()
     with db():
         repository.save_output_gems_views(study_id, "output", gems_views)
         repository.save_output_gems_views(study_id, "other-output", gems_views)
@@ -68,7 +68,7 @@ def test_delete_output_gems_views(study_id: str, gems_views: list[GemsTaxonomyVi
 
 
 def test_gems_views_are_deleted_with_the_study(study_id: str, gems_views: list[GemsTaxonomyViews]) -> None:
-    repository = FileOutputRepository()
+    repository = FileOutputGemsViewsRepository()
     with db():
         repository.save_output_gems_views(study_id, "output", gems_views)
 

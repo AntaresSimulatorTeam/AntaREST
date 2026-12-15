@@ -18,11 +18,11 @@ from pathlib import PurePosixPath
 from typing import Annotated, Any, TypeAlias
 
 import pandas as pd
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from pydantic import TypeAdapter
 from starlette.responses import FileResponse, Response
 
-from antarest.core.api_types import SanitizedStr, UuidStr
+from antarest.core.api_types import Header, Index, SanitizedStr, UuidStr
 from antarest.core.files_tree import FilesTree
 from antarest.core.filetransfer.model import FileDownloadTaskDTO
 from antarest.core.serde.json import to_json
@@ -43,7 +43,7 @@ from antarest.output.model import (
     OutputViewResponse,
 )
 from antarest.output.model.download import MatrixIndex, StudyDownloadDTO
-from antarest.output.model.gems_views import GemsTaxonomyViews, GemsViewMatrix
+from antarest.output.model.gems_views import GemsTaxonomyViews, GemsVariablesViewMatrix, GemsViewMatrix, GemsViewQuery
 from antarest.output.model.output_id import OutputId
 from antarest.output.storage.output_storage import OutputDetails, OutputStorageType
 from antarest.output.variable_view.model import OutputItemId
@@ -56,6 +56,27 @@ logger = logging.getLogger(__name__)
 ExportFormatQuery: TypeAlias = Annotated[
     TableExportFormat, Query(alias="format", description="Export format", title="Export Format")
 ]
+TimeGranularity: TypeAlias = Annotated[
+    GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+]
+MetricLocation: TypeAlias = Annotated[
+    SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")
+]
+MetricId: TypeAlias = Annotated[SanitizedStr, Query(description="Exact `metric_id` value, e.g. `OV_COST`")]
+BreakdownProperties: TypeAlias = Annotated[
+    str | None,
+    Query(description='Breakdown properties as a JSON object, e.g. `{"name": "cluster X", "technology": "oil"}`'),
+]
+
+
+GEMS_ENDPOINTS_RESPONSES: dict[int | str, dict[str, Any]] = {
+    400: {"description": "The output is archived"},
+    404: {
+        "description": "No such output, aggregation pattern, location, file,"
+        " or the views are not materialized (`POST .../gems-views/materialize`)"
+    },
+    500: {"description": "The view file is invalid"},
+}
 
 download_expiration_time_query: Any = Query(
     gt=0,
@@ -73,6 +94,16 @@ def _split_comma_separated_values(value: str, *, default: Sequence[str] = ()) ->
     values = [v.strip() for v in values]
     # remove duplicates and preserve order (to have a deterministic result for unit tests).
     return list(collections.OrderedDict.fromkeys(values))
+
+
+def _split_mc_years(value: str) -> list[int]:
+    years = _split_comma_separated_values(value)
+    if not all(year.isdecimal() and int(year) >= 1 for year in years):
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail=f"Monte Carlo years must be comma-separated integers starting at 1: '{value}'",
+        )
+    return [int(year) for year in years]
 
 
 _ITEM_ID_TYPE_ADAPTER: TypeAdapter[OutputItemId] = TypeAdapter(OutputItemId)
@@ -100,6 +131,12 @@ def _to_item_id(
             }
         )
     )
+
+
+def _parse_breakdown_properties(breakdown_properties: BreakdownProperties = None) -> dict[str, str] | None:
+    if not breakdown_properties:
+        return None
+    return TypeAdapter(dict[str, str]).validate_json(breakdown_properties)
 
 
 def create_output_routes() -> APIRouter:
@@ -308,24 +345,15 @@ def create_output_routes() -> APIRouter:
     @bp.get(
         "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/matrix",
         summary="Fetches one location of a GEMS view as a matrix",
-        responses={
-            400: {"description": "The output is archived"},
-            404: {
-                "description": "No such output, aggregation pattern, location, file,"
-                " or the views are not materialized (`POST .../gems-views/materialize`)"
-            },
-            500: {"description": "The view file is invalid"},
-        },
+        responses=GEMS_ENDPOINTS_RESPONSES,
     )
     def get_gems_view_matrix(
         output_service: OutputServiceDep,
         study_id: UuidStr,
         output_id: OutputId,
         view_id: SanitizedStr,
-        time_granularity: Annotated[
-            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
-        ],
-        metric_location: Annotated[SanitizedStr, Query(description="Exact `metric_location` value, e.g. `area1_node`")],
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
         mc_year: Annotated[
             int | None,
             Query(
@@ -341,6 +369,122 @@ def create_output_routes() -> APIRouter:
         return output_service.get_gems_view_matrix(
             study_id, output_id, view_id, time_granularity, metric_location, mc_year
         )
+
+    @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/data",
+        summary="Fetches the variables view for a given GEMS output and a given configuration",
+        responses=GEMS_ENDPOINTS_RESPONSES,
+    )
+    def get_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
+        breakdown_properties: BreakdownProperties = None,
+    ) -> GemsVariablesViewMatrix:
+        logger.info(
+            f"Fetching GEMS view '{view_id}' variables-view matrix (time granularity '{time_granularity}',"
+            f" location '{metric_location}', metric_id '{metric_id}') of the output {output_id} for study {study_id}"
+        )
+        parsed_breakdown_properties = _parse_breakdown_properties(breakdown_properties)
+        return output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, parsed_breakdown_properties
+        )
+
+    @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/variables-views/export",
+        summary="Exports the variables view for a given GEMS output and a given configuration",
+        responses=GEMS_ENDPOINTS_RESPONSES,
+    )
+    def export_gems_variables_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: TimeGranularity,
+        metric_location: MetricLocation,
+        metric_id: MetricId,
+        breakdown_properties: BreakdownProperties = None,
+        export_format: TableExportFormat = TableExportFormat.CSV,
+        with_header: Header = True,
+        with_index: Index = True,
+    ) -> Response:
+        parsed_breakdown_properties = _parse_breakdown_properties(breakdown_properties)
+        variable_view = output_service.get_gems_variable_view(
+            study_id, output_id, view_id, time_granularity, metric_location, metric_id, parsed_breakdown_properties
+        )
+        buffer = BytesIO()
+        df = pd.DataFrame(data=variable_view.data)
+        if with_header:
+            df.columns = variable_view.columns
+        if with_index and variable_view.index.start_date is not None:
+            df.index = variable_view.index.as_pandas_timeindex()
+
+        export_format.export_table(df, buffer, with_header=with_header, with_index=with_index)
+        return Response(status_code=HTTPStatus.OK, content=buffer.getvalue(), media_type=export_format.media_type)
+
+    @bp.get(
+        "/studies/{study_id}/outputs/{output_id}/gems-views/{view_id}/export",
+        summary="Export the rows of a GEMS view as a Parquet file",
+        responses={
+            400: {"description": "The output is archived"},
+            404: {
+                "description": "No such output, view, aggregation pattern or file,"
+                " or the views are not materialized (`POST .../gems-views/materialize`)"
+            },
+            422: {"description": "The Monte Carlo years are invalid, or selected with statistics"},
+        },
+    )
+    def export_gems_view(
+        output_service: OutputServiceDep,
+        study_id: UuidStr,
+        output_id: OutputId,
+        view_id: SanitizedStr,
+        time_granularity: Annotated[
+            GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
+        ],
+        statistics: Annotated[
+            bool,
+            Query(
+                description="If true, the statistics across Monte Carlo years (pattern with `scenario: true`)."
+                " If false, the values per Monte Carlo year (pattern with `scenario: false`)."
+            ),
+        ] = False,
+        metric_locations: Annotated[
+            SanitizedStr, Query(description="Exact `metric_location` values to keep, comma-separated. All if empty.")
+        ] = "",
+        mc_years: Annotated[
+            SanitizedStr,
+            Query(description="1-based Monte Carlo years to keep, comma-separated. All if empty. Not with statistics."),
+        ] = "",
+        metric_ids: Annotated[
+            SanitizedStr, Query(description="Exact `metric_id` values to keep, comma-separated. All if empty.")
+        ] = "",
+        download_expiration_time: Annotated[int, download_expiration_time_query] = DEFAULT_DOWNLOAD_EXPIRATION_TIME,
+    ) -> str:
+        """
+        Creates a download filled with the rows of a GEMS view, as a Parquet file.
+        `scenario_id` is 0-based: the Monte Carlo year `n` matches `scenario_id = n - 1`.
+
+        Returns:
+            download id
+        """
+        logger.info(
+            f"Exporting GEMS view '{view_id}' (time granularity '{time_granularity}', statistics {statistics})"
+            f" of the output {output_id} for study {study_id}"
+        )
+        query = GemsViewQuery(
+            view_id,
+            time_granularity,
+            statistics,
+            metric_locations=_split_comma_separated_values(metric_locations),
+            mc_years=_split_mc_years(mc_years),
+            metric_ids=_split_comma_separated_values(metric_ids),
+        )
+        return output_service.create_gems_view_download(study_id, output_id, query, download_expiration_time)
 
     @bp.get(
         "/studies/{study_id}/outputs",
@@ -720,12 +864,8 @@ def create_output_routes() -> APIRouter:
         renewable_id: SanitizedStr | None = None,
         st_storage_id: SanitizedStr | None = None,
         export_format: TableExportFormat = TableExportFormat.CSV,
-        with_header: Annotated[
-            bool, Query(alias="header", description="Whether to include the header or not", title="With Header")
-        ] = True,
-        with_index: Annotated[
-            bool, Query(alias="index", description="Whether to include the index or not", title="With Index")
-        ] = True,
+        with_header: Header = True,
+        with_index: Index = True,
     ) -> Response:
         item_id = _to_item_id(
             type=type,
