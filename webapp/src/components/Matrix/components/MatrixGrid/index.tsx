@@ -85,49 +85,45 @@ function MatrixGrid({
   const { t } = useTranslation();
   const [gridSelection, setGridSelection] = useState<GridSelection>(EMPTY_SELECTION);
 
-  // Standalone grids have no context and display all rows and columns.
   const context = useContext(MatrixContext);
-  const filterActive = context?.filterPreview.active ?? false;
   const filterCriteria = context?.filterPreview.active ? context.filterPreview.criteria : undefined;
-  const dataColumnCount = data[0].length;
-
-  const { rowsIndices, columnsIndices } = useMemo(
-    () =>
-      filterCriteria ?? {
-        rowsIndices: Array.from({ length: rows }, (_, i) => i),
-        columnsIndices: Array.from({ length: dataColumnCount }, (_, i) => i),
-      },
-    [rows, dataColumnCount, filterCriteria],
-  );
+  const { rowsIndices, columnsIndices } = filterCriteria ?? {};
 
   const { gridToData } = useColumnMapping(columns);
 
-  // Filter columns for preview mode - only filter data columns, keep non-data columns
+  // Keep the original data coordinates for display, copying, and selection statistics.
   const { visibleColumns, visibleColumnIndices } = useMemo(() => {
-    if (!filterActive) {
-      return { visibleColumns: columns, visibleColumnIndices: columns.map((_, col) => col) };
+    if (!columnsIndices && !columns.some(({ hidden }) => hidden)) {
+      return { visibleColumns: columns };
     }
 
-    const selectedColumns = new Set(columnsIndices);
+    const selectedColumns = columnsIndices && new Set(columnsIndices);
     const visibleColumnIndices: number[] = [];
-    const visibleColumns = columns.filter((_, col) => {
-      const dataCell = gridToData([col, 0]);
-      const visible = dataCell === null || selectedColumns.has(dataCell[0]);
-      if (visible) {
-        visibleColumnIndices.push(col);
+    const visibleColumns = columns.filter(({ hidden }, col) => {
+      if (hidden) {
+        return false;
       }
-      return visible;
+
+      const dataCell = gridToData([col, 0]);
+
+      if (dataCell && selectedColumns && !selectedColumns.has(dataCell[0])) {
+        return false;
+      }
+
+      visibleColumnIndices.push(col);
+
+      return true;
     });
 
     return { visibleColumns: fitResultGroupHeaders(visibleColumns), visibleColumnIndices };
-  }, [columns, filterActive, gridToData, columnsIndices]);
+  }, [columns, gridToData, columnsIndices]);
 
-  const visibleRows = rowsIndices.length;
+  const visibleRows = rowsIndices?.length ?? rows;
 
   // Changing the visible layout invalidates the selection's grid coordinates.
   const selectionLayout = useMemo(
-    () => JSON.stringify([visibleColumns.map(({ id }) => id), filterActive ? rowsIndices : rows]),
-    [visibleColumns, filterActive, rowsIndices, rows],
+    () => JSON.stringify([visibleColumns.map(({ id }) => id), rowsIndices ?? rows]),
+    [visibleColumns, rowsIndices, rows],
   );
 
   const [previousSelectionLayout, setPreviousSelectionLayout] = useState(selectionLayout);
@@ -148,14 +144,12 @@ function MatrixGrid({
   );
 
   const getDataRowIndex = useCallback(
-    (visibleRowIndex: number) => {
-      return filterActive ? (rowsIndices[visibleRowIndex] ?? visibleRowIndex) : visibleRowIndex;
-    },
-    [filterActive, rowsIndices],
+    (visibleRowIndex: number) => rowsIndices?.[visibleRowIndex] ?? visibleRowIndex,
+    [rowsIndices],
   );
 
   const getOriginalCell = useCallback(
-    ([col, row]: Item): Item => [visibleColumnIndices[col] ?? col, getDataRowIndex(row)],
+    ([col, row]: Item): Item => [visibleColumnIndices?.[col] ?? col, getDataRowIndex(row)],
     [visibleColumnIndices, getDataRowIndex],
   );
 
@@ -166,7 +160,7 @@ function MatrixGrid({
     dateTime,
     aggregates,
     rowHeaders,
-    readOnly || filterActive,
+    readOnly || !!filterCriteria,
     showPercent,
   );
 
@@ -218,7 +212,7 @@ function MatrixGrid({
     columns,
     visibleColumns,
     visibleRows,
-    filterActive,
+    filterActive: visibleColumnIndices !== undefined,
     gridSelection,
     gridToData,
     getDataRowIndex,

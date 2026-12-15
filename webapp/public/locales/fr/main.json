@@ -859,7 +859,7 @@
   "study.outputs.gems.view": "Vue",
   "study.outputs.gems.aggregation": "Mode d’agrégation",
   "study.outputs.gems.locations": "Localisations",
-  "study.outputs.gems.searchLocations": "Filtrer les lieux",
+  "study.outputs.gems.searchLocations": "Filtrer les localisations",
   "study.outputs.gems.searchMetrics": "Filtrer les métriques",
   "study.outputs.gems.searchMetricsHint": "Filtrer les métriques par nom ou par unité. Appuyez sur Entrée pour ajouter un autre terme.",
   "study.outputs.gems.noMatchingMetrics": "Aucune métrique ne correspond aux filtres",

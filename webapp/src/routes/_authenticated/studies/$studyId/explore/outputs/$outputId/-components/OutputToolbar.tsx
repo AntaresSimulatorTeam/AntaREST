@@ -18,7 +18,7 @@ const rowSx = { flexWrap: "wrap", maxWidth: 1 };
 
 interface Props {
   selectors: React.ReactNode;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 function OutputToolbar({ selectors, children }: Props) {
@@ -29,9 +29,11 @@ function OutputToolbar({ selectors, children }: Props) {
   return (
     <Stack spacing={1} sx={{ ...rowSx, pt: 1, flexShrink: 0 }}>
       {selectors}
-      <Stack spacing={1} sx={{ ...rowSx, ml: "auto", justifyContent: "flex-end" }}>
-        {children}
-      </Stack>
+      {children && (
+        <Stack spacing={1} sx={{ ...rowSx, ml: "auto", justifyContent: "flex-end" }}>
+          {children}
+        </Stack>
+      )}
     </Stack>
   );
 }

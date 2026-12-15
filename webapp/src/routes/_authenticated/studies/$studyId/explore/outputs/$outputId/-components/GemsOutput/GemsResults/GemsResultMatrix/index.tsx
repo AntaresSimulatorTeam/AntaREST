@@ -12,110 +12,102 @@
  * This file is part of the Antares project.
  */
 
-import FilterableMatrixGrid from "@/components/Matrix/components/FilterableMatrixGrid";
-import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
-import { isNonEmptyMatrix } from "@/components/Matrix/shared/types";
+import MatrixFilterButton from "@/components/Matrix/components/MatrixFilter/MatrixFilterButton";
 import SimpleLoader from "@/components/loaders/SimpleLoader";
-import EmptyView from "@/components/page/EmptyView";
 import ErrorView from "@/components/page/ErrorView";
 import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
-import useThemeColorScheme from "@/hooks/useThemeColorScheme";
-import type {
-  GemsViewMatrix,
-  GemsViewMatrixParams,
-} from "@/services/api/studies/outputs/gemsViews/types";
+import { outputQueries } from "@/queries/outputs/queries";
+import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsViews/types";
 import { getErrorMessage } from "@/utils/apiUtils";
-import GridOffIcon from "@mui/icons-material/GridOff";
-import { Box, Button, Stack } from "@mui/material";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { Box, Button } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ZodError } from "zod";
-import NoMatchingColumns from "../../../NoMatchingColumns";
-import { getResultGrid } from "./adapter";
+import OutputColumnSearch from "../../../OutputColumnSearch";
+import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
+import OutputToolbar from "../../../OutputToolbar";
+import GemsResultGrid from "./GemsResultGrid";
+import useMatrixFilterDrawer from "./useMatrixFilterDrawer";
+import useResultFilters from "./useResultFilters";
+import useResultGrid from "./useResultGrid";
 
 interface Props {
-  ref: React.Ref<MatrixFilterHandle>;
   params: GemsViewMatrixParams;
-  query: Pick<
-    UseQueryResult<GemsViewMatrix>,
-    "data" | "error" | "isFetching" | "isRefetchError" | "refetch"
-  >;
-  data?: GemsViewMatrix;
-  onResetFilters: VoidFunction;
+  selectors: React.ReactNode;
 }
 
-function GemsResultMatrix({ ref, params, query, data, onResetFilters }: Props) {
+function GemsResultMatrix({ params, selectors }: Props) {
   const { t } = useTranslation();
-  const { isDarkMode } = useThemeColorScheme();
-  const { error: queryError, isFetching, isRefetchError, refetch } = query;
+  const matrix = useQuery(outputQueries.gemsViewMatrix(params));
+  const filters = useResultFilters(matrix.data?.columns);
+  const grid = useResultGrid(matrix.data, filters.searchTerms, filters.selectedStatistics);
+  const canFilter = matrix.isPending || !!grid?.columns.length;
+  const drawer = useMatrixFilterDrawer(JSON.stringify(params), canFilter);
   const error =
-    queryError instanceof ZodError ? new Error(t("study.outputs.gems.invalidMatrix")) : queryError;
-  const dateTitle = t("global.date");
-  const grid = useMemo(
-    () => data && getResultGrid(data, isDarkMode, dateTitle),
-    [data, isDarkMode, dateTitle],
-  );
-
-  // Column filters are positional. Only carry them across compatible result layouts.
-  const filterKey = useMemo(
-    () =>
-      JSON.stringify([
-        "gems",
-        params.outputId,
-        params.viewId,
-        params.mcYear === undefined,
-        data?.index,
-        data?.columns,
-      ]),
-    [params.outputId, params.viewId, params.mcYear, data],
-  );
+    matrix.error instanceof ZodError
+      ? new Error(t("study.outputs.gems.invalidMatrix"))
+      : matrix.error;
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   const retry = (
-    <Button color="inherit" disabled={isFetching} onClick={() => void refetch()}>
+    <Button color="inherit" disabled={matrix.isFetching} onClick={() => void matrix.refetch()}>
       {t("global.retry")}
     </Button>
   );
 
+  const toolbar = (
+    <OutputToolbar selectors={selectors}>
+      <OutputColumnSearch
+        label={t("study.outputs.gems.searchMetrics")}
+        tooltip={t("study.outputs.gems.searchMetricsHint")}
+        {...filters.searchProps}
+      />
+      {filters.availableStatistics.length > 0 && (
+        <OutputStatisticsFilter
+          value={filters.selectedStatistics}
+          options={filters.availableStatistics}
+          onChange={filters.handleStatisticsChange}
+        />
+      )}
+      {(matrix.isPending || !!matrix.data?.columns.length) && (
+        <MatrixFilterButton
+          active={drawer.active}
+          onClick={drawer.handleOpen}
+          disabled={!canFilter}
+        />
+      )}
+    </OutputToolbar>
+  );
+
   if (!grid) {
-    return error ? (
-      <ErrorView error={getErrorMessage(error)} primaryActions={retry} />
-    ) : (
-      <SimpleLoader message="global.loading" />
+    return (
+      <>
+        {toolbar}
+        {error ? (
+          <ErrorView error={getErrorMessage(error)} primaryActions={retry} />
+        ) : (
+          <SimpleLoader message="global.loading" />
+        )}
+      </>
     );
   }
 
   return (
-    <Stack direction="column" sx={{ height: 1 }}>
-      <RefetchErrorAlert isRefetchError={isRefetchError} error={error} action={retry} />
+    <>
+      {toolbar}
+      <RefetchErrorAlert isRefetchError={matrix.isRefetchError} error={error} action={retry} />
       <Box sx={{ flex: 1, minHeight: 0 }}>
-        {isNonEmptyMatrix(grid.data) ? (
-          <FilterableMatrixGrid
-            key={filterKey}
-            ref={ref}
-            filterPersistence={{ studyId: params.studyId, key: filterKey }}
-            columns={grid.columns}
-            data={grid.data}
-            rows={grid.data.length}
-            rowHeaders={grid.rowHeaders}
-            dateTime={grid.dateTime}
-            timeFrequency={grid.dateTime?.level}
-            readOnly
-          />
-        ) : query.data?.data.length ? (
-          <NoMatchingColumns
-            title={t("study.outputs.gems.noMatchingMetrics")}
-            onReset={onResetFilters}
-          />
-        ) : (
-          <EmptyView title={t("global.noData")} icon={GridOffIcon} />
-        )}
+        <GemsResultGrid
+          ref={drawer.ref}
+          params={params}
+          grid={grid}
+          onResetFilters={filters.resetFilters}
+        />
       </Box>
-    </Stack>
+    </>
   );
 }
 

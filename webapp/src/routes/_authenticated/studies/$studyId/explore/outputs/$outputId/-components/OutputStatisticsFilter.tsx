@@ -17,8 +17,8 @@ import { FormGroup } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 interface Props<T extends string> {
-  options: T[];
-  value: T[];
+  options: readonly T[];
+  value: readonly T[];
   onChange: (value: T[]) => void;
 }
 

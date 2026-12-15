@@ -20,11 +20,27 @@ import type { OutputFileParams } from "@/services/api/studies/outputs/rawFiles/t
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
 import { queryOptions } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
-import { ZodError } from "zod";
+import { AxiosError, isAxiosError } from "axios";
 import { DEFAULT_STALE_TIME_MS } from "../queryClient";
 import { queryListOptions } from "../utils";
 import { outputKeys } from "./keys";
+
+function shouldRetryMatrix(failureCount: number, error: Error) {
+  if (failureCount >= 3 || !isAxiosError(error)) {
+    return false;
+  }
+
+  if (!error.response) {
+    return (
+      error.code === AxiosError.ERR_NETWORK ||
+      error.code === AxiosError.ECONNABORTED ||
+      error.code === AxiosError.ETIMEDOUT
+    );
+  }
+
+  // Invalid GEMS files also return 500. Only retry temporary service failures.
+  return [408, 429, 502, 503, 504].includes(error.response.status);
+}
 
 export const outputQueries = {
   list: (studyId: Study["id"]) => {
@@ -43,10 +59,7 @@ export const outputQueries = {
     queryOptions({
       queryKey: outputKeys.gemsViewMatrix(params),
       queryFn: ({ signal }) => getGemsViewMatrix(params, signal),
-      retry: (count, error) =>
-        count < 3 &&
-        !(error instanceof ZodError) &&
-        !(isAxiosError(error) && error.response?.status === 404),
+      retry: shouldRetryMatrix,
     }),
   rawFiles: (output: OutputParams) =>
     queryOptions({

@@ -12,14 +12,61 @@
  * This file is part of the Antares project.
  */
 
-import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
+import type {
+  GemsViewMatrixParams,
+  GemsViews,
+} from "@/services/api/studies/outputs/gemsViews/types";
+import type { OutputParams } from "@/services/api/studies/outputs/types";
 import { useEffect } from "react";
 import { outputRoute, type GemsOutputSearch } from "../../../-searchParams";
 
 type View = GemsViews[number]["viewIds"][string];
+type ResultSelection =
+  | { status: "no-views" }
+  | { status: "no-category-views" }
+  | { status: "no-aggregations" }
+  | { status: "no-locations" }
+  | { status: "no-years" }
+  | { status: "ready"; params: Omit<GemsViewMatrixParams, keyof OutputParams> };
 
-function hasResultsMetadata(view: View) {
-  return view.metricsLocation.length > 0 && view.aggregationPatterns.length > 0;
+function resolveMatrixRequest(
+  { category, view, location, mcYear }: GemsOutputSearch,
+  pattern: View["aggregationPatterns"][number] | undefined,
+): ResultSelection {
+  if (category === undefined) {
+    return { status: "no-views" };
+  }
+
+  if (view === undefined) {
+    return { status: "no-category-views" };
+  }
+
+  // A view without patterns also has no locations. Explain the missing pattern first.
+  if (!pattern) {
+    return { status: "no-aggregations" };
+  }
+
+  if (location === undefined) {
+    return { status: "no-locations" };
+  }
+
+  if (!pattern.scenario && mcYear === undefined) {
+    return { status: "no-years" };
+  }
+
+  return {
+    status: "ready",
+    params: {
+      viewId: view,
+      metricLocation: location,
+      timeGranularity: pattern.timeGranularity,
+      mcYear,
+    },
+  };
+}
+
+function hasResultsMetadata({ metricsLocation, aggregationPatterns }: View) {
+  return metricsLocation.length > 0 && aggregationPatterns.length > 0;
 }
 
 function resolveId(id: string | undefined, options: string[], fallback = options.at(0)) {
@@ -85,7 +132,7 @@ function useResultSelection(views: GemsViews, nbYears: number) {
     }
   }, [search, category, view, location, aggregation, mcYear, navigate]);
 
-  const select = (change: GemsOutputSearch) => {
+  function select(change: GemsOutputSearch) {
     void navigate({
       search: (prev) => ({
         ...prev,
@@ -93,9 +140,9 @@ function useResultSelection(views: GemsViews, nbYears: number) {
       }),
       resetScroll: false,
     });
-  };
+  }
 
-  return { selection, options, pattern, select };
+  return { selection, options, result: resolveMatrixRequest(selection, pattern), select };
 }
 
 export default useResultSelection;

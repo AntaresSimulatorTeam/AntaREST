@@ -14,7 +14,6 @@
 
 import CloseIcon from "@mui/icons-material/Close";
 import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
-import FilterListIcon from "@mui/icons-material/FilterList";
 import { Box, Divider, Drawer, IconButton, Tooltip } from "@mui/material";
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +22,7 @@ import ColumnFilter from "./ColumnFilter";
 import FilterControls from "./components/FilterControls";
 import { useFilteredData } from "./hooks/useFilteredData";
 import { useMatrixFilter } from "./hooks/useMatrixFilter";
+import MatrixFilterButton from "./MatrixFilterButton";
 import MultiRowFilter from "./MultiRowFilter";
 import Operations from "./Operations";
 import SelectionSummary from "./SelectionSummary";
@@ -113,15 +113,7 @@ function MatrixFilter({
 
   return (
     <>
-      <Tooltip title={t("matrix.filter.filterData")}>
-        <IconButton
-          onClick={handleDrawerToggle}
-          color={filter.active ? "primary" : "default"}
-          aria-label={t("matrix.filter.filterData")}
-        >
-          <FilterListIcon />
-        </IconButton>
-      </Tooltip>
+      <MatrixFilterButton active={filter.active} onClick={handleDrawerToggle} size="medium" />
 
       <Drawer
         anchor="right"

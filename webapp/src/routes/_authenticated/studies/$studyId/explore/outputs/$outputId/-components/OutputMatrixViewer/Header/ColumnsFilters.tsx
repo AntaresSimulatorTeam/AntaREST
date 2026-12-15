@@ -13,10 +13,10 @@
  */
 
 import { useTranslation } from "react-i18next";
-import useOutputContext from "../../../../-hooks/useOutputContext";
-import OutputColumnSearch from "../../../OutputColumnSearch";
-import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
-import { COLUMN_STATISTICS, isMonteCarloModeHasStats } from "../../utils";
+import useOutputContext from "../../../-hooks/useOutputContext";
+import OutputColumnSearch from "../../OutputColumnSearch";
+import OutputStatisticsFilter from "../../OutputStatisticsFilter";
+import { COLUMN_STATISTICS, hasColumnStatistics } from "../utils";
 
 function ColumnsFilters() {
   const { t } = useTranslation();
@@ -38,7 +38,7 @@ function ColumnsFilters() {
           setColumnsFilters((prev) => ({ ...prev, inputSearch }))
         }
       />
-      {isMonteCarloModeHasStats(monteCarloMode) && (
+      {hasColumnStatistics(monteCarloMode) && (
         <OutputStatisticsFilter
           value={columnsFilters.stats}
           options={COLUMN_STATISTICS}

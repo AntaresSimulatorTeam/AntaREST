@@ -12,17 +12,33 @@
  * This file is part of the Antares project.
  */
 
-import { Column, TimeFrequency } from "@/components/Matrix/shared/constants";
-import type { EnhancedGridColumn } from "@/components/Matrix/shared/types";
+import {
+  CELL_CONTENT_PADDING,
+  CELL_FONT,
+  Column,
+  HEADER_FONT,
+  TimeFrequency,
+} from "@/components/Matrix/shared/constants";
+import type { DateTimes, EnhancedGridColumn } from "@/components/Matrix/shared/types";
 import {
   formatGridNumber,
-  generateDateTime,
+  formatResultLabel,
   generateResultColumns,
+  generateRowDates,
   groupResultColumns,
 } from "@/components/Matrix/shared/utils";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { measureTextWidth } from "@/utils/domUtils";
 import { isSearchMatching } from "@/utils/stringUtils";
+
+export interface ResultGrid {
+  index: GemsViewMatrix["index"];
+  sourceColumns: GemsViewMatrix["columns"];
+  columns: EnhancedGridColumn[];
+  data: number[][];
+  dateTime?: DateTimes;
+  rowHeaders?: string[];
+}
 
 const periods = {
   hour: { level: TimeFrequency.Hourly, length: 16 },
@@ -38,48 +54,24 @@ function getRowDates({ startDate, steps, stepSize, timeGranularity }: GemsViewMa
   }
 
   const { level, length } = periods[timeGranularity];
-  // GEMS uses period starts. The legacy week-number formatter is not used.
-  const dateTime = generateDateTime(
-    { start_date: startDate, steps, level, first_week_size: 4 },
-    stepSize,
-  );
-  const rowHeaders = dateTime.values.map((date) =>
-    date.toISOString().slice(0, length).replace("T", " "),
-  );
+  const values = generateRowDates({ startDate, steps, level, stepSize });
+  const rowHeaders = values.map((date) => date.toISOString().slice(0, length).replace("T", " "));
 
-  return { dateTime, rowHeaders };
+  return { dateTime: { values, level }, rowHeaders };
 }
 
-export function filterColumns(
-  matrix: GemsViewMatrix,
+export function getMatchingColumnIndices(
+  columns: GemsViewMatrix["columns"],
   searches: string[],
-  stats?: string[],
-): GemsViewMatrix {
-  if (!searches.length && !stats) {
-    return matrix;
-  }
-
-  const indices = matrix.columns.flatMap(([metric, unit, stat], i) => {
-    const label = unit ? `${metric} (${unit})` : metric;
-    const matchesSearch = !searches.length || isSearchMatching(searches, label);
-    const matchesStat = !stat || !stats || stats.includes(stat);
+  selectedStats?: string[],
+) {
+  return columns.flatMap(([metric, unit, stat], i) => {
+    const matchesSearch =
+      !searches.length || isSearchMatching(searches, formatResultLabel(metric, unit));
+    const matchesStat = !stat || !selectedStats || selectedStats.includes(stat);
 
     return matchesSearch && matchesStat ? [i] : [];
   });
-
-  if (indices.length === matrix.columns.length) {
-    return matrix;
-  }
-
-  if (!indices.length) {
-    return { index: { ...matrix.index, startDate: null, steps: 0 }, columns: [], data: [] };
-  }
-
-  return {
-    index: matrix.index,
-    columns: indices.map((i) => matrix.columns[i]),
-    data: matrix.data.map((row) => indices.map((i) => row[i])),
-  };
 }
 
 // Measure once per column, reserving room for the grid's six fractional digits.
@@ -99,24 +91,45 @@ function getValueWidth(data: GemsViewMatrix["data"], column: number) {
   const integer = formatGridNumber({ value }).replace(/\d/g, "0");
   const text = fractional ? `${integer}.000000` : integer;
 
-  return Math.ceil(measureTextWidth(text, "13px Inter, sans-serif")) + 20;
+  return Math.ceil(measureTextWidth(text, CELL_FONT)) + CELL_CONTENT_PADDING;
+}
+
+export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
+  const dates = getRowDates(index);
+  const valueWidths = columns.map((_, i) => getValueWidth(data, i));
+
+  // The numeric grid uses NaN for missing cells. Reuse dense rows from the query cache.
+  const values = data.map((row) =>
+    row.every((value): value is number => value !== null)
+      ? row
+      : row.map((value) => value ?? Number.NaN),
+  );
+
+  return { dates, index, columns, valueWidths, data: values };
 }
 
 export function getResultGrid(
-  { index, columns, data }: GemsViewMatrix,
+  { index, columns, valueWidths, data, dates }: ReturnType<typeof prepareResultMatrix>,
+  matchingColumnIndices: number[],
   isDarkMode: boolean,
   dateTitle: string,
-) {
-  const dates = getRowDates(index);
-  const gridColumns: EnhancedGridColumn[] = groupResultColumns(
-    generateResultColumns({ titles: columns }),
+): ResultGrid {
+  if (!matchingColumnIndices.length) {
+    return { index, columns: [], sourceColumns: [], data: [] };
+  }
+
+  const showAll = matchingColumnIndices.length === columns.length;
+  const sourceColumns = showAll ? columns : matchingColumnIndices.map((i) => columns[i]);
+  const gridColumns = groupResultColumns(
+    generateResultColumns({ titles: sourceColumns }),
     isDarkMode,
   );
 
   for (const [i, column] of gridColumns.entries()) {
-    const valueWidth = getValueWidth(data, i);
-    const headerWidth = measureTextWidth(column.title, "bold 11px Inter, sans-serif") + 20;
-    column.width = Math.max(column.width ?? 50, Math.ceil(headerWidth), valueWidth);
+    const valueWidth = valueWidths[matchingColumnIndices[i]];
+    const headerWidth =
+      Math.ceil(measureTextWidth(column.title, HEADER_FONT)) + CELL_CONTENT_PADDING;
+    column.width = Math.max(column.width ?? 50, headerWidth, valueWidth);
   }
 
   if (dates) {
@@ -129,12 +142,7 @@ export function getResultGrid(
     });
   }
 
-  // The numeric grid uses NaN for missing cells. Reuse dense rows from the query cache.
-  const values = data.map((row) =>
-    row.every((value): value is number => value !== null)
-      ? row
-      : row.map((value) => value ?? Number.NaN),
-  );
+  const values = showAll ? data : data.map((row) => matchingColumnIndices.map((i) => row[i]));
 
-  return { ...dates, columns: gridColumns, data: values };
+  return { ...dates, index, columns: gridColumns, sourceColumns, data: values };
 }

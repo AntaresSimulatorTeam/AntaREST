@@ -23,16 +23,14 @@ import {
   type MonteCarloMode,
 } from "../../-utils";
 
-////////////////////////////////////////////////////////////////
-// Types
-////////////////////////////////////////////////////////////////
+export const COLUMN_STATISTICS = ["exp", "min", "max", "std", "values"] as const;
 
-export type ColumnStatistics = "exp" | "min" | "max" | "std" | "values";
+type ColumnStatistic = (typeof COLUMN_STATISTICS)[number];
 
 export interface ColumnsFiltersData {
   searches: string[];
   inputSearch: string;
-  stats: ColumnStatistics[];
+  stats: readonly ColumnStatistic[];
 }
 
 interface BuildVariableViewParamsParams {
@@ -43,10 +41,6 @@ interface BuildVariableViewParamsParams {
   variable: string;
 }
 
-////////////////////////////////////////////////////////////////
-// Constants
-////////////////////////////////////////////////////////////////
-
 export const DATE_GRID_COLUMN = {
   id: "date",
   title: "Date",
@@ -54,23 +48,11 @@ export const DATE_GRID_COLUMN = {
   editable: false,
 } as const satisfies EnhancedGridColumn;
 
-export const COLUMN_STATISTICS = [
-  "exp",
-  "min",
-  "max",
-  "std",
-  "values",
-] satisfies ColumnStatistics[];
-
 export const DEFAULT_COLUMNS_FILTERS = {
   searches: [],
   inputSearch: "",
   stats: COLUMN_STATISTICS,
 } as const satisfies ColumnsFiltersData;
-
-////////////////////////////////////////////////////////////////
-// Functions
-////////////////////////////////////////////////////////////////
 
 /**
  * Check if the given data type is a cluster data type.
@@ -147,10 +129,6 @@ export function buildVariableViewParams({
   };
 }
 
-export function isValidColumnStatistic(stat: string): stat is ColumnStatistics {
-  return COLUMN_STATISTICS.includes(stat);
-}
-
-export function isMonteCarloModeHasStats(monteCarloMode: MonteCarloMode) {
+export function hasColumnStatistics(monteCarloMode: MonteCarloMode) {
   return monteCarloMode !== "mc-ind";
 }

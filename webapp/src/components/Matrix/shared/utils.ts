@@ -36,7 +36,14 @@ import type { Locale } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { Decimal } from "decimal.js-light";
 import { groupHeaderTheme } from "../styles";
-import { Aggregate, Column, TIME_FREQUENCY_CONFIG } from "./constants";
+import {
+  Aggregate,
+  CELL_CONTENT_PADDING,
+  CELL_FONT,
+  Column,
+  HEADER_FONT,
+  TIME_FREQUENCY_CONFIG,
+} from "./constants";
 import type {
   AggregateConfig,
   AggregateType,
@@ -50,14 +57,9 @@ import type {
   ResizeMatrixParams,
   ResultColumn,
   ResultColumnsOptions,
+  TimeFrequencyType,
   TimeSeriesColumnOptions,
 } from "./types";
-
-// Fonts match baseFontStyle / headerFontStyle + fontFamily from Matrix/styles.ts.
-const CELL_FONT = "13px Inter, sans-serif";
-const HEADER_FONT = "bold 11px Inter, sans-serif";
-// 2 × cellHorizontalPadding (8 px each side) + 4 px safety margin.
-const CELL_CONTENT_PADDING = 20;
 
 /**
  * Parses a numeric string using US/International conventions:
@@ -167,27 +169,54 @@ export function getLocale(): Locale {
 }
 
 /**
+ * Generates row dates for a legacy matrix.
+ *
+ * @param config - Matrix index from the API.
+ * @param config.start_date - Start of the first row.
+ * @param config.steps - Number of rows to generate.
+ * @param config.first_week_size - Number of days in the first week (from 1 to 7).
+ * @param config.level - Time frequency of the rows.
+ * @returns UTC row dates and the metadata used for formatting them.
+ */
+export function generateDateTime({
+  start_date,
+  steps,
+  first_week_size,
+  level,
+}: MatrixIndex): DateTimes {
+  const values = generateRowDates({ startDate: start_date, steps, level });
+
+  return { values, first_week_size, level };
+}
+
+/**
  * Generates UTC row dates for a regularly spaced matrix.
  *
- * @param config - Configuration object for date/time generation
- * @param config.start_date - The starting date for generation
- * @param config.steps - Number of rows to generate
- * @param config.first_week_size - Number of days in the first week (from 1 to 7)
- * @param config.level - The time frequency level (ANNUAL, MONTHLY, WEEKLY, DAILY, HOURLY)
- * @param stepSize - Number of periods between consecutive rows.
- * @returns Row dates and the metadata used for formatting them.
+ * @param config - Matrix calendar.
+ * @param config.startDate - Start of the first row, interpreted as UTC if no offset is supplied.
+ * @param config.steps - Number of rows to generate.
+ * @param config.level - Time unit of the interval.
+ * @param config.stepSize - Number of periods between consecutive rows.
+ * @returns The UTC start of each row.
  */
-export function generateDateTime(
-  { start_date, steps, first_week_size, level }: MatrixIndex,
+export function generateRowDates({
+  startDate,
+  steps,
+  level,
   stepSize = 1,
-): DateTimes {
+}: {
+  startDate: string;
+  steps: number;
+  level: TimeFrequencyType;
+  stepSize?: number;
+}) {
   const { increment } = TIME_FREQUENCY_CONFIG[level];
 
   /**
    * TIMEZONE DETECTION BUG FIX:
    *
    * Previously, we used a naive approach to detect timezone information:
-   *   start_date.includes("Z") || start_date.includes("+") || start_date.includes("-")
+   *   startDate.includes("Z") || startDate.includes("+") || startDate.includes("-")
    *
    * This caused a critical bug where date strings like "2018-01-01 00:00:00"
    * were incorrectly identified as having timezone info because they contain
@@ -206,18 +235,14 @@ export function generateDateTime(
    * This ensures date separators like "2018-01-01" are not mistaken for timezone info.
    */
   const timezoneRegex = /[Z]$|[+-]\d{2}:?\d{2}$/;
-  const hasTimezone = timezoneRegex.test(start_date);
+  const hasTimezone = timezoneRegex.test(startDate);
 
   // Append 'Z' to indicate UTC if no timezone is specified
-  const dateStr = hasTimezone ? start_date : `${start_date}Z`;
+  const dateStr = hasTimezone ? startDate : `${startDate}Z`;
 
   const initialDate = new UTCDate(dateStr);
 
-  const values = Array.from({ length: steps }, (_, index) =>
-    increment(initialDate, index * stepSize),
-  );
-
-  return { values, first_week_size, level };
+  return Array.from({ length: steps }, (_, index) => increment(initialDate, index * stepSize));
 }
 
 /**
@@ -372,6 +397,13 @@ export function calculateMatrixAggregates({
   return aggregates;
 }
 
+export function formatResultLabel(variable: string, unit?: string) {
+  const name = variable.trim();
+  const trimmedUnit = unit?.trim();
+
+  return trimmedUnit ? `${name} (${trimmedUnit})` : name;
+}
+
 /**
  * Creates grouped columns specifically for result matrices by processing title arrays.
  *
@@ -416,19 +448,11 @@ export function groupResultColumns(
   isDarkMode: boolean,
 ): EnhancedGridColumn[] {
   const result: EnhancedGridColumn[] = columns.map((column): EnhancedGridColumn => {
-    const titles = Array.isArray(column.title) ? column.title : [String(column.title)];
-
-    // Extract and validate components
-    // [0]: Variable name (e.g., "OV. COST")
-    // [1]: Unit (e.g., "Euro")
-    // [2]: Statistic type (e.g., "MIN", "MAX", "STD")
-    const [variable, unit, stat] = titles.map((t) => String(t).trim());
-
-    // Create group name:
-    // - If unit exists and is not empty/whitespace, add it in parentheses
-    // - If no unit or empty unit, use variable name alone
-    const hasUnit = unit && unit.trim().length > 0;
-    const title = hasUnit ? `${variable} (${unit})` : variable;
+    const [variable = "", unit, statistic] = Array.isArray(column.title)
+      ? column.title.map(String)
+      : [String(column.title)];
+    const title = formatResultLabel(variable, unit);
+    const stat = statistic?.trim();
 
     // If no stats, it does not make sense to group columns
     if (!stat) {
@@ -456,8 +480,8 @@ export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
   const MIN_AUTO_COL_WIDTH = 50;
   const counts = new Map<string, number>();
 
-  for (const { group, width } of columns) {
-    if (group && width !== 0) {
+  for (const { group } of columns) {
+    if (group) {
       counts.set(group, (counts.get(group) ?? 0) + 1);
     }
   }
@@ -467,7 +491,7 @@ export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
   }
 
   return columns.map((col) => {
-    if (!col.group || col.width === 0) {
+    if (!col.group) {
       return col;
     }
 

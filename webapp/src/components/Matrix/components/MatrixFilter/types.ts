@@ -19,23 +19,21 @@ export type FilterType = (typeof FILTER_TYPES)[keyof typeof FILTER_TYPES];
 export type FilterOperatorType = (typeof FILTER_OPERATORS)[keyof typeof FILTER_OPERATORS];
 export type TimeIndexingType = (typeof TIME_INDEXING)[keyof typeof TIME_INDEXING];
 
-export interface RowFilter {
-  id: string;
-  indexingType: TimeIndexingType;
+export interface FilterValues {
   type: FilterType;
   range?: { min: number; max: number };
   list?: number[];
   operator?: FilterOperatorType;
 }
 
+export interface RowFilter extends FilterValues {
+  id: string;
+  indexingType: TimeIndexingType;
+}
+
 export interface FilterState {
   active: boolean;
-  columnsFilter: {
-    type: FilterType;
-    range?: { min: number; max: number };
-    list?: number[];
-    operator?: FilterOperatorType;
-  };
+  columnsFilter: FilterValues;
   rowsFilters: RowFilter[];
   operation: {
     type: string;
@@ -49,6 +47,8 @@ export interface MatrixFilterPersistence {
   studyId: string;
   /** Logical view and matrix slot, independent of the area or cluster. */
   key: string;
+  /** Share row filters across layouts whose column positions differ. Defaults to key. */
+  rowKey?: string;
 }
 
 export interface FilterCriteria {

@@ -22,7 +22,7 @@ export type AggregateType = (typeof Aggregate)[keyof typeof Aggregate];
 export type TimeFrequencyType = (typeof TimeFrequency)[keyof typeof TimeFrequency];
 
 export type DateIncrementFunction = (date: Date, amount: number) => Date;
-export type FormatFunction = (date: Date, firstWeekSize: number) => string;
+export type FormatFunction = (date: Date, firstWeekSize?: number) => string;
 export type RowCountSource = "matrixIndex" | "dataLength";
 
 // TODO: replace all accessed matrix arrays `number[][]` by NonEmptyMatrix tuple
@@ -35,7 +35,8 @@ export type NonEmptyMatrix = NonEmptyArray<NonEmptyArray<number>>;
  */
 export interface DateTimes {
   values: Date[];
-  first_week_size: number;
+  /** Only needed to format legacy week numbers. */
+  first_week_size?: number;
   level: TimeFrequencyType;
 }
 
@@ -80,6 +81,8 @@ export interface EnhancedGridColumn extends BaseGridColumn {
   id: string;
   title: string;
   width?: number;
+  /** Exclude this column from the grid while preserving its source position. */
+  hidden?: boolean;
   type: ColumnType;
   editable: boolean;
 }

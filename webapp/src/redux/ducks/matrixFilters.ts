@@ -12,39 +12,78 @@
  * This file is part of the Antares project.
  */
 
-import type { PersistedMatrixFilters } from "@/components/Matrix/components/MatrixFilter/types";
+import type {
+  FilterValues,
+  MatrixFilterPersistence,
+  PersistedMatrixFilters,
+  RowFilter,
+} from "@/components/Matrix/components/MatrixFilter/types";
 import { createAction, createReducer } from "@reduxjs/toolkit";
 import type { AppState } from ".";
 import { makeActionName } from "../utils";
 
-interface MatrixFiltersKey {
-  studyId: string;
-  key: string;
+interface StudyFilters {
+  rows: Record<string, { filters: RowFilter[]; active?: boolean }>;
+  columns: Record<string, { filter: FilterValues; active: boolean }>;
 }
 
-type MatrixFiltersState = Record<string, Record<string, PersistedMatrixFilters>>;
-
-const initialState: MatrixFiltersState = {};
+const initialState: Record<string, StudyFilters> = {};
 const n = makeActionName("matrixFilters");
 
 export const setMatrixFilters = createAction<
-  MatrixFiltersKey & { filters: PersistedMatrixFilters }
+  MatrixFilterPersistence & { filters: PersistedMatrixFilters }
 >(n("SET_MATRIX_FILTERS"));
 
-export const resetMatrixFilters = createAction<MatrixFiltersKey>(n("RESET_MATRIX_FILTERS"));
+export const resetMatrixFilters = createAction<MatrixFilterPersistence>(n("RESET_MATRIX_FILTERS"));
 
-export const getMatrixFilters = (
+export function getMatrixFilters(
   { matrixFilters }: Pick<AppState, "matrixFilters">,
-  { studyId, key }: MatrixFiltersKey,
-): PersistedMatrixFilters | undefined => matrixFilters[studyId]?.[key];
+  { studyId, key, rowKey = key }: MatrixFilterPersistence,
+  defaults?: PersistedMatrixFilters,
+): PersistedMatrixFilters | undefined {
+  const rows = matrixFilters[studyId]?.rows[rowKey];
+  const columns = matrixFilters[studyId]?.columns[key];
+  const rowsFilters = rows?.filters ?? defaults?.rowsFilters;
+  const columnsFilter = columns?.filter ?? defaults?.columnsFilter;
+
+  if (!rowsFilters || !columnsFilter) {
+    return undefined;
+  }
+
+  return {
+    active: rows?.active ?? columns?.active ?? false,
+    rowsFilters,
+    columnsFilter,
+  };
+}
+
+function hasValues({ type, range, list }: FilterValues) {
+  return type === "range" ? Boolean(range) : Boolean(list?.length);
+}
 
 export default createReducer(initialState, (builder) => {
   builder
-    .addCase(setMatrixFilters, (draftState, { payload: { studyId, key, filters } }) => {
-      draftState[studyId] ??= {};
-      draftState[studyId][key] = filters;
-    })
-    .addCase(resetMatrixFilters, (draftState, { payload: { studyId, key } }) => {
-      delete draftState[studyId]?.[key];
+    .addCase(
+      setMatrixFilters,
+      (draftState, { payload: { studyId, key, rowKey = key, filters } }) => {
+        const { active, rowsFilters, columnsFilter } = filters;
+        const hasRows = rowsFilters.some(hasValues);
+
+        draftState[studyId] ??= { rows: {}, columns: {} };
+
+        // Share the toggle only when a row criterion applies across layouts.
+        draftState[studyId].rows[rowKey] = {
+          filters: rowsFilters,
+          active: hasRows ? active : undefined,
+        };
+        draftState[studyId].columns[key] = {
+          filter: columnsFilter,
+          active: active && (!hasRows || hasValues(columnsFilter)),
+        };
+      },
+    )
+    .addCase(resetMatrixFilters, (draftState, { payload: { studyId, key, rowKey = key } }) => {
+      delete draftState[studyId]?.rows[rowKey];
+      delete draftState[studyId]?.columns[key];
     });
 });

@@ -13,7 +13,9 @@
  */
 
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
-import { filterColumns, getResultGrid } from "../adapter";
+import { renderHook } from "@testing-library/react";
+import { getResultGrid, prepareResultMatrix } from "../adapter";
+import useResultGrid from "../useResultGrid";
 
 vi.mock("@/utils/domUtils", () => ({ measureTextWidth: (text: string) => text.length * 7 }));
 
@@ -24,7 +26,7 @@ const matrix: GemsViewMatrix = {
 };
 
 test("aligns dated values and filters across missing cells and multi-hour steps", () => {
-  const grid = getResultGrid(matrix, false, "Date");
+  const grid = getResultGrid(prepareResultMatrix(matrix), [0], false, "Date");
 
   expect(grid.rowHeaders).toEqual(["2026-03-29 00:00", "2026-03-29 02:00", "2026-03-29 04:00"]);
   expect(grid.dateTime?.values[2].getHours()).toBe(4);
@@ -38,29 +40,40 @@ test("keeps the correct amount fully visible when isolating a metric and statist
     index: { ...matrix.index, steps: 1, timeGranularity: "year" },
     columns: [
       ["LOAD", "MW", "exp"],
-      ["PROFIT", "Euro", "exp"],
+      ["PROFIT ", " Euro ", "exp"],
       ["PROFIT", "Euro", "max"],
     ],
     data: [[12, profit, null]],
   };
 
-  const grid = getResultGrid(filterColumns(results, ["profit"], ["exp"]), false, "Date");
+  const { result, rerender } = renderHook((search) => useResultGrid(results, [search], ["exp"]), {
+    initialProps: "pro",
+  });
+  const grid = result.current;
 
-  expect(grid.columns[1]).toMatchObject({ group: "PROFIT (Euro)", title: "exp" });
-  expect(grid.columns[1].width).toBeGreaterThanOrEqual("281 445 078.549935".length * 7 + 16);
-  expect(grid.data).toEqual([[profit]]);
+  expect(grid?.columns[1]).toMatchObject({ group: "PROFIT (Euro)", title: "exp" });
+  expect(grid?.columns[1].width).toBeGreaterThanOrEqual("281 445 078.549935".length * 7 + 16);
+  expect(grid?.sourceColumns).toEqual([results.columns[1]]);
+  expect(grid?.data).toEqual([[profit]]);
+
+  rerender("profit (euro)");
+
+  expect(result.current?.data).toBe(grid?.data);
+
+  rerender("load");
+
+  expect(result.current?.data).toEqual([[12]]);
+  expect(result.current?.rowHeaders).toBe(grid?.rowHeaders);
 });
 
 test("keeps an undated statistic without inventing a date column", () => {
-  const grid = getResultGrid(
-    {
-      index: { ...matrix.index, startDate: null, steps: 1, timeGranularity: "year" },
-      columns: [["CASHFLOW", "Euro", "exp"]],
-      data: [[35]],
-    },
-    false,
-    "Date",
-  );
+  const results: GemsViewMatrix = {
+    index: { ...matrix.index, startDate: null, steps: 1, timeGranularity: "year" },
+    columns: [["CASHFLOW", "Euro", "exp"]],
+    data: [[35]],
+  };
+
+  const grid = getResultGrid(prepareResultMatrix(results), [0], false, "Date");
 
   expect(grid.dateTime).toBeUndefined();
   expect(grid.columns).toMatchObject([{ group: "CASHFLOW (Euro)", title: "exp", editable: false }]);

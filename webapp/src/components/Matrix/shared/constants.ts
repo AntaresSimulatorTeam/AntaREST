@@ -63,9 +63,11 @@ export const TimeFrequency = {
   Hourly: "hourly",
 } as const;
 
-////////////////////////////////////////////////////////////////
-// Constants
-////////////////////////////////////////////////////////////////
+// Match baseFontStyle, headerFontStyle and fontFamily in Matrix/styles.ts.
+export const CELL_FONT = "13px Inter, sans-serif";
+export const HEADER_FONT = "bold 11px Inter, sans-serif";
+/** Two 8 px horizontal paddings and a 4 px safety margin. */
+export const CELL_CONTENT_PADDING = 20;
 
 /**
  * Configuration object for different time frequencies
@@ -91,13 +93,13 @@ export const TIME_FREQUENCY_CONFIG: Record<
   },
   [TimeFrequency.Weekly]: {
     increment: addWeeks,
-    format: (date: Date, firstWeekSize: number) => {
+    format: (date: Date, firstWeekSize?: number) => {
       const weekStart = startOfWeek(date, { locale: getLocale() });
 
       const weekNumber = getWeek(weekStart, {
         locale: getLocale(),
         weekStartsOn: firstWeekSize === 1 ? 0 : 1,
-        firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate,
+        firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate | undefined,
       });
 
       return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;

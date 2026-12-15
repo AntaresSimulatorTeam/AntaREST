@@ -22,6 +22,7 @@ import useAppSelector from "@/redux/hooks/useAppSelector";
 import { Decimal } from "decimal.js-light";
 import { produce } from "immer";
 import { useCallback, useMemo, useState } from "react";
+import { shallowEqual } from "react-redux";
 import { useMatrixContext } from "../../../context/MatrixContext";
 import { Operation } from "../../../shared/constants";
 import type { TimeFrequencyType } from "../../../shared/types";
@@ -68,45 +69,57 @@ export function useMatrixFilter({
 }: UseMatrixFilterParams): UseMatrixFilterReturn {
   const { currentState, setMatrixData, aggregateTypes } = useMatrixContext();
   const dispatch = useAppDispatch();
-  const studyId = persistence?.studyId;
-  const key = persistence ? JSON.stringify([persistence.key, timeFrequency ?? null]) : undefined;
+  const { studyId, key, rowKey } = persistence ?? {};
+  const scope = useMemo(() => {
+    if (!studyId || key === undefined) {
+      return undefined;
+    }
+
+    return {
+      studyId,
+      key: JSON.stringify([key, timeFrequency]),
+      rowKey: rowKey === undefined ? undefined : JSON.stringify([rowKey, timeFrequency]),
+    };
+  }, [studyId, key, rowKey, timeFrequency]);
 
   const { defaultFilter, defaultOperation } = useMemo(() => {
     const { operation, ...settings } = getDefaultFilterState(rowCount, columnCount, timeFrequency);
+
     return { defaultFilter: settings, defaultOperation: operation };
   }, [rowCount, columnCount, timeFrequency]);
+
   // Unconfigured matrices retain local filters; operation controls are always local.
   const [localFilter, setLocalFilter] = useState(defaultFilter);
   const [operation, setOperation] = useState(defaultOperation);
-  const savedFilters = useAppSelector((state) =>
-    studyId && key ? getMatrixFilters(state, { studyId, key }) : undefined,
+
+  const savedFilters = useAppSelector(
+    (state) => scope && getMatrixFilters(state, scope, defaultFilter),
+    shallowEqual,
   );
+
   const filter = useMemo(
-    () => ({ ...(studyId && key ? (savedFilters ?? defaultFilter) : localFilter), operation }),
-    [studyId, key, savedFilters, defaultFilter, localFilter, operation],
+    () => ({ ...(savedFilters ?? localFilter), operation }),
+    [savedFilters, localFilter, operation],
   );
 
   const setFilter = useCallback<React.Dispatch<React.SetStateAction<PersistedMatrixFilters>>>(
     (update) => {
-      if (!studyId || !key) {
+      if (!scope) {
         setLocalFilter(update);
         return;
       }
 
       // Read the latest store state so consecutive functional updates compose correctly.
       dispatch((dispatch, getState) => {
-        const previous = getMatrixFilters(getState(), { studyId, key }) ?? defaultFilter;
+        const previous = getMatrixFilters(getState(), scope, defaultFilter) ?? defaultFilter;
         const next = typeof update === "function" ? update(previous) : update;
 
         if (next !== previous) {
-          const { active, rowsFilters, columnsFilter } = next;
-          dispatch(
-            setMatrixFilters({ studyId, key, filters: { active, rowsFilters, columnsFilter } }),
-          );
+          dispatch(setMatrixFilters({ ...scope, filters: next }));
         }
       });
     },
-    [dispatch, studyId, key, defaultFilter],
+    [dispatch, scope, defaultFilter],
   );
 
   const toggleFilter = useCallback(() => {
@@ -118,12 +131,13 @@ export function useMatrixFilter({
   }, [setFilter]);
 
   const resetFilters = useCallback(() => {
-    if (studyId && key) {
-      dispatch(resetMatrixFilters({ studyId, key }));
+    if (scope) {
+      dispatch(resetMatrixFilters(scope));
     }
+
     setLocalFilter(defaultFilter);
     setOperation(defaultOperation);
-  }, [dispatch, studyId, key, defaultFilter, defaultOperation]);
+  }, [dispatch, scope, defaultFilter, defaultOperation]);
 
   const applyOperation = useCallback(
     (filteredData: FilterCriteria) => {

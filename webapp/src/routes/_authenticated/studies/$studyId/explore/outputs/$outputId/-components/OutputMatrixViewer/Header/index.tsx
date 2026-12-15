@@ -13,20 +13,17 @@
  */
 
 import DownloadMatrixButton from "@/components/buttons/DownloadMatrixButton";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import { IconButton, Tooltip } from "@mui/material";
-import { useTranslation } from "react-i18next";
+import MatrixFilterButton from "@/components/Matrix/components/MatrixFilter/MatrixFilterButton";
 import useOutputContext from "../../../-hooks/useOutputContext";
 import { createOutputDataPath } from "../../../-utils";
 import OutputToolbar from "../../OutputToolbar";
 import { buildVariableViewParams } from "../utils";
+import ColumnsFilters from "./ColumnsFilters";
 import DownloadVariableViewButton from "./DownloadVariableViewButton";
 import ResultFilters from "./ResultFilters";
-import ColumnsFilters from "./ResultFilters/ColumnsFilters";
-import VariablesFilters from "./ResultFilters/VariablesFilters";
+import VariablesFilters from "./VariablesFilters";
 
 function Header() {
-  const { t } = useTranslation();
   const {
     studyId,
     output,
@@ -57,16 +54,11 @@ function Header() {
       }
     >
       {!isVariablePerVariable && <ColumnsFilters />}
-      <Tooltip title={matrixFilter ? t("matrix.filter.filterData") : ""}>
-        <IconButton
-          aria-label={t("matrix.filter.filterData")}
-          onClick={matrixFilter?.toggleFilter}
-          disabled={!matrixFilter}
-          sx={{ width: 32, height: 32 }}
-        >
-          <FilterListIcon />
-        </IconButton>
-      </Tooltip>
+      <MatrixFilterButton
+        active={matrixFilter?.active}
+        onClick={matrixFilter?.toggleFilter}
+        disabled={!matrixFilter}
+      />
       {isVariablePerVariable ? (
         <DownloadVariableViewButton
           params={buildVariableViewParams({ item, dataType, frequency, clusterId, variable })}

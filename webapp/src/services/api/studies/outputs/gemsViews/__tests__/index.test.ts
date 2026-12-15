@@ -14,6 +14,7 @@
 
 import client from "@/services/api/client";
 import { AxiosError } from "axios";
+import { ZodError } from "zod";
 import { getGemsViewMatrix, getGemsViews, materializeGemsViews } from "..";
 import type { GemsViewMatrixParams } from "../types";
 
@@ -105,8 +106,9 @@ test.each([
   { reason: "missing row", data: [[1]] },
   { reason: "extra value", data: [[1], [2, 3]] },
   { reason: "non-numeric value", data: [[1], ["2"]] },
-])("rejects a malformed GEMS matrix with a $reason", async ({ data }) => {
-  vi.mocked(client.get).mockResolvedValueOnce({ data: { index, columns, data } });
+  { reason: "multi-row undated index", index: { ...index, startDate: null }, data: [[1], [2]] },
+])("rejects a malformed GEMS matrix with a $reason", async ({ data, index: rowIndex = index }) => {
+  vi.mocked(client.get).mockResolvedValueOnce({ data: { index: rowIndex, columns, data } });
 
-  await expect(getGemsViewMatrix(selection)).rejects.toThrow();
+  await expect(getGemsViewMatrix(selection)).rejects.toThrow(ZodError);
 });

@@ -13,7 +13,8 @@
  */
 
 import NumberFE from "@/components/fieldEditors/NumberFE";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { Button, Stack } from "@mui/material";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -25,27 +26,27 @@ interface Props {
 function MonteCarloYearField({ year, nbYears, onChange }: Props) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const resetYear = useCallback(() => {
-    const input = inputRef.current;
-
-    if (input && input.value !== String(year)) {
-      input.value = String(year);
-    }
-  }, [year]);
-
-  // Back and Forward can change the year without moving focus out of the field.
-  useLayoutEffect(resetYear, [resetYear]);
+  const [draftYear, setDraftYear] = useState<number | null>(year);
+  const isValid =
+    draftYear !== null && Number.isInteger(draftYear) && draftYear >= 1 && draftYear <= nbYears;
+  const canApply = isValid && draftYear !== year;
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  function handleChange() {
+  function handleApply() {
+    if (canApply) {
+      onChange(draftYear);
+    }
+  }
+
+  function handleBlur() {
     const input = inputRef.current;
 
-    if (input?.value && input.validity.valid && input.valueAsNumber !== year) {
-      onChange(input.valueAsNumber);
+    if (!isValid && input) {
+      input.value = String(year);
+      setDraftYear(year);
     }
   }
 
@@ -54,21 +55,27 @@ function MonteCarloYearField({ year, nbYears, onChange }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <NumberFE
-      inputRef={inputRef}
-      label={t("study.outputs.gems.mcYear")}
-      defaultValue={year}
-      size="extra-small"
-      slotProps={{ htmlInput: { min: 1, max: nbYears, step: 1 } }}
-      sx={{ width: 88 }}
-      onChange={handleChange}
-      onBlur={resetYear}
-      onKeyDown={({ key }) => {
-        if (key === "Enter") {
-          inputRef.current?.blur();
-        }
-      }}
-    />
+    <Stack spacing={0.5}>
+      <NumberFE
+        inputRef={inputRef}
+        label={t("study.outputs.gems.mcYear")}
+        defaultValue={year}
+        size="extra-small"
+        slotProps={{ htmlInput: { min: 1, max: nbYears, step: 1 } }}
+        sx={{ width: 88 }}
+        onValueChange={setDraftYear}
+        onBlur={handleBlur}
+        onKeyDown={({ key }) => {
+          if (key === "Enter") {
+            inputRef.current?.blur();
+            handleApply();
+          }
+        }}
+      />
+      <Button size="extra-small" variant="outlined" disabled={!canApply} onClick={handleApply}>
+        {t("global.apply")}
+      </Button>
+    </Stack>
   );
 }
 

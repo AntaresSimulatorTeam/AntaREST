@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import matrixFilters, { setMatrixFilters } from "@/redux/ducks/matrixFilters";
+import matrixFilters, { getMatrixFilters, setMatrixFilters } from "@/redux/ducks/matrixFilters";
 import { UTCDate } from "@date-fns/utc";
 import { configureStore } from "@reduxjs/toolkit";
 import { render, screen } from "@testing-library/react";
@@ -177,9 +177,14 @@ test("toggles restored filters and resets their saved configuration from the dra
     criteria: { columnsIndices: [0, 1, 2, 3], rowsIndices: [0, 1, 2, 3] },
   };
 
-  await user.click(screen.getByRole("button", { name: "matrix.filter.filterData" }));
+  const filterButton = screen.getByRole("button", { name: "matrix.filter.filterData" });
+
+  expect(filterButton).toHaveAccessibleDescription("matrix.filter.active");
+
+  await user.click(filterButton);
   await user.click(screen.getByRole("button", { name: "matrix.filter.active" }));
 
+  expect(filterButton).not.toHaveAccessibleDescription();
   expect(screen.getByTestId("filter-preview").textContent).toBe(JSON.stringify(unfilteredPreview));
 
   await user.click(screen.getByRole("button", { name: "matrix.filter.inactive" }));
@@ -189,7 +194,7 @@ test("toggles restored filters and resets their saved configuration from the dra
   await user.click(screen.getByRole("button", { name: "matrix.filter.resetFilters" }));
 
   expect(screen.getByTestId("filter-preview").textContent).toBe(JSON.stringify(unfilteredPreview));
-  expect(store.getState().matrixFilters[PERSISTENCE.studyId]?.[STORAGE_KEY]).toBeUndefined();
+  expect(getMatrixFilters(store.getState(), { ...PERSISTENCE, key: STORAGE_KEY })).toBeUndefined();
 });
 
 test("reset restores the displayed operand and an empty operand cannot apply a stale value", async () => {
