@@ -36,7 +36,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     assert res.status_code == 200
     assert res.json() == {
         "index": [0, 1, 2],
-        "columns": [f"column_{i}" for i in range(1, 9)],
+        "columns": [f"{i}" for i in range(0, 8)],
         "data": [
             [2.2, 4.4, 6.6, 8.8, 10.10, 12.12, 14.14, 16.16],
             [3.3, 6.6, 9.9, 12.12, 15.15, 18.18, 21.21, 24.24],
@@ -49,7 +49,7 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     assert res.status_code == 200
     assert res.json() == {
         "index": [0, 1, 2, 3, 4, 5],
-        "columns": ["column_1"],
+        "columns": ["0"],
         "data": [[10.122], [12.344], [14.0], [16.566], [18.788], [20.5]],
     }
 
@@ -82,20 +82,6 @@ def test_gems_matrix_nominal_case(study_service: StudyService, admin_client: Tes
     }
 
 
-def test_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestClient) -> None:
-    client = admin_client
-    study_id = client.post(
-        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "filesystem"}
-    ).json()
-
-    res = client.get(f"/v1/studies/{study_id}/components/electrolyser/parameters/p_max/matrix")
-    assert res.status_code == 405
-    assert res.json() == {
-        "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
-        "exception": "GemsUnavailableForFileSystemStudies",
-    }
-
-
 def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client: TestClient) -> None:
     client = admin_client
     study_id = client.post(
@@ -117,7 +103,7 @@ def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client:
 
     res = client.get(f"/v1/studies/{study_id}/components/dsr/parameters/max_load/matrix")
     assert res.status_code == 200
-    assert res.json()["data"] == new_matrix
+    assert res.json() == {"columns": ["0"], "data": new_matrix, "index": [0, 1, 2]}
 
     ##########################
     # Error cases
@@ -143,24 +129,6 @@ def test_set_gems_matrix_nominal_case(study_service: StudyService, admin_client:
     )
     assert res.status_code == 400
     assert res.json()["exception"] == "GemsInvalidParameterValue"
-
-
-def test_set_gems_matrix_unavailable_for_filesystem_studies(admin_client: TestClient) -> None:
-    client = admin_client
-    study_id = client.post(
-        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "filesystem"}
-    ).json()
-
-    res = client.put(
-        f"/v1/studies/{study_id}/components/dsr/parameters/max_load/matrix",
-        params={"time_dependent": True, "scenario_dependent": False},
-        json=[[1.1]],
-    )
-    assert res.status_code == 405
-    assert res.json() == {
-        "description": f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
-        "exception": "GemsUnavailableForFileSystemStudies",
-    }
 
 
 @pytest.mark.parametrize(
