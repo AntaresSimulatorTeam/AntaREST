@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from sqlalchemy.orm import Session
 
 from antarest.core.exceptions import (
     GemsConnectedObjectDeletionNotAllowed,
@@ -43,6 +44,7 @@ from tests.study.dao.conftest import (
     add_library_file_to_study_dao,
     add_system_file_to_study_dao,
     add_taxonomy_file_to_study_dao,
+    build_db_dao_10_2,
     check_gems_system_integrity,
 )
 from tests.study.dao.utils import save_area
@@ -280,6 +282,42 @@ def test_symmetric_connections_are_detected_as_identical(dao_10_2: StudyDao) -> 
         match="Connection between 'dsr.balance_port' and 'electrolyser.hydrogen_port' is declared more than once",
     ):
         dao.save_system(system)
+
+
+def _two_electrolysers_system(*connections: tuple[str, str]) -> GemsSystem:
+    """Builds a system with 2 electrolysers `e1` and `e2`, connected through the given (port1, port2) couples."""
+    model = "andromede-v1-models-weo-hybrid.electrolyser"
+    return GemsSystem.model_validate(
+        {
+            "id": "sys_id",
+            "components": [{"id": "e1", "model": model}, {"id": "e2", "model": model}],
+            "connections": [
+                {"component1": "e1", "port1": port1, "component2": "e2", "port2": port2} for port1, port2 in connections
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_crossed_ports_are_distinct_connections(dao_10_2: StudyDao) -> None:
+    dao = dao_10_2
+    add_library_file_to_study_dao(dao)
+
+    system = _two_electrolysers_system(("power_port", "hydrogen_port"), ("hydrogen_port", "power_port"))
+    dao.save_system(system)
+
+    saved_system = dao.get_system()
+    assert saved_system is not None
+    assert len(saved_system.connections) == 2
+
+
+def test_two_studies_can_have_the_same_connection(db_session: Session, matrix_service: ISimpleMatrixService) -> None:
+    system = _two_electrolysers_system(("power_port", "hydrogen_port"))
+    for _ in range(2):
+        dao = build_db_dao_10_2(db_session, matrix_service)
+        add_library_file_to_study_dao(dao)
+        dao.save_system(system)
+        assert dao.get_system() is not None
 
 
 @pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
