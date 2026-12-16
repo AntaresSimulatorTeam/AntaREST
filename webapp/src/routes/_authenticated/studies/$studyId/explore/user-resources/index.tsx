@@ -32,10 +32,10 @@ function UserResources() {
   const study = useStudy();
   const { path } = Route.useSearch();
   const isDatabaseStudy = study.storageMode === "database";
-  const { mutateAsync: createOrReplaceFile } = useCreateOrReplaceUserResourceFile({
+  const createOrReplaceFile = useCreateOrReplaceUserResourceFile({
     studyId: study.id,
   });
-  const { mutateAsync: deleteResource } = useDeleteUserResource({ studyId: study.id });
+  const deleteResource = useDeleteUserResource({ studyId: study.id });
   const treeQuery = useQuery({
     ...userResourceQueries.fileTree(study.id),
     enabled: isDatabaseStudy,
@@ -62,8 +62,8 @@ function UserResources() {
       getFileContentQueryOptions={(itemPath) =>
         userResourceQueries.fileContent({ studyId: study.id, path: itemPath })
       }
-      onSaveFile={(item, file) => createOrReplaceFile({ path: item.path, file })}
-      onDelete={(item) => deleteResource({ path: item.path })}
+      onSaveFile={(item, file) => createOrReplaceFile.mutateAsync({ path: item.path, file })}
+      onDelete={(item) => deleteResource.mutateAsync({ path: item.path })}
       renderActions={(item) => <UserResourceActions studyId={study.id} item={item} />}
     />
   );

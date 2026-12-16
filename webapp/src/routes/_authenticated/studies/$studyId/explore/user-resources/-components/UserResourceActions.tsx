@@ -13,9 +13,8 @@
  */
 
 import UploadFileButton from "@/components/buttons/UploadFileButton";
-import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import { isTreeItemFolder, type TreeItemInfo } from "@/components/FileExplorer/utils";
-import useConfirm from "@/hooks/useConfirm";
+import useDialog from "@/hooks/useDialog";
 import type { Study } from "@/services/api/studies/types";
 import { getFileExtension } from "@/utils/fileUtils";
 import CreateNewFolderIcon from "@mui/icons-material/CreateNewFolder";
@@ -32,9 +31,8 @@ interface Props {
 
 function UserResourceActions({ studyId, item }: Props) {
   const { t } = useTranslation();
-  // Refreshes the tree and the file content
-  const { mutateAsync: createOrReplaceFile } = useCreateOrReplaceUserResourceFile({ studyId });
-  const replaceAction = useConfirm();
+  const createOrReplaceFile = useCreateOrReplaceUserResourceFile({ studyId });
+  const { confirm } = useDialog();
   const [openCreateFolderDialog, setOpenCreateFolderDialog] = useState(false);
   const folder = isTreeItemFolder(item.data) ? item.data : null;
 
@@ -52,7 +50,13 @@ function UserResourceActions({ studyId, item }: Props) {
     }
 
     if (folder.files.includes(file.name)) {
-      return replaceAction.showConfirm();
+      return confirm({
+        title: t("study.fileExplorer.folder.upload.replaceFileConfirm.title"),
+        content: t("study.fileExplorer.folder.upload.replaceFileConfirm.message"),
+        confirmButtonText: t("global.replace"),
+        cancelButtonText: t("global.cancel"),
+        maxWidth: "xs",
+      });
     }
   };
 
@@ -69,7 +73,7 @@ function UserResourceActions({ studyId, item }: Props) {
 
     return (
       <UploadFileButton
-        upload={createOrReplaceFile}
+        upload={createOrReplaceFile.mutateAsync}
         path={item.path}
         accept={
           item.type === "json"
@@ -93,7 +97,7 @@ function UserResourceActions({ studyId, item }: Props) {
         {t("study.fileExplorer.folder.new")}
       </Button>
       <UploadFileButton
-        upload={createOrReplaceFile}
+        upload={createOrReplaceFile.mutateAsync}
         path={(file) => (item.path ? `${item.path}/${file.name}` : file.name)}
         validate={handleValidateFolderUpload}
       />
@@ -104,18 +108,6 @@ function UserResourceActions({ studyId, item }: Props) {
         currentPath={item.path}
         currentFolder={folder}
       />
-      {/* Confirm file replacement */}
-      <ConfirmationDialog
-        title={t("study.fileExplorer.folder.upload.replaceFileConfirm.title")}
-        confirmButtonText={t("global.replace")}
-        cancelButtonText={t("global.cancel")}
-        maxWidth="xs"
-        open={replaceAction.isPending}
-        onConfirm={replaceAction.yes}
-        onCancel={replaceAction.no}
-      >
-        {t("study.fileExplorer.folder.upload.replaceFileConfirm.message")}
-      </ConfirmationDialog>
     </>
   );
 }
