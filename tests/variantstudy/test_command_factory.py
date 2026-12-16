@@ -1219,7 +1219,7 @@ COMMANDS = [
     ),
     pytest.param(
         CommandDTO(
-            action=CommandName.SET_GEMS_PARAMETER_MATRIX.value,
+            action=CommandName.REPLACE_GEMS_PARAMETER_MATRIX.value,
             args={
                 "component_id": "dsr",
                 "parameter_id": "max_load",

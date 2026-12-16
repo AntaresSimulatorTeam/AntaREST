@@ -34,7 +34,7 @@ class ReplaceGemsComponentParameterMatrix(ICommand):
     Command used to replace the matrix referenced by a time-/scenario-dependent GEMS component parameter.
     """
 
-    command_name: CommandName = CommandName.SET_GEMS_PARAMETER_MATRIX
+    command_name: CommandName = CommandName.REPLACE_GEMS_PARAMETER_MATRIX
 
     component_id: str
     parameter_id: str

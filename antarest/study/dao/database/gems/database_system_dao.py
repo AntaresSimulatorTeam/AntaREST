@@ -523,7 +523,9 @@ class DatabaseGemsSystemDao(GemsSystemDao, DatabaseDaoBase):
         components_library_and_model = self._get_components_library_and_model()
         lib_id, model_id = components_library_and_model[component_id]
 
-        stmt = select(GEMS_MODELS_PARAMETERS_TABLE).where(
+        stmt = select(
+            GEMS_MODELS_PARAMETERS_TABLE.c.time_dependent, GEMS_MODELS_PARAMETERS_TABLE.c.scenario_dependent
+        ).where(
             GEMS_MODELS_PARAMETERS_TABLE.c.library_id == lib_id,
             GEMS_MODELS_PARAMETERS_TABLE.c.model_id == model_id,
             GEMS_MODELS_PARAMETERS_TABLE.c.parameter_id == parameter_id,

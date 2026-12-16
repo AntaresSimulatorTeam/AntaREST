@@ -661,6 +661,8 @@ def test_set_parameter_series_nominal_case(dao_10_2: StudyDao, matrix_service: I
     dsr_component = next(c for c in dao.get_components() if c.id == "dsr")
     max_load_parameter = next(p for p in dsr_component.parameters if p.id == "max_load")
     assert max_load_parameter.value == new_matrix_id
+    assert max_load_parameter.time_dependent is True
+    assert max_load_parameter.scenario_dependent is True
 
 
 @pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
@@ -697,30 +699,45 @@ def test_set_parameter_series_raises_when_dependency_flags_are_both_false(
         dao.set_parameter_series("dsr", "max_load", time_dependent=False, scenario_dependent=False, matrix_id=matrix_id)
 
 
+@pytest.mark.parametrize(
+    "parameter_name, time_dependent, scenario_dependent, are_flags_valid",
+    [
+        ("max_load", True, False, True),
+        ("max_load", False, True, True),
+        ("max_load", True, True, True),
+        ("max_load", False, False, True),
+        ("curtailment_price", True, False, False),
+        ("curtailment_price", False, True, False),
+        ("curtailment_price", True, True, False),
+        ("curtailment_price", False, False, True),
+    ],
+)
 @pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
-def test_are_parameter_flags_valid(dao_10_2: StudyDao, matrix_service: ISimpleMatrixService) -> None:
+def test_are_parameter_flags_valid(
+    parameter_name: str,
+    time_dependent: bool,
+    scenario_dependent: bool,
+    are_flags_valid: bool,
+    dao_10_2: StudyDao,
+) -> None:
     dao = dao_10_2
     add_system_file_to_study_dao(dao)
 
     # When both flags are True, all possible flag combinations are valid
-    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=True, scenario_dependent=False)
-    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=False, scenario_dependent=True)
-    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=True, scenario_dependent=True)
-    assert dao.are_parameter_flags_valid("dsr", "max_load", time_dependent=False, scenario_dependent=False)
+    assert (
+        dao.are_parameter_flags_valid(
+            "dsr", parameter_name, time_dependent=time_dependent, scenario_dependent=scenario_dependent
+        )
+        is are_flags_valid
+    )
 
-    # When both flags are False, the only valid combination is when the parameter is not time- and scenario-dependent
-    assert dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=False, scenario_dependent=False)
-    assert (
-        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=False, scenario_dependent=True)
-        is False
-    )
-    assert (
-        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=True, scenario_dependent=True) is False
-    )
-    assert (
-        dao.are_parameter_flags_valid("dsr", "curtailment_price", time_dependent=True, scenario_dependent=False)
-        is False
-    )
+
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
+def test_are_parameter_flags_valid_crashes_on_non_existing_parameter(
+    dao_10_2: StudyDao,
+) -> None:
+    dao = dao_10_2
+    add_system_file_to_study_dao(dao)
 
     with pytest.raises(GemsParameterNotFound, match="Parameter 'non_existing_parameter' not found for component 'dsr'"):
         dao.are_parameter_flags_valid("dsr", "non_existing_parameter", time_dependent=True, scenario_dependent=True)

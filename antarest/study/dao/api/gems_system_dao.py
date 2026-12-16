@@ -34,6 +34,12 @@ class ReadOnlyGemsSystemDao(ABC):
     def are_parameter_flags_valid(
         self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
     ) -> bool:
+        """
+        Checks that both time_dependent and scenario_dependent flags are valid for a given parameter of a component.
+        Here is the rule that each flag must follow:
+        - if the value of the flag is True in the model, il can either be True or False in the component
+        - if the value of the flag is False in the model, it must be False in the component
+        """
         raise NotImplementedError()
 
     @abstractmethod

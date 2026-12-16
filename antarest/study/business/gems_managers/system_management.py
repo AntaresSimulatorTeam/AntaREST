@@ -17,7 +17,7 @@ from antarest.core.exceptions import (
 )
 from antarest.matrixstore.model import MatrixData
 from antarest.study.business.study_interface import StudyInterface
-from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import (
+from antarest.study.storage.variantstudy.model.command.replace_gems_component_parameter_matrix import (
     ReplaceGemsComponentParameterMatrix,
 )
 from antarest.study.storage.variantstudy.model.command_context import CommandContext

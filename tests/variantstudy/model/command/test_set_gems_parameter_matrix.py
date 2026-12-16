@@ -15,7 +15,7 @@ import pytest
 
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.model import STUDY_VERSION_8_8
-from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import (
+from antarest.study.storage.variantstudy.model.command.replace_gems_component_parameter_matrix import (
     ReplaceGemsComponentParameterMatrix,
 )
 from antarest.study.storage.variantstudy.model.command_context import CommandContext
@@ -51,6 +51,8 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
 
     dsr = next(c for c in dao.get_components() if c.id == "dsr")
     assert next(p for p in dsr.parameters if p.id == "max_load").value == cmd.matrix
+    assert next(p for p in dsr.parameters if p.id == "max_load").time_dependent is True
+    assert next(p for p in dsr.parameters if p.id == "max_load").scenario_dependent is True
 
 
 @pytest.mark.parametrize("dao_builder", ["db"], indirect=True)

@@ -66,6 +66,9 @@ from antarest.study.storage.variantstudy.model.command.remove_xpansion_candidate
 from antarest.study.storage.variantstudy.model.command.remove_xpansion_configuration import RemoveXpansionConfiguration
 from antarest.study.storage.variantstudy.model.command.remove_xpansion_resource import RemoveXpansionResource
 from antarest.study.storage.variantstudy.model.command.replace_comments import ReplaceComments
+from antarest.study.storage.variantstudy.model.command.replace_gems_component_parameter_matrix import (
+    ReplaceGemsComponentParameterMatrix,
+)
 from antarest.study.storage.variantstudy.model.command.replace_hydro_allocation import ReplaceHydroAllocation
 from antarest.study.storage.variantstudy.model.command.replace_hydro_correlation import ReplaceHydroCorrelation
 from antarest.study.storage.variantstudy.model.command.replace_hydro_reserve_certifications import (
@@ -94,9 +97,6 @@ from antarest.study.storage.variantstudy.model.command.replace_xpansion_adequacy
 )
 from antarest.study.storage.variantstudy.model.command.replace_xpansion_candidate import (
     ReplaceXpansionCandidate,
-)
-from antarest.study.storage.variantstudy.model.command.set_gems_parameter_matrix import (
-    ReplaceGemsComponentParameterMatrix,
 )
 from antarest.study.storage.variantstudy.model.command.update_adequacy_patch_parameters import (
     UpdateAdequacyPatchParameters,
@@ -215,7 +215,7 @@ COMMAND_MAPPING: dict[str, type[ICommand]] = {
     CommandName.CREATE_GEMS_SCENARIO.value: CreateGemsScenario,
     CommandName.UPDATE_GEMS_SCENARIO.value: UpdateGemsScenario,
     CommandName.REMOVE_GEMS_SCENARIO.value: RemoveGemsScenario,
-    CommandName.SET_GEMS_PARAMETER_MATRIX.value: ReplaceGemsComponentParameterMatrix,
+    CommandName.REPLACE_GEMS_PARAMETER_MATRIX.value: ReplaceGemsComponentParameterMatrix,
 }
 
 
