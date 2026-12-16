@@ -14,8 +14,8 @@
 
 import SelectFE from "@/components/fieldEditors/SelectFE";
 import { useTranslation } from "react-i18next";
+import MonteCarloYearField from "../../MonteCarloYearField";
 import { outputSelectSlots } from "../../styles";
-import MonteCarloYearField from "./MonteCarloYearField";
 import { resultSelectorStyles } from "./styles";
 import type useResultSelection from "./useResultSelection";
 
@@ -25,7 +25,7 @@ interface Props
 }
 
 function GemsResultSelectors({
-  selection: { view, location, aggregation, mcYear },
+  selection: { category, view, location, aggregation, mcYear },
   options: { viewIds, aggregations },
   select,
   nbYears,
@@ -60,10 +60,13 @@ function GemsResultSelectors({
       />
       {mcYear !== undefined && (
         <MonteCarloYearField
-          key={JSON.stringify([view, location, aggregation, mcYear])}
+          // A different result discards the draft. Changing only the year must keep focus.
+          key={JSON.stringify([category, view, location, aggregation])}
+          label={t("study.outputs.gems.mcYear")}
           year={mcYear}
           nbYears={nbYears}
           onChange={(mcYear) => select({ mcYear })}
+          sx={resultSelectorStyles.year}
         />
       )}
     </>

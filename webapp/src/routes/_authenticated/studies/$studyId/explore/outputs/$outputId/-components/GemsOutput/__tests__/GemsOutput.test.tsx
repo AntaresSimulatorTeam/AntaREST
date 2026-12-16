@@ -319,35 +319,42 @@ test("restores dependent selections through history and replaces them when metad
   expect(router.history.length).toBe(historyLength);
 });
 
-test("commits only the complete year and discards invalid edits without changing history", async () => {
-  const { user, router } = openWorkspace(`${outputPath}?aggregation=${hourly.id}&mcYear=4`, 12);
+test("debounces year edits without losing focus or overriding Back and Forward", async () => {
+  const { router, user } = openWorkspace(`${outputPath}?aggregation=${hourly.id}&mcYear=4`, 12);
   const year = await screen.findByRole("spinbutton");
+  const historyLength = router.history.length;
 
   await user.clear(year);
-  await user.type(year, "23");
-
-  expect(screen.getByRole("button", { name: "global.apply" })).toBeDisabled();
-
-  await user.tab();
+  await user.type(year, "23{Enter}");
 
   expect(year).toHaveValue(4);
-  expect(router.state.location.search.mcYear).toBe(4);
+  expect(router.history.length).toBe(historyLength);
 
   await user.clear(year);
   await user.type(year, "12");
 
   expect(router.state.location.search.mcYear).toBe(4);
 
-  await user.keyboard("{Enter}");
   await waitFor(() => expect(router.state.location.search.mcYear).toBe(12));
 
+  expect(year).toHaveFocus();
+  expect(router.history.length).toBe(historyLength + 1);
   expect(vi.mocked(getGemsViewMatrix).mock.calls.map(([params]) => params.mcYear)).toEqual([4, 12]);
 
+  await user.clear(year);
+  await user.type(year, "7");
   act(() => router.history.back());
-  await waitFor(() => expect(screen.getByRole("spinbutton")).toHaveValue(4));
+  await waitFor(() => expect(year).toHaveValue(4));
+
+  // Enter must not replay the pending edit and overwrite the Forward entry.
+  await user.keyboard("{Enter}");
+
+  expect(router.state.location.search.mcYear).toBe(4);
 
   act(() => router.history.forward());
-  await waitFor(() => expect(screen.getByRole("spinbutton")).toHaveValue(12));
+  await waitFor(() => expect(year).toHaveValue(12));
+
+  expect(year).toHaveFocus();
 });
 
 test("Back restores the location even when search hides it and keeps the output heading", async () => {
@@ -380,9 +387,11 @@ test("opens filters for the new year when clicked while its matrix loads", async
   const year = await screen.findByRole("spinbutton");
 
   await user.clear(year);
-  await user.type(year, "2");
-  await user.click(screen.getByRole("button", { name: "global.apply" }));
+  await user.type(year, "2{Enter}");
   await screen.findByRole("progressbar");
+
+  expect(year).toHaveFocus();
+
   await user.click(screen.getByRole("button", { name: "matrix.filter.filterData" }));
   await act(() => request.resolve(matrix));
 

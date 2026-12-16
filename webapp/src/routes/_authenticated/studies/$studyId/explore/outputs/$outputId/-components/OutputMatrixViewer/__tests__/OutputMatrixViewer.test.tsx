@@ -51,6 +51,11 @@ async function renderAnnualMatrix(matrix: ResultMatrixDTO) {
   const user = userEvent.setup();
   const store = configureStore({ reducer: { matrixFilters } });
 
+  // Select menus and the search popover need a measurable anchor in jsdom.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 200, 30),
+  );
+
   vi.mocked(getStudyData).mockResolvedValue(matrix);
   vi.mocked(getStudyMatrixIndex).mockResolvedValue({
     start_date: "2026-01-01",
@@ -63,7 +68,7 @@ async function renderAnnualMatrix(matrix: ResultMatrixDTO) {
     <Provider store={store}>
       <OutputMatrixViewer
         studyId="study"
-        output={{ ...output, outputType: "LEGACY" }}
+        output={{ ...output, outputType: "LEGACY", byYear: true, nbYears: 12 }}
         item={{
           id: "north%south",
           name: "North / South",
@@ -80,12 +85,32 @@ async function renderAnnualMatrix(matrix: ResultMatrixDTO) {
   return user;
 }
 
-test("only visible results are available for copying and included in row statistics", async () => {
-  // The search popover needs a measurable anchor in jsdom.
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(0, 0, 200, 30),
-  );
+test("Enter loads the selected year immediately and returning to synthesis resets it", async () => {
+  const user = await renderAnnualMatrix({
+    columns: [["LOAD", "MW", "EXP"]],
+    data: [[2]],
+  });
+  const mode = screen.getByRole("combobox", { name: "study.outputs.monteCarlo" });
 
+  await user.click(mode);
+  await user.click(screen.getByRole("option", { name: "Year by year" }));
+  const year = screen.getByRole("spinbutton", { name: "global.year" });
+
+  expect(year).toHaveValue(1);
+
+  await user.clear(year);
+  await user.type(year, "12{Enter}");
+
+  expect(year).toHaveFocus();
+  expect(getStudyData).toHaveBeenLastCalledWith("study", expect.stringContaining("/mc-ind/00012/"));
+
+  await user.click(mode);
+  await user.click(screen.getByRole("option", { name: "Synthesis" }));
+
+  expect(getStudyData).toHaveBeenLastCalledWith("study", expect.stringContaining("/mc-all/"));
+});
+
+test("only visible results are available for copying and included in row statistics", async () => {
   const user = await renderAnnualMatrix({
     columns: [
       ["LOAD", "MW", "MAX"],

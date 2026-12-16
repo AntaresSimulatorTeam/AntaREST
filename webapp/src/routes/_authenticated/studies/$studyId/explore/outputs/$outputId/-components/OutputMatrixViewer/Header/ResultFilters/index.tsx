@@ -12,13 +12,11 @@
  * This file is part of the Antares project.
  */
 
-import NumberFE from "@/components/fieldEditors/NumberFE";
 import SelectFE from "@/components/fieldEditors/SelectFE";
-import * as R from "ramda";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useDebounce } from "react-use";
 import useOutputContext from "../../../../-hooks/useOutputContext";
+import MonteCarloYearField from "../../../MonteCarloYearField";
 import { outputSelectSlots } from "../../../styles";
 import { resultFilterStyles } from "../styles";
 import { FREQUENCY_OPTIONS, getDataTypeOptions, MONTE_CARLO_MODE_OPTIONS } from "./utils";
@@ -30,6 +28,7 @@ function ResultFilters() {
     item,
     monteCarloMode,
     setMonteCarloMode,
+    year,
     setYear,
     dataType,
     setDataType,
@@ -37,34 +36,10 @@ function ResultFilters() {
     setFrequency,
   } = useOutputContext();
 
-  const [localYear, setLocalYear] = useState<number | null>(null);
-
-  const isYearByYearMode = monteCarloMode === "mc-ind";
-
   const dataTypeOptions = useMemo(
     () => getDataTypeOptions(item, monteCarloMode),
     [item, monteCarloMode],
   );
-
-  // Debounce updating the year to avoid frequent updates while typing
-  useDebounce(
-    () => {
-      if (localYear !== null) {
-        const v = R.clamp(1, output.nbYears, localYear);
-        setYear(v);
-        setLocalYear(v);
-      }
-    },
-    500,
-    [localYear],
-  );
-
-  // Reset year when 'Year by year' mode is toggled
-  useEffect(() => {
-    const v = isYearByYearMode ? 1 : -1;
-    setYear(v);
-    setLocalYear(v > 0 ? v : null);
-  }, [isYearByYearMode, setYear]);
 
   // Update dataType when options change if the current dataType is not in the new options
   useEffect(() => {
@@ -86,7 +61,11 @@ function ResultFilters() {
         size="extra-small"
         slotProps={outputSelectSlots}
         sx={resultFilterStyles.monteCarlo}
-        onChange={(event) => setMonteCarloMode(event.target.value)}
+        onChange={({ target }) => {
+          // Reset the year with the mode so the matrix and download paths stay in sync.
+          setMonteCarloMode(target.value);
+          setYear(target.value === "mc-ind" ? 1 : -1);
+        }}
       />
       <SelectFE
         label={t("study.outputs.display")}
@@ -106,18 +85,12 @@ function ResultFilters() {
         slotProps={outputSelectSlots}
         sx={resultFilterStyles.temporality}
       />
-      {isYearByYearMode && (
-        <NumberFE
+      {monteCarloMode === "mc-ind" && (
+        <MonteCarloYearField
           label={t("global.year")}
-          value={localYear ?? undefined}
-          slotProps={{
-            htmlInput: {
-              min: 1,
-              max: output.nbYears,
-            },
-          }}
-          onValueChange={(value) => setLocalYear(value)}
-          size="extra-small"
+          year={year}
+          nbYears={output.nbYears}
+          onChange={setYear}
           sx={resultFilterStyles.year}
         />
       )}
