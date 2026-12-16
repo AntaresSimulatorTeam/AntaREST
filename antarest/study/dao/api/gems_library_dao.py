@@ -12,7 +12,7 @@
 
 from abc import ABC, abstractmethod
 
-from antarest.study.business.model.gems.library import GemsLibrary
+from antarest.study.business.model.gems.library import GemsLibrary, GemsModel
 
 
 class ReadOnlyGemsLibraryDao(ABC):
@@ -29,5 +29,12 @@ class GemsLibraryDao(ReadOnlyGemsLibraryDao):
     def save_library(self, library: GemsLibrary) -> None:
         """
         This method can only be used to add a library to a study, not to replace it.
+        """
+        raise NotImplementedError()
+
+    @abstractmethod
+    def save_model(self, library_id: str, model: GemsModel) -> None:
+        """
+        Adds or updates the model to the given library.
         """
         raise NotImplementedError()

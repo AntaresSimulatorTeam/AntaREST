@@ -696,7 +696,7 @@ class StudyService:
         )
         self.user_resources_manager = UserResourcesManager(command_context)
         self.gems_scenario_builder_manager = GemsScenarioBuilderManager(command_context)
-        self.gems_library_manager = GemsLibraryManager()
+        self.gems_library_manager = GemsLibraryManager(command_context)
         self.gems_system_manager = GemsSystemManagement(command_context)
         self.cache_service = cache_service
         self.config = config
