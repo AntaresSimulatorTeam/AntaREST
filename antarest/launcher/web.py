@@ -68,8 +68,8 @@ def create_launcher_api() -> APIRouter:
             ),
         ] = None,
     ) -> JobCreationDTO:
-        logger.info(f"Launching study {study_id} with options {launcher_parameters}")
         selected_launcher = launcher if launcher is not None else config.launcher.default
+        logger.info(f"Launching study {study_id} on launcher {selected_launcher} with options {launcher_parameters}")
 
         return JobCreationDTO(
             job_id=service.run_study(

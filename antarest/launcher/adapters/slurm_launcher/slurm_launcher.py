@@ -240,12 +240,16 @@ class SlurmLauncher(AbstractLauncher, SlurmLoad):
                     )
                 time.sleep(2)
 
+    @property
+    def launcher_id(self) -> str:
+        return self.slurm_config.id
+
     def start(self) -> None:
         logger.info("Starting slurm_launcher loop")
         self.check_state = True
         self.thread = threading.Thread(
             target=self._loop,
-            name=self.__class__.__name__,
+            name=f"{self.__class__.__name__} - {self.launcher_id}",
             daemon=True,
         )
         self.thread.start()

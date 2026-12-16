@@ -254,7 +254,7 @@ class LauncherService:
         run_at: datetime | None = None,
     ) -> str:
         job_uuid = self._generate_new_id()
-        logger.info(f"New study launch (study={study_uuid}, job_id={job_uuid})")
+        logger.info(f"New study launch on launcher {launcher} (study={study_uuid}, job_id={job_uuid})")
         study_info = self.study_service.get_study_information(uuid=study_uuid)
         solver_version = SolverVersion.parse(version or study_info.version)
 
