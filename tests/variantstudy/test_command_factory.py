@@ -1232,6 +1232,24 @@ COMMANDS = [
         None,
         id="set_gems_parameter_matrix",
     ),
+    pytest.param(
+        CommandDTO(
+            action=CommandName.CREATE_GEMS_MODEL.value,
+            args={"library_id": "lib", "model": {"id": "m1", "taxonomy-category": "cat"}},
+            study_version=STUDY_VERSION_10_2,
+        ),
+        None,
+        id="create_gems_model",
+    ),
+    pytest.param(
+        CommandDTO(
+            action=CommandName.UPDATE_GEMS_MODEL.value,
+            args={"library_id": "lib", "model": {"id": "m1", "taxonomy-category": "cat"}},
+            study_version=STUDY_VERSION_10_2,
+        ),
+        None,
+        id="update_gems_model",
+    ),
 ]
 
 

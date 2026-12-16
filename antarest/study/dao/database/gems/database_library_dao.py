@@ -12,12 +12,12 @@
 import json
 from typing import Any, Callable
 
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import IntegrityError
 from typing_extensions import override
 
 from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
-from antarest.study.business.model.gems.library import GemsLibrary
+from antarest.study.business.model.gems.library import GemsLibrary, GemsModel
 from antarest.study.dao.api.gems_library_dao import GemsLibraryDao
 from antarest.study.dao.database.dao_context import DatabaseDaoBase
 from antarest.study.dao.database.models.gems.library import (
@@ -196,13 +196,21 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
         if port_type_values:
             session.execute(insert(GEMS_PORT_TYPES_TABLE), port_type_values)
 
+        self._insert_models(library.id, library.models)
+
+        session.commit()
+
+    def _insert_models(self, library_id: str, models: list[GemsModel]) -> None:
+        study_data_id = self._study_data_id
+        session = self._db_session
+
         def _convert_model_to_rows(
             items: list[Any], dump: Callable[[Any], dict[str, Any]] = lambda x: x.model_dump(mode="json")
         ) -> list[dict[str, Any]]:
             return [
                 {
                     "study_data_id": study_data_id,
-                    "library_id": library.id,
+                    "library_id": library_id,
                     "model_id": model.id,
                     **dump(item),
                 }
@@ -215,12 +223,12 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
         variables_values = []
         constraints_values = []
         objective_contributions_values = []
-        for model in library.models:
+        for model in models:
             model_dump = model.model_dump(mode="json")
             model_values.append(
                 {
                     "study_data_id": study_data_id,
-                    "library_id": library.id,
+                    "library_id": library_id,
                     "id": model.id,
                     "description": model.description,
                     "taxonomy_category": model.taxonomy_category,
@@ -249,7 +257,7 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
                     GEMS_TAXONOMY_CATEGORIES_TABLE.c.study_data_id == study_data_id
                 )
                 category_ids = set(session.scalars(stmt))
-                for model in library.models:
+                for model in models:
                     if model.taxonomy_category not in category_ids:
                         raise GemsTaxonomyCategoryNotFound(model.taxonomy_category, model.id, self._study_id) from e
                 raise
@@ -264,4 +272,26 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
         if objective_contributions_values:
             session.execute(insert(GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE), objective_contributions_values)
 
+    @override
+    def save_model(self, library_id: str, model: GemsModel) -> None:
+        study_data_id = self._study_data_id
+        session = self._db_session
+
+        # Replaces the model and all its children, so that removed items do not linger
+        for table, model_col in (
+            (GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE, "model_id"),
+            (GEMS_MODELS_CONSTRAINTS_TABLE, "model_id"),
+            (GEMS_MODELS_VARIABLES_TABLE, "model_id"),
+            (GEMS_MODELS_PARAMETERS_TABLE, "model_id"),
+            (GEMS_MODELS_PORTS_TABLE, "model_id"),
+            (GEMS_MODELS_TABLE, "id"),
+        ):
+            session.execute(
+                delete(table).where(
+                    table.c.study_data_id == study_data_id,
+                    table.c.library_id == library_id,
+                    table.c[model_col] == model.id,
+                )
+            )
+        self._insert_models(library_id, [model])
         session.commit()

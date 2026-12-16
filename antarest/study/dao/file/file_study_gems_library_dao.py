@@ -14,8 +14,8 @@ from pathlib import Path
 
 from typing_extensions import override
 
-from antarest.core.exceptions import GemsLibraryAlreadyExists
-from antarest.study.business.model.gems.library import GemsLibrary
+from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsLibraryNotFound
+from antarest.study.business.model.gems.library import GemsLibrary, GemsModel
 from antarest.study.dao.api.gems_library_dao import GemsLibraryDao
 from antarest.study.storage.rawstudy.model.filesystem.config.gems.library import (
     parse_gems_library,
@@ -57,6 +57,23 @@ class FileStudyGemsLibraryDao(GemsLibraryDao, ABC):
         if library_folder_path.exists() and len(list(library_folder_path.iterdir())) > 0:
             raise GemsLibraryAlreadyExists(f"A library already exists for study {file_study.config.study_id}")
 
-        yaml_content = serialize_gems_library(library, exclude_unset=True, exclude_none=True)
         library_folder_path.mkdir(exist_ok=True)
-        YAMLWriter().write({"library": yaml_content}, library_folder_path / "library.yml")
+        self._write_library(library, library_folder_path / "library.yml")
+
+    @override
+    def save_model(self, library_id: str, model: GemsModel) -> None:
+        library_folder_path = _get_gems_library_folder_path(self.get_file_study().config.study_path)
+        library = self.get_library()
+        if library is None or library.id != library_id:
+            raise GemsLibraryNotFound(f"Library '{library_id}' not found")
+
+        models = [m for m in library.models if m.id != model.id]
+        models.append(model)
+        library.models = models
+        self._write_library(library, next(library_folder_path.iterdir()))
+
+    @staticmethod
+    def _write_library(library: GemsLibrary, path: Path) -> None:
+        yaml_content = serialize_gems_library(library, exclude_unset=True, exclude_none=True)
+        YAMLWriter().write({"library": yaml_content}, path)
+

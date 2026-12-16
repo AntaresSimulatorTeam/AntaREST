@@ -119,6 +119,8 @@ class CommandName(Enum):
     UPDATE_GEMS_SCENARIO = "update_gems_scenario"
     REMOVE_GEMS_SCENARIO = "remove_gems_scenario"
     REPLACE_GEMS_PARAMETER_MATRIX = "replace_gems_parameter_matrix"
+    CREATE_GEMS_MODEL = "create_gems_model"
+    UPDATE_GEMS_MODEL = "update_gems_model"
 
 
 @dataclass(frozen=True)

@@ -26,6 +26,7 @@ from antarest.study.storage.variantstudy.model.command.create_area import Create
 from antarest.study.storage.variantstudy.model.command.create_binding_constraint import CreateBindingConstraint
 from antarest.study.storage.variantstudy.model.command.create_cluster import CreateCluster
 from antarest.study.storage.variantstudy.model.command.create_district import CreateDistrict
+from antarest.study.storage.variantstudy.model.command.create_gems_model import CreateGemsModel
 from antarest.study.storage.variantstudy.model.command.create_gems_scenario import CreateGemsScenario
 from antarest.study.storage.variantstudy.model.command.create_layer import CreateLayer
 from antarest.study.storage.variantstudy.model.command.create_link import CreateLink
@@ -108,6 +109,7 @@ from antarest.study.storage.variantstudy.model.command.update_binding_constraint
 from antarest.study.storage.variantstudy.model.command.update_binding_constraints import UpdateBindingConstraints
 from antarest.study.storage.variantstudy.model.command.update_config import UpdateConfig
 from antarest.study.storage.variantstudy.model.command.update_district import UpdateDistrict
+from antarest.study.storage.variantstudy.model.command.update_gems_model import UpdateGemsModel
 from antarest.study.storage.variantstudy.model.command.update_gems_scenario import UpdateGemsScenario
 from antarest.study.storage.variantstudy.model.command.update_general_config import UpdateGeneralConfig
 from antarest.study.storage.variantstudy.model.command.update_hydro_management import UpdateHydroManagement
@@ -216,6 +218,8 @@ COMMAND_MAPPING: dict[str, type[ICommand]] = {
     CommandName.UPDATE_GEMS_SCENARIO.value: UpdateGemsScenario,
     CommandName.REMOVE_GEMS_SCENARIO.value: RemoveGemsScenario,
     CommandName.REPLACE_GEMS_PARAMETER_MATRIX.value: ReplaceGemsComponentParameterMatrix,
+    CommandName.CREATE_GEMS_MODEL.value: CreateGemsModel,
+    CommandName.UPDATE_GEMS_MODEL.value: UpdateGemsModel,
 }
 
 
