@@ -140,13 +140,18 @@ GEMS_COMPONENT_CONNECTIONS_TABLE = Table(
         name="ck_gems_component_connections_have_distinct_endpoints",
     ),
     # A connection between (component1, port1) and (component2, port2) is the same, physically,
-    # as its symmetric counterpart. Indexing on the ordered pair forbids declaring both.
+    # as its symmetric counterpart. Indexing on the ordered endpoints forbids declaring both.
     Index(
         "uq_no_inverted_pairs",
+        "study_data_id",
         text("(CASE WHEN component1 <= component2 THEN component1 ELSE component2 END)"),
         text("(CASE WHEN component1 >= component2 THEN component1 ELSE component2 END)"),
-        text("(CASE WHEN port1 <= port2 THEN port1 ELSE port2 END)"),
-        text("(CASE WHEN port1 >= port2 THEN port1 ELSE port2 END)"),
+        text(
+            "(CASE WHEN component1 < component2 OR (component1 = component2 AND port1 <= port2) THEN port1 ELSE port2 END)"
+        ),
+        text(
+            "(CASE WHEN component1 < component2 OR (component1 = component2 AND port1 <= port2) THEN port2 ELSE port1 END)"
+        ),
         unique=True,
     ),
 )

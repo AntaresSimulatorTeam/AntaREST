@@ -75,4 +75,3 @@ def upgrade():
 
 def downgrade():
     op.drop_table("gems_component_connections")
-    op.drop_index("uq_no_inverted_pairs", table_name="gems_component_connections")
