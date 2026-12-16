@@ -62,7 +62,7 @@ def test_dto_roundtrip_and_inner_matrices(dao_10_2: StudyDao, command_context: C
     assert isinstance(matrix_id, str)
 
     dto = cmd.to_dto()
-    assert dto.action == "set_gems_parameter_matrix"
+    assert dto.action == "replace_gems_parameter_matrix"
     assert dto.args == {
         "component_id": "dsr",
         "parameter_id": "max_load",
