@@ -68,6 +68,8 @@ export const CELL_FONT = "13px Inter, sans-serif";
 export const HEADER_FONT = "bold 11px Inter, sans-serif";
 /** Two 8 px horizontal paddings and a 4 px safety margin. */
 export const CELL_CONTENT_PADDING = 20;
+/** Glide's default minimum width for auto-sized columns. */
+export const MIN_AUTO_COL_WIDTH = 50;
 
 /**
  * Configuration object for different time frequencies

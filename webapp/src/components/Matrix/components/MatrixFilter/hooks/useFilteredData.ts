@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import { hasFilterValues } from "@/redux/ducks/matrixFilters";
 import * as R from "ramda";
 import { useMemo } from "react";
 import type { TimeFrequencyType } from "../../../shared/types";
@@ -26,6 +27,7 @@ interface UseFilteredDataProps {
   timeFrequency?: TimeFrequencyType;
   rowCount: number;
   columnCount: number;
+  sourceColumnIndices?: readonly number[];
 }
 
 /**
@@ -100,21 +102,6 @@ function filterColumns(columnFilter: FilterState["columnsFilter"], columnCount: 
 }
 
 /**
- * Creates a default filter criteria with all indices
- *
- * @param rowCount - The total number of rows
- * @param columnCount - The total number of columns
- * @returns Filter criteria with all row and column indices
- */
-const createDefaultCriteria = R.memoizeWith(
-  (rowCount: number, columnCount: number) => `${rowCount}-${columnCount}`,
-  (rowCount: number, columnCount: number): FilterCriteria => ({
-    columnsIndices: R.range(0, columnCount),
-    rowsIndices: R.range(0, rowCount),
-  }),
-);
-
-/**
  * Hook to compute filtered row and column indices based on filter configuration
  *
  * @param props - The configuration object for filtering
@@ -126,7 +113,8 @@ const createDefaultCriteria = R.memoizeWith(
  * @param props.isTimeSeries - Whether the data represents a time series
  * @param props.timeFrequency - The frequency of the time series data
  * @param props.rowCount - Total number of rows in the dataset
- * @param props.columnCount - Total number of columns in the dataset
+ * @param props.columnCount - Number of columns available to the drawer
+ * @param props.sourceColumnIndices - Source indices when the drawer numbers a subset of columns
  * @returns Filter criteria containing arrays of filtered row and column indices
  */
 export function useFilteredData({
@@ -136,34 +124,39 @@ export function useFilteredData({
   timeFrequency,
   rowCount,
   columnCount,
+  sourceColumnIndices,
 }: UseFilteredDataProps): FilterCriteria {
-  return useMemo(() => {
-    // Return all indices when filter is inactive
-    if (!active) {
-      return createDefaultCriteria(rowCount, columnCount);
+  // An empty list selects every row. Opening the drawer or choosing an index
+  // type alone should not build a temporal value for every date.
+  const activeRows = active && rowsFilters.some(hasFilterValues) ? rowsFilters : undefined;
+  const activeDates = activeRows && datesInfo;
+
+  // Keep the two axes independent. A shared cache by both dimensions retained
+  // a full row array per search width. Column edits also reran the date filter.
+  const rowsIndices = useMemo(() => {
+    if (!activeRows) {
+      return R.range(0, rowCount);
     }
 
-    // Filter on columns
-    const columnsIndices = filterColumns(columnsFilter, columnCount);
-
-    // Filter on rows
-    const rowsIndices = processRowFilters(
-      { rowsFilters },
-      datesInfo,
+    return processRowFilters(
+      { rowsFilters: activeRows },
+      activeDates,
       isTimeSeries,
       timeFrequency,
       rowCount,
     );
+  }, [activeRows, activeDates, isTimeSeries, timeFrequency, rowCount]);
 
-    return { columnsIndices, rowsIndices };
-  }, [
-    active,
-    columnsFilter,
-    rowsFilters,
-    datesInfo,
-    isTimeSeries,
-    timeFrequency,
-    rowCount,
-    columnCount,
-  ]);
+  const columnsIndices = useMemo(() => {
+    if (!active) {
+      return sourceColumnIndices ?? R.range(0, columnCount);
+    }
+
+    // The drawer counts visible columns. The grid and operations use source coordinates.
+    const positions = filterColumns(columnsFilter, columnCount);
+
+    return sourceColumnIndices ? positions.map((i) => sourceColumnIndices[i]) : positions;
+  }, [active, columnsFilter, columnCount, sourceColumnIndices]);
+
+  return useMemo(() => ({ columnsIndices, rowsIndices }), [columnsIndices, rowsIndices]);
 }

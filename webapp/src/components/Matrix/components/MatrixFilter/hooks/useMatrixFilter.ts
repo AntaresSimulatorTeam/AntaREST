@@ -27,7 +27,7 @@ import { useMatrixContext } from "../../../context/MatrixContext";
 import { Operation } from "../../../shared/constants";
 import type { TimeFrequencyType } from "../../../shared/types";
 import { calculateMatrixAggregates } from "../../../shared/utils";
-import { getDefaultFilterState } from "../constants";
+import { createDefaultRowFilter, getDefaultFilterState } from "../constants";
 import type {
   FilterCriteria,
   FilterState,
@@ -83,11 +83,16 @@ export function useMatrixFilter({
     };
   }, [studyId, key, rowKey, timeFrequency]);
 
+  // Keep the row accordion's ID and temporal controls when only the column layout changes.
+  const defaultRows = useMemo(
+    () => [createDefaultRowFilter(rowCount, timeFrequency)],
+    [rowCount, timeFrequency],
+  );
   const { defaultFilter, defaultOperation } = useMemo(() => {
-    const { operation, ...settings } = getDefaultFilterState(rowCount, columnCount, timeFrequency);
+    const { operation, ...settings } = getDefaultFilterState(defaultRows, columnCount);
 
     return { defaultFilter: settings, defaultOperation: operation };
-  }, [rowCount, columnCount, timeFrequency]);
+  }, [defaultRows, columnCount]);
 
   // Unconfigured matrices retain local filters; operation controls are always local.
   const [localFilter, setLocalFilter] = useState(defaultFilter);

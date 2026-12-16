@@ -24,6 +24,7 @@ import { Box, Button } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ZodError } from "zod";
+import NoMatchingColumns from "../../../NoMatchingColumns";
 import OutputColumnSearch from "../../../OutputColumnSearch";
 import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
 import OutputToolbar from "../../../OutputToolbar";
@@ -42,7 +43,8 @@ function GemsResultMatrix({ params, selectors }: Props) {
   const matrix = useQuery(outputQueries.gemsViewMatrix(params));
   const filters = useResultFilters(matrix.data?.columns);
   const grid = useResultGrid(matrix.data, filters.searchTerms, filters.selectedStatistics);
-  const canFilter = matrix.isPending || !!grid?.columns.length;
+  const noMatches = grid?.columnIndices?.length === 0;
+  const canFilter = matrix.isPending || (!!grid?.columns.length && !noMatches);
   const drawer = useMatrixFilterDrawer(JSON.stringify(params), canFilter);
   const error =
     matrix.error instanceof ZodError
@@ -100,14 +102,16 @@ function GemsResultMatrix({ params, selectors }: Props) {
     <>
       {toolbar}
       <RefetchErrorAlert isRefetchError={matrix.isRefetchError} error={error} action={retry} />
-      <Box sx={flexContentSx}>
-        <GemsResultGrid
-          ref={drawer.ref}
-          params={params}
-          grid={grid}
-          onResetFilters={filters.resetFilters}
-        />
+      {/* Keep the drawer's calendar and row selection when a search temporarily matches nothing. */}
+      <Box hidden={noMatches} sx={flexContentSx}>
+        <GemsResultGrid ref={drawer.ref} params={params} grid={grid} />
       </Box>
+      {noMatches && (
+        <NoMatchingColumns
+          title={t("study.outputs.gems.noMatchingMetrics")}
+          onReset={filters.resetFilters}
+        />
+      )}
     </>
   );
 }

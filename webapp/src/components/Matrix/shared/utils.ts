@@ -43,6 +43,7 @@ import {
   CELL_FONT,
   Column,
   HEADER_FONT,
+  MIN_AUTO_COL_WIDTH,
   TIME_FREQUENCY_CONFIG,
 } from "./constants";
 import type {
@@ -208,9 +209,8 @@ export function generateDateTime({
  * @param config.startDate - Start of the first row, interpreted as UTC if no offset is supplied.
  * @param config.steps - Number of rows to generate.
  * @param config.level - Time unit of the interval.
- * @param config.stepSize - Number of periods between consecutive rows. Only GEMS calendars
- * currently supply this interval. For example, an hourly calendar with a step of 2 has rows
- * at 00:00, 02:00, 04:00 and so on. Legacy matrices advance one period per row.
+ * @param config.stepSize - Number of periods between consecutive rows, defaulting to one.
+ * For example, hourly rows with a step of 2 start at 00:00, 02:00, 04:00 and so on.
  * @returns The UTC start of each row.
  */
 export function generateRowDates({
@@ -498,8 +498,6 @@ export function groupResultColumns(
 export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
   const APPROX_CHAR_WIDTH = 8; // Pixels per character at bold 11px Inter (headerFontStyle).
   const GROUP_HEADER_PADDING = 16; // Two 8 px cellHorizontalPadding margins.
-  // Leave short group headers with many sub-columns to Glide's auto-sizing.
-  const MIN_AUTO_COL_WIDTH = 50;
 
   // Count the visible sub-columns that share each header.
   const counts = new Map<string, number>();
@@ -524,7 +522,8 @@ export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
     const visibleStats = counts.get(column.group) ?? 1;
     const minWidth = Math.ceil(groupWidth / visibleStats);
 
-    // Skip when auto-sizing or a wider numeric value already covers the label.
+    // Leave short group headers with many sub-columns to Glide's auto-sizing
+    // and preserve any wider column required by its numeric values.
     if (minWidth <= Math.max(MIN_AUTO_COL_WIDTH, column.width ?? 0)) {
       return column;
     }
@@ -590,10 +589,10 @@ export function resizeMatrix({ matrix, newColumnCount, fillValue = 0 }: ResizeMa
 }
 
 /**
- * Computes which columns need to grow to fit pasted content.
+ * Computes which columns need to grow to fit pasted content or a sample of result rows.
  * Handles both data (Column.Number) and aggregate (Column.Aggregate) columns.
  *
- * @param newData - The updated matrix data after a paste operation.
+ * @param newData - The updated matrix after a paste operation or the rows to measure.
  * @param columns - The list of grid columns to evaluate for width updates.
  * @param gridToData - A function that maps a grid cell position to its corresponding data position.
  * @returns A map of column id → required width for columns that need to grow.

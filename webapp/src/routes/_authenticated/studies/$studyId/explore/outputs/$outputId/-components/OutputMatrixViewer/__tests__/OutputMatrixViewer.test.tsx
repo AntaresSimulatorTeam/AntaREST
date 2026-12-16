@@ -14,9 +14,12 @@
 
 import "../../../../-shared/__tests__/setup";
 
+import { CELL_CONTENT_PADDING } from "@/components/Matrix/shared/constants";
+import type { ResultMatrixDTO } from "@/components/Matrix/shared/types";
 import matrixFilters from "@/redux/ducks/matrixFilters";
 import { getStudyMatrixIndex } from "@/services/api/matrix";
 import { getStudyData } from "@/services/api/study";
+import { measureTextWidth } from "@/utils/domUtils";
 import { CompactSelection, type DataEditorProps } from "@glideapps/glide-data-grid";
 import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen } from "@testing-library/react";
@@ -27,7 +30,7 @@ import { output } from "../../../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/matrix", () => ({ getStudyMatrixIndex: vi.fn() }));
 vi.mock("@/services/api/study", () => ({ getStudyData: vi.fn() }));
-vi.mock("@/utils/domUtils", () => ({ measureTextWidth: () => 0 }));
+vi.mock("@/utils/domUtils", () => ({ measureTextWidth: (text: string) => text.length * 7 }));
 
 let editor: DataEditorProps;
 
@@ -44,23 +47,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("only visible results are available for copying and included in row statistics", async () => {
-  // The search popover needs a measurable anchor in jsdom.
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(0, 0, 200, 30),
-  );
-
+async function renderAnnualMatrix(matrix: ResultMatrixDTO) {
   const user = userEvent.setup();
   const store = configureStore({ reducer: { matrixFilters } });
 
-  vi.mocked(getStudyData).mockResolvedValue({
-    columns: [
-      ["LOAD", "MW", "MAX"],
-      ["COST", "Euro", "EXP"],
-      ["COST", "Euro", "MAX"],
-    ],
-    data: [[2, 20, 45]],
-  });
+  vi.mocked(getStudyData).mockResolvedValue(matrix);
   vi.mocked(getStudyMatrixIndex).mockResolvedValue({
     start_date: "2026-01-01",
     steps: 1,
@@ -86,6 +77,24 @@ test("only visible results are available for copying and included in row statist
 
   await screen.findByText("Nb");
 
+  return user;
+}
+
+test("only visible results are available for copying and included in row statistics", async () => {
+  // The search popover needs a measurable anchor in jsdom.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 200, 30),
+  );
+
+  const user = await renderAnnualMatrix({
+    columns: [
+      ["LOAD", "MW", "MAX"],
+      ["COST", "Euro", "EXP"],
+      ["COST", "Euro", "MAX"],
+    ],
+    data: [[2, 20, 45]],
+  });
+
   await user.click(screen.getByRole("button", { name: "study.outputs.searchVariables" }));
   await user.keyboard("COST");
   await user.click(screen.getByRole("checkbox", { name: "exp" }));
@@ -100,4 +109,28 @@ test("only visible results are available for copying and included in row statist
   expect(editor.getCellContent([1, 0])).toMatchObject({ data: 45 });
   expect(screen.getByText("Nb").nextElementSibling).toHaveTextContent("1");
   expect(screen.getByText("Total").nextElementSibling).toHaveTextContent("45");
+});
+
+test("keeps large costs readable when filtering statistics narrows a result group", async () => {
+  const cost = 3_573_604_931;
+  const user = await renderAnnualMatrix({
+    columns: [
+      ["OP. COST", "Euro", "EXP"],
+      ["OP. COST", "Euro", "STD"],
+      ["OP. COST", "Euro", "MIN"],
+      ["OP. COST", "Euro", "MAX"],
+    ],
+    data: [[cost, 0, cost, cost]],
+  });
+
+  await user.click(screen.getByRole("checkbox", { name: "std" }));
+  await user.click(screen.getByRole("checkbox", { name: "min" }));
+
+  expect(editor.columns.map(({ title }) => title)).toEqual(["Date", "exp", "max"]);
+
+  const valueWidth = measureTextWidth("3 573 604 931") + CELL_CONTENT_PADDING;
+
+  for (const column of editor.columns.slice(1)) {
+    expect("width" in column ? column.width : 0).toBeGreaterThanOrEqual(valueWidth);
+  }
 });

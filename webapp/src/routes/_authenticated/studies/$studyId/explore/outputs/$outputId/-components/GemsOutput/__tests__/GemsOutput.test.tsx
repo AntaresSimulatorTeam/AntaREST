@@ -31,6 +31,7 @@ import { TaskStatus } from "@/services/api/tasks/constants";
 import { taskSchema } from "@/services/api/tasks/schemas";
 import type { Task } from "@/services/api/tasks/types";
 import { createQueryClient, createQueryWrapper, deferred } from "@/tests/queryUtils";
+import { CompactSelection, type DataEditorProps } from "@glideapps/glide-data-grid";
 import { configureStore } from "@reduxjs/toolkit";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -46,6 +47,17 @@ import { output } from "../../../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/studies/outputs/gemsViews");
 vi.mock("@/services/api/tasks");
+
+let editor: DataEditorProps;
+
+vi.mock("@glideapps/glide-data-grid", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@glideapps/glide-data-grid")>()),
+  DataEditor: (props: DataEditorProps) => {
+    editor = props;
+
+    return null;
+  },
+}));
 
 const outputParams = { studyId: "study", outputId: output.id };
 const outputPath = `/studies/${outputParams.studyId}/explore/outputs/${output.id}`;
@@ -425,12 +437,48 @@ test("clearing the last statistic hides the metrics until the filters are reset"
   expect(screen.getByRole("combobox", { name: searchLabel })).toHaveValue("load");
   expect(exp).not.toBeChecked();
   expect(screen.getByText("study.outputs.gems.noMatchingMetrics")).toBeVisible();
+  expect(screen.getByRole("button", { name: "matrix.filter.filterData" })).toBeDisabled();
 
   await user.click(screen.getByRole("button", { name: "matrix.filter.resetFilters" }));
 
   expect(exp).toBeChecked();
+  expect(screen.queryByText("study.outputs.gems.noMatchingMetrics")).not.toBeInTheDocument();
+  expect(editor.getCellContent([1, 0])).toMatchObject({ data: 12 });
   expect(screen.getByRole("button", { name: searchLabel })).toBeVisible();
   expect(screen.getByRole("button", { name: "matrix.filter.filterData" })).toBeEnabled();
+});
+
+test("the drawer numbers visible statistics and the grid reads the corresponding source values", async () => {
+  vi.mocked(getGemsViewMatrix).mockResolvedValue({
+    index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "year", stepSize: 1 },
+    columns: [
+      ["LOAD", "MW", "exp"],
+      ["LOAD", "MW", "max"],
+      ["COST", "Euro", "exp"],
+      ["COST", "Euro", "max"],
+    ],
+    data: [[2, 8, 20, 45]],
+  });
+  const { user } = openWorkspace();
+
+  await user.click(await screen.findByRole("checkbox", { name: "exp" }));
+  await user.click(screen.getByRole("button", { name: "matrix.filter.filterData" }));
+
+  expect(screen.getByText("matrix.filter.selectedColumns").parentElement).toHaveTextContent("2");
+
+  await user.click(screen.getByRole("button", { name: "matrix.filter.inactive" }));
+  await user.type(screen.getAllByPlaceholderText("matrix.filter.enterValue")[0], "2{Enter}");
+  await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
+  act(() =>
+    editor.onGridSelectionChange?.({
+      rows: CompactSelection.fromSingleSelection(0),
+      columns: CompactSelection.empty(),
+    }),
+  );
+
+  expect(editor.columns).toHaveLength(2);
+  expect(editor.getCellContent([1, 0])).toMatchObject({ data: 45 });
+  expect(screen.getByText("Total").nextElementSibling).toHaveTextContent("45");
 });
 
 test("keeps the active hour filter when another area has different metrics", async () => {

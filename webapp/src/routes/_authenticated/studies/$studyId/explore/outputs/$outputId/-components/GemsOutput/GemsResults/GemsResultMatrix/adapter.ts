@@ -17,67 +17,30 @@ import {
   CELL_FONT,
   Column,
   HEADER_FONT,
-  TIME_FREQUENCY_CONFIG,
-  TimeFrequency,
+  MIN_AUTO_COL_WIDTH,
 } from "@/components/Matrix/shared/constants";
 import type { EnhancedGridColumn } from "@/components/Matrix/shared/types";
 import {
   formatGridNumber,
   formatResultLabel,
-  formatWeekNumber,
   generateResultColumns,
-  generateRowDates,
   groupResultColumns,
 } from "@/components/Matrix/shared/utils";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
-import { getWeekFromDayOfYear } from "@/utils/date/dateUtils";
 import { measureTextWidth } from "@/utils/domUtils";
 import { isSearchMatching } from "@/utils/stringUtils";
-import { getDayOfYear, lightFormat } from "date-fns";
+import type { getResultCalendar } from "./calendar";
 
 export interface ResultGrid {
   index: GemsViewMatrix["index"];
+  /** Full layout from the API, independent of the current search. */
   sourceColumns: GemsViewMatrix["columns"];
+  /** Source positions after toolbar filtering. Undefined shows all, an empty list shows none. */
+  columnIndices?: number[];
   columns: EnhancedGridColumn[];
   data: number[][];
   /** Absent for undated results. The labels and filter dates describe the same rows. */
   calendar?: ReturnType<typeof getResultCalendar>;
-}
-
-const GEMS_TIME_FREQUENCIES = {
-  hour: TimeFrequency.Hourly,
-  day: TimeFrequency.Daily,
-  week: TimeFrequency.Weekly,
-  month: TimeFrequency.Monthly,
-  year: TimeFrequency.Annual,
-} as const;
-
-export function getResultCalendar(
-  { startDate, steps, stepSize, timeGranularity }: GemsViewMatrix["index"],
-  title: string,
-) {
-  if (startDate === null) {
-    return;
-  }
-
-  const level = GEMS_TIME_FREQUENCIES[timeGranularity];
-  const dates = generateRowDates({ startDate, steps, level, stepSize });
-  const rowHeaders = dates.map((date) => {
-    // GEMS supplies period starts without the legacy first_week_size. Use the
-    // same week number as the temporal filter for each period's start date.
-    if (level === TimeFrequency.Weekly) {
-      return formatWeekNumber(getWeekFromDayOfYear(getDayOfYear(date)));
-    }
-
-    // Unlike a single legacy annual result, a GEMS view can span several years.
-    if (level === TimeFrequency.Annual && steps > 1) {
-      return lightFormat(date, "yyyy");
-    }
-
-    return TIME_FREQUENCY_CONFIG[level].format(date);
-  });
-
-  return { title, dates, level, rowHeaders };
 }
 
 export function getMatchingColumnIndices(
@@ -85,70 +48,86 @@ export function getMatchingColumnIndices(
   searches: string[],
   selectedStats?: string[],
 ) {
-  return columns.flatMap(([metric, unit, stat], i) => {
-    const matchesSearch =
-      !searches.length || isSearchMatching(searches, formatResultLabel(metric, unit));
-    const matchesStat = !stat || !selectedStats || selectedStats.includes(stat);
+  const indices: number[] = [];
 
-    return matchesSearch && matchesStat ? [i] : [];
+  columns.forEach(([metric, unit, stat], i) => {
+    if (stat && selectedStats && !selectedStats.includes(stat)) {
+      return;
+    }
+
+    if (!searches.length || isSearchMatching(searches, formatResultLabel(metric, unit))) {
+      indices.push(i);
+    }
   });
+
+  return indices;
+}
+
+interface ColumnWidthHint {
+  magnitude: number;
+  negative: boolean;
+  fractional: boolean;
 }
 
 // Measure once per column, reserving room for the grid's six fractional digits.
-function getValueWidth(data: GemsViewMatrix["data"], column: number) {
-  let magnitude = 0;
-  let negative = false;
-  let fractional = false;
-
-  for (const row of data) {
-    const value = row[column] ?? 0;
-    magnitude = Math.max(magnitude, Math.abs(value));
-    negative ||= value < 0;
-    fractional ||= !Number.isInteger(value);
-  }
-
-  const value = negative ? -Math.ceil(magnitude) : Math.ceil(magnitude);
+function getValueWidth({ magnitude, negative, fractional }: ColumnWidthHint) {
+  const value = Math.ceil(magnitude) * (negative ? -1 : 1);
   const integer = formatGridNumber({ value }).replace(/\d/g, "0");
   const text = fractional ? `${integer}.000000` : integer;
 
   return Math.ceil(measureTextWidth(text, CELL_FONT)) + CELL_CONTENT_PADDING;
 }
 
+/**
+ * Collect width hints and normalize missing values together, once per matrix.
+ * The query owns the source rows. Searching or toggling statistics must only
+ * change column positions, even when the result contains thousands of rows.
+ *
+ * @param matrix - Validated result returned by the view query.
+ * @param matrix.index - Calendar shared by all metrics.
+ * @param matrix.columns - Metric, unit and statistic in source order.
+ * @param matrix.data - One row per period, with null for missing results.
+ * @returns Numeric rows and minimum value widths, both in source order.
+ */
 export function prepareResultMatrix({ index, columns, data }: GemsViewMatrix) {
-  const valueWidths = columns.map((_, i) => getValueWidth(data, i));
+  const widthHints = columns.map(() => ({ magnitude: 0, negative: false, fractional: false }));
+  const values = data.map((row) => {
+    let normalizedRow: typeof row | undefined;
 
-  // The numeric grid uses NaN for missing cells. Reuse dense rows from the query cache.
-  const values = data.map((row) =>
-    row.every((value): value is number => value !== null)
-      ? row
-      : row.map((value) => value ?? Number.NaN),
-  );
+    for (let i = 0; i < row.length; i++) {
+      const value = row[i];
 
-  return { index, columns, valueWidths, data: values };
+      // The grid uses NaN for missing cells. Only copy rows that need a replacement.
+      if (value === null) {
+        normalizedRow ??= row.slice();
+        normalizedRow[i] = Number.NaN;
+        continue;
+      }
+
+      const hint = widthHints[i];
+      hint.magnitude = Math.max(hint.magnitude, Math.abs(value));
+      hint.negative ||= value < 0;
+      hint.fractional ||= !Number.isInteger(value);
+    }
+
+    // Every null has been replaced in the copy, leaving dense query rows untouched.
+    return (normalizedRow ?? row) as number[];
+  });
+
+  return { index, columns, valueWidths: widthHints.map(getValueWidth), data: values };
 }
 
 export function getResultGrid(
   { index, columns, valueWidths, data }: ReturnType<typeof prepareResultMatrix>,
-  matchingColumnIndices: number[],
   isDarkMode: boolean,
   calendar: ResultGrid["calendar"],
 ): ResultGrid {
-  if (!matchingColumnIndices.length) {
-    return { index, columns: [], sourceColumns: [], data: [] };
-  }
-
-  const showAll = matchingColumnIndices.length === columns.length;
-  const sourceColumns = showAll ? columns : matchingColumnIndices.map((i) => columns[i]);
-  const gridColumns = groupResultColumns(
-    generateResultColumns({ titles: sourceColumns }),
-    isDarkMode,
-  );
+  const gridColumns = groupResultColumns(generateResultColumns({ titles: columns }), isDarkMode);
 
   for (const [i, column] of gridColumns.entries()) {
-    const valueWidth = valueWidths[matchingColumnIndices[i]];
     const headerWidth =
       Math.ceil(measureTextWidth(column.title, HEADER_FONT)) + CELL_CONTENT_PADDING;
-    column.width = Math.max(column.width ?? 50, headerWidth, valueWidth);
+    column.width = Math.max(column.width ?? MIN_AUTO_COL_WIDTH, headerWidth, valueWidths[i]);
   }
 
   if (calendar) {
@@ -157,11 +136,9 @@ export function getResultGrid(
       type: Column.Text,
       title: calendar.title,
       editable: false,
-      width: calendar.level === TimeFrequency.Hourly ? 148 : 108,
+      width: calendar.width,
     });
   }
 
-  const values = showAll ? data : data.map((row) => matchingColumnIndices.map((i) => row[i]));
-
-  return { calendar, index, columns: gridColumns, sourceColumns, data: values };
+  return { calendar, index, columns: gridColumns, sourceColumns: columns, data };
 }

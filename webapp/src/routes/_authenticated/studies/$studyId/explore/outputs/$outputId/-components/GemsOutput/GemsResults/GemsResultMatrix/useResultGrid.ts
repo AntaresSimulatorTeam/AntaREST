@@ -18,12 +18,8 @@ import { lruMemoize } from "@reduxjs/toolkit";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { shallowEqual } from "react-redux";
-import {
-  getMatchingColumnIndices,
-  getResultCalendar,
-  getResultGrid,
-  prepareResultMatrix,
-} from "./adapter";
+import { getMatchingColumnIndices, getResultGrid, prepareResultMatrix } from "./adapter";
+import { getResultCalendar } from "./calendar";
 
 function useResultGrid(
   matrix: GemsViewMatrix | undefined,
@@ -37,19 +33,24 @@ function useResultGrid(
   // A language change updates the row labels even when the column title stays "Date".
   const index = matrix?.index;
   const calendar = useMemo(() => index && getResultCalendar(index, t("global.date")), [index, t]);
+  const grid = useMemo(
+    () => prepared && getResultGrid(prepared, isDarkMode, calendar),
+    [prepared, isDarkMode, calendar],
+  );
 
-  // Keep the same indices while a search matches the same columns, avoiding a copy of every row.
+  // Keep the grid columns stable while typing a search that matches the same metrics.
   const selectColumns = useMemo(
     () => lruMemoize(getMatchingColumnIndices, { resultEqualityCheck: shallowEqual }),
     [],
   );
-  const matchingColumnIndices = matrix && selectColumns(matrix.columns, searches, selectedStats);
 
-  return useMemo(() => {
-    if (prepared && matchingColumnIndices) {
-      return getResultGrid(prepared, matchingColumnIndices, isDarkMode, calendar);
-    }
-  }, [prepared, matchingColumnIndices, isDarkMode, calendar]);
+  if (!grid) {
+    return;
+  }
+
+  const columnIndices = selectColumns(grid.sourceColumns, searches, selectedStats);
+
+  return columnIndices.length === grid.sourceColumns.length ? grid : { ...grid, columnIndices };
 }
 
 export default useResultGrid;

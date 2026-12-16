@@ -49,6 +49,12 @@ export interface MatrixGridProps {
   data: NonEmptyMatrix;
   rows: number;
   columns: readonly EnhancedGridColumn[];
+  /**
+   * Zero-based indices of numeric columns to display. Supply unique, in-bounds
+   * indices in source order. The drawer numbers this subset starting at one.
+   * Dates and labels have no numeric index and remain visible.
+   */
+  sourceColumnIndices?: readonly number[];
   dateTime?: DateTimes;
   aggregates?: Partial<MatrixAggregates>;
   rowHeaders?: string[];
@@ -70,6 +76,7 @@ function MatrixGrid({
   data,
   rows,
   columns,
+  sourceColumnIndices,
   dateTime,
   aggregates,
   rowHeaders,
@@ -88,7 +95,9 @@ function MatrixGrid({
   // Standalone grids have no filter context. Their callers can still hide columns.
   const context = useContext(MatrixContext);
   const filterCriteria = context?.filterPreview.active ? context.filterPreview.criteria : undefined;
-  const { rowsIndices, columnsIndices } = filterCriteria ?? {};
+
+  // An active drawer has already translated its selection back to source indices.
+  const { rowsIndices, columnsIndices = sourceColumnIndices } = filterCriteria ?? {};
 
   const { gridToData } = useColumnMapping(columns);
 
@@ -124,17 +133,21 @@ function MatrixGrid({
 
   const visibleRows = rowsIndices?.length ?? rows;
 
-  // Changing the visible layout invalidates the selection's grid coordinates.
-  const selectionLayout = useMemo(
-    () => JSON.stringify([visibleColumns.map(({ id }) => id), rowsIndices ?? rows]),
-    [visibleColumns, rowsIndices, rows],
+  // Changing either axis invalidates selection coordinates. A column search
+  // must not serialize thousands of unchanged row indices on every keystroke.
+  const columnLayout = useMemo(
+    () => JSON.stringify(visibleColumns.map(({ id }) => id)),
+    [visibleColumns],
   );
-
-  const [previousSelectionLayout, setPreviousSelectionLayout] = useState(selectionLayout);
+  const rowLayout = useMemo(
+    () => (rowsIndices ? JSON.stringify(rowsIndices) : rows),
+    [rowsIndices, rows],
+  );
+  const [previousLayout, setPreviousLayout] = useState({ columnLayout, rowLayout });
 
   // Reset before rendering children so the grid and footer never receive stale coordinates.
-  if (previousSelectionLayout !== selectionLayout) {
-    setPreviousSelectionLayout(selectionLayout);
+  if (previousLayout.columnLayout !== columnLayout || previousLayout.rowLayout !== rowLayout) {
+    setPreviousLayout({ columnLayout, rowLayout });
     setGridSelection(EMPTY_SELECTION);
   }
 

@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import { hasFilterValues } from "@/redux/ducks/matrixFilters";
 import CloseIcon from "@mui/icons-material/Close";
 import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
 import { Box, Divider, Drawer, IconButton, Tooltip } from "@mui/material";
@@ -31,6 +32,7 @@ import type { MatrixFilterProps } from "./types";
 import { extractDatesInfo, getMatrixDimensions } from "./utils";
 
 function MatrixFilter({
+  sourceColumnIndices,
   rowDates,
   isTimeSeries,
   timeFrequency,
@@ -40,13 +42,17 @@ function MatrixFilter({
 }: MatrixFilterProps) {
   const { t } = useTranslation();
   const { currentState, setFilterPreview } = useMatrixContext();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Defer the drawer and its calendar until first use, then keep the controls mounted.
+  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>();
+  const hasOpenedDrawer = isDrawerOpen !== undefined;
 
   // Matrix dimensions
-  const { rowCount, columnCount } = useMemo(
+  const { rowCount, columnCount: dataColumnCount } = useMemo(
     () => getMatrixDimensions(currentState.data),
     [currentState.data],
   );
+  const columnCount = sourceColumnIndices?.length ?? dataColumnCount;
 
   // Filter state and operations
   const { filter, setFilter, setOperation, toggleFilter, resetFilters, applyOperation } =
@@ -57,13 +63,12 @@ function MatrixFilter({
       persistence,
     });
 
-  const datesInfo = useMemo(() => {
-    if (!rowDates?.length) {
-      return [];
-    }
-
-    return extractDatesInfo(rowDates);
-  }, [rowDates]);
+  // Restored filters must already apply on the first render, even with the drawer closed.
+  const needsDates = hasOpenedDrawer || (filter.active && filter.rowsFilters.some(hasFilterValues));
+  const datesInfo = useMemo(
+    () => (needsDates && rowDates?.length ? extractDatesInfo(rowDates) : undefined),
+    [needsDates, rowDates],
+  );
 
   // Filtered data based on current filter settings
   const currentFilteredData = useFilteredData({
@@ -73,6 +78,7 @@ function MatrixFilter({
     timeFrequency,
     rowCount,
     columnCount,
+    sourceColumnIndices,
   });
 
   // Apply restored filters before displaying the newly mounted matrix.
@@ -120,9 +126,9 @@ function MatrixFilter({
 
       <Drawer
         anchor="right"
-        open={isDrawerOpen}
+        open={!!isDrawerOpen}
         onClose={handleDrawerToggle}
-        keepMounted // Makes the opening/closing smoother
+        keepMounted={hasOpenedDrawer} // Makes subsequent openings smoother
         // hideBackdrop={true} removes the backdrop DOM element entirely,
         // eliminating the click target that triggers onClose.
         // Using transparent backdrop preserves the invisible click target
@@ -155,7 +161,12 @@ function MatrixFilter({
         <Divider sx={DRAWER_STYLES.divider} />
 
         <Box sx={DRAWER_STYLES.scrollableContent}>
-          <ColumnFilter filter={filter} setFilter={setFilter} columnCount={columnCount} />
+          <ColumnFilter
+            key={persistence?.key}
+            filter={filter}
+            setFilter={setFilter}
+            columnCount={columnCount}
+          />
 
           <MultiRowFilter
             filter={filter}

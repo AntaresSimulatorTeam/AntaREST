@@ -59,7 +59,7 @@ export interface MatrixFilterPersistence {
 }
 
 export interface FilterCriteria {
-  columnsIndices: number[];
+  columnsIndices: readonly number[];
   rowsIndices: number[];
 }
 
@@ -71,6 +71,8 @@ export interface MatrixFilterHandle {
 }
 
 export interface MatrixFilterProps {
+  /** Maps positions in the column filter to zero-based indices in the source data. */
+  sourceColumnIndices?: readonly number[];
   /** Date at each original row index, independent of how the grid formats its labels. */
   rowDates?: Date[];
   isTimeSeries: boolean;

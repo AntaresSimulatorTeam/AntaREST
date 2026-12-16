@@ -74,7 +74,7 @@ export function getMatrixFilters(
   };
 }
 
-function hasFilterValues(filter: FilterValues) {
+export function hasFilterValues(filter: FilterValues) {
   // Both modes retain their values when switching. Only the selected mode applies.
   const values = filter[filter.type];
 

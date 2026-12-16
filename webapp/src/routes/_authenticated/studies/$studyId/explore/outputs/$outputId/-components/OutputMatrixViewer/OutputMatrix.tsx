@@ -14,8 +14,10 @@
 
 import DataGridSkeleton from "@/components/DataGridSkeleton";
 import FilterableMatrixGrid from "@/components/Matrix/components/FilterableMatrixGrid";
+import { MIN_AUTO_COL_WIDTH } from "@/components/Matrix/shared/constants";
 import { isNonEmptyMatrix, type ResultMatrixDTO } from "@/components/Matrix/shared/types";
 import {
+  computeColumnWidths,
   generateDateTime,
   generateResultColumns,
   groupResultColumns,
@@ -100,10 +102,28 @@ function OutputMatrix() {
       return [];
     }
 
-    return groupResultColumns(
-      [DATE_GRID_COLUMN, ...generateResultColumns({ titles: matrixResultResponse.data.columns })],
-      isDarkMode,
+    const { columns, data } = matrixResultResponse.data;
+    const results = groupResultColumns(generateResultColumns({ titles: columns }), isDarkMode);
+
+    // Hiding statistics can give the remaining columns a fixed group-header
+    // width. Glide then skips numeric auto-sizing and clips large amounts.
+    // Measure its usual sample once per layout, never all rows on each search.
+    const sample = data.length <= 10 ? data : [...data.slice(0, 9), data[data.length - 1]];
+    const widths = computeColumnWidths(sample, results, (cell) =>
+      results[cell[0]].group ? cell : null,
     );
+
+    for (const column of results) {
+      const width = widths.get(column.id) ?? 0;
+
+      if (width > (column.width ?? MIN_AUTO_COL_WIDTH)) {
+        column.width = width;
+      }
+    }
+
+    results.unshift(DATE_GRID_COLUMN);
+
+    return results;
   }, [matrixResultResponse.data, isDarkMode]);
 
   const filteredGridColumns = useMemo(() => {

@@ -20,21 +20,18 @@ import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsVi
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import NoMatchingColumns from "../../../NoMatchingColumns";
 import type { ResultGrid } from "./adapter";
 
 interface Props {
   ref: React.Ref<MatrixFilterHandle>;
   params: GemsViewMatrixParams;
   grid: ResultGrid;
-  onResetFilters: VoidFunction;
 }
 
 function GemsResultGrid({
   ref,
   params: { studyId, outputId, viewId, mcYear },
-  grid: { data, index, sourceColumns, columns, calendar },
-  onResetFilters,
+  grid: { data, index, sourceColumns, columnIndices, columns, calendar },
 }: Props) {
   const { t } = useTranslation();
 
@@ -42,33 +39,38 @@ function GemsResultGrid({
   // scenarios use a separate scope. Column positions require the same layout.
   const isScenarioSummary = mcYear === undefined;
   const rowKey = JSON.stringify(["gems", outputId, viewId, isScenarioSummary]);
-  const key = useMemo(
+
+  // Remount only when the source layout changes. The drawer remembers positions
+  // within the visible subset, so its storage key also follows toolbar filters.
+  const gridKey = useMemo(
     () => JSON.stringify([rowKey, index, sourceColumns]),
     [rowKey, index, sourceColumns],
+  );
+  const filterKey = useMemo(
+    () =>
+      columnIndices
+        ? JSON.stringify([rowKey, index, columnIndices.map((i) => sourceColumns[i])])
+        : gridKey,
+    [columnIndices, rowKey, index, sourceColumns, gridKey],
   );
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
-  if (!index.steps) {
+  if (!index.steps || !isNonEmptyMatrix(data)) {
     return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
   }
 
-  if (!isNonEmptyMatrix(data)) {
-    return (
-      <NoMatchingColumns
-        title={t("study.outputs.gems.noMatchingMetrics")}
-        onReset={onResetFilters}
-      />
-    );
-  }
-
+  // TODO: Derive GEMS temporal range defaults from the calendar. A three-row
+  // series starting in March with a two-hour step can lose every result when
+  // the drawer compares hours of the year against its default range of 1–3.
   return (
     <FilterableMatrixGrid
-      key={key}
+      key={gridKey}
       ref={ref}
-      filterPersistence={{ studyId, key, rowKey: calendar ? rowKey : undefined }}
+      filterPersistence={{ studyId, key: filterKey, rowKey: calendar ? rowKey : undefined }}
+      sourceColumnIndices={columnIndices}
       columns={columns}
       data={data}
       rows={data.length}

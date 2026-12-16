@@ -15,7 +15,7 @@
 import i18n from "@/i18n";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { act, renderHook } from "@testing-library/react";
-import { getResultCalendar } from "../adapter";
+import { getResultCalendar } from "../calendar";
 import useResultGrid from "../useResultGrid";
 
 vi.mock("@/utils/domUtils", () => ({ measureTextWidth: (text: string) => text.length * 7 }));
@@ -41,26 +41,35 @@ test("aligns dated values and filters across missing cells and multi-hour steps"
     "storage / LEVELS (MWh)",
   ]);
   expect(grid?.data).toEqual([[0], [Number.NaN], [12]]);
+  expect(grid?.data[0]).toBe(matrix.data[0]);
+  expect(matrix.data[1]).toEqual([null]);
 });
 
-test("updates the localized date labels when the language changes on an open matrix", async () => {
-  const language = i18n.language;
-  onTestFinished(async () => {
-    await i18n.changeLanguage(language);
-  });
+test.each([
+  ["2018-01-01T00:00:00", "Mon 1 Jan 00:00", "lun. 1 janv. 00:00"],
+  ["2025-12-31T22:00:00", "Wed 31 Dec 2025 22:00", "mer. 31 déc. 2025 22:00"],
+])(
+  "updates localized labels on an open matrix starting at %s",
+  async (startDate, english, french) => {
+    const language = i18n.language;
 
-  const index = { ...matrix.index, startDate: "2018-01-01T00:00:00" };
-  const results = { ...matrix, index };
-  const { result } = renderHook(() => useResultGrid(results, []));
+    onTestFinished(async () => {
+      await i18n.changeLanguage(language);
+    });
 
-  expect(result.current?.calendar?.rowHeaders[0]).toBe("Mon 1 Jan 00:00");
+    const index = { ...matrix.index, startDate };
+    const results = { ...matrix, index };
+    const { result } = renderHook(() => useResultGrid(results, []));
 
-  await act(async () => {
-    await i18n.changeLanguage("fr");
-  });
+    expect(result.current?.calendar?.rowHeaders[0]).toBe(english);
 
-  expect(result.current?.calendar?.rowHeaders[0]).toBe("lun. 1 janv. 00:00");
-});
+    await act(async () => {
+      await i18n.changeLanguage("fr");
+    });
+
+    expect(result.current?.calendar?.rowHeaders[0]).toBe(french);
+  },
+);
 
 test("labels multi-week periods with the filter's week numbers across the year boundary", () => {
   const calendar = getResultCalendar(
@@ -69,12 +78,28 @@ test("labels multi-week periods with the filter's week numbers across the year b
   );
 
   expect(calendar?.rowHeaders).toEqual([
-    "global.time.weekShort 52",
-    "global.time.weekShort 02",
-    "global.time.weekShort 04",
+    "global.time.weekShort 52 2025",
+    "global.time.weekShort 02 2026",
+    "global.time.weekShort 04 2026",
   ]);
   expect(calendar?.dates[1].toISOString()).toBe("2026-01-12T00:00:00.000Z");
 });
+
+test.each([
+  ["hour", 24 * 365, "Wed 1 Jan 2025 00:00", "Thu 1 Jan 2026 00:00"],
+  ["day", 365, "Wed 1 Jan 2025", "Thu 1 Jan 2026"],
+  ["month", 12, "Jan 2025", "Jan 2026"],
+] as const)(
+  "distinguishes the same %s in different years",
+  (timeGranularity, stepSize, first, second) => {
+    const calendar = getResultCalendar(
+      { startDate: "2025-01-01T00:00:00", steps: 2, timeGranularity, stepSize },
+      "Date",
+    );
+
+    expect(calendar?.rowHeaders).toEqual([first, second]);
+  },
+);
 
 test("keeps annual rows distinguishable when a view covers multiple years", () => {
   const calendar = getResultCalendar({ ...matrix.index, timeGranularity: "year" }, "Date");
@@ -98,19 +123,22 @@ test("keeps the correct amount fully visible when isolating a metric and statist
     initialProps: "pro",
   });
   const grid = result.current;
+  const profitColumn = grid?.columns[2];
 
-  expect(grid?.columns[1]).toMatchObject({ group: "PROFIT (Euro)", title: "exp" });
-  expect(grid?.columns[1].width).toBeGreaterThanOrEqual("281 445 078.549935".length * 7 + 16);
-  expect(grid?.sourceColumns).toEqual([results.columns[1]]);
-  expect(grid?.data).toEqual([[profit]]);
+  expect(profitColumn).toMatchObject({ group: "PROFIT (Euro)", title: "exp" });
+  expect(profitColumn?.width).toBeGreaterThanOrEqual("281 445 078.549935".length * 7 + 16);
+  expect(grid?.columnIndices).toEqual([1]);
+  expect(grid?.data).toEqual([[12, profit, Number.NaN]]);
 
   rerender("profit (euro)");
 
-  expect(result.current?.data).toBe(grid?.data);
+  expect(result.current?.columnIndices).toBe(grid?.columnIndices);
 
   rerender("load");
 
-  expect(result.current?.data).toEqual([[12]]);
+  expect(result.current?.columnIndices).toEqual([0]);
+  expect(result.current?.columns).toBe(grid?.columns);
+  expect(result.current?.data).toBe(grid?.data);
   expect(result.current?.calendar).toBe(grid?.calendar);
 });
 

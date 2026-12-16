@@ -37,6 +37,7 @@ function FilterableMatrixGrid({
   data,
   rows,
   columns,
+  sourceColumnIndices,
   dateTime,
   rowDates = dateTime?.values,
   aggregates,
@@ -95,6 +96,7 @@ function FilterableMatrixGrid({
             isTimeSeries={isTimeSeries}
             timeFrequency={timeFrequency}
             persistence={filterPersistence}
+            sourceColumnIndices={sourceColumnIndices}
             readOnly={readOnly}
           />
         </Box>
@@ -104,6 +106,7 @@ function FilterableMatrixGrid({
             data={data}
             rows={rows}
             columns={columns}
+            sourceColumnIndices={sourceColumnIndices}
             dateTime={dateTime}
             aggregates={aggregates}
             rowHeaders={rowHeaders}
