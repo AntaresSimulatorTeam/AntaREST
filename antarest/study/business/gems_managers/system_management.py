@@ -71,10 +71,11 @@ class GemsSystemManagement:
                 f"Parameter '{parameter_id}' must be time- and/or scenario-dependent to hold a matrix value"
             )
 
-        if not study.get_study_dao().does_component_parameter_exist(component_id, parameter_id):
+        study_dao = study.get_study_dao()
+        if not study_dao.does_component_parameter_exist(component_id, parameter_id):
             raise GemsParameterNotFound(f"Parameter '{parameter_id}' does not exist for component '{component_id}'")
 
-        if not study.get_study_dao().are_parameter_flags_valid(
+        if not study_dao.are_parameter_flags_valid(
             component_id, parameter_id, time_dependent, scenario_dependent
         ):
             raise GemsInvalidParameterValue(
