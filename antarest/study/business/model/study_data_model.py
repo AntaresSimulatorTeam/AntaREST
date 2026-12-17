@@ -23,6 +23,11 @@ from antarest.study.business.model.config.optimization_config_model import Optim
 from antarest.study.business.model.config.playlist_model import Playlist
 from antarest.study.business.model.config.timeseries_config_model import TimeSeriesConfiguration
 from antarest.study.business.model.district_model import DistrictDTO
+from antarest.study.business.model.gems.catalog import GemsCatalog
+from antarest.study.business.model.gems.library import GemsLibrary
+from antarest.study.business.model.gems.optim_config import GemsOptimConfig
+from antarest.study.business.model.gems.system import GemsSystem
+from antarest.study.business.model.gems.taxonomy import GemsTaxonomy
 from antarest.study.business.model.hydro_allocation_model import HydroAllocation
 from antarest.study.business.model.hydro_model import HydroProperties
 from antarest.study.business.model.link_model import Link
@@ -106,6 +111,20 @@ class StudyMetaDataDTO(AntaresBaseModel, alias_generator=to_camel, populate_by_n
     folder: str | None
 
 
+class StudyGemsDTO(AntaresBaseModel, alias_generator=to_camel, populate_by_name=True):
+    """
+    GEMS input data of a study.
+
+    Values of time- or scenario-dependent parameters are matrix ids.
+    """
+
+    libraries: list[GemsLibrary]
+    system: GemsSystem | None = None
+    taxonomy: GemsTaxonomy | None = None
+    catalogs: list[GemsCatalog] = []
+    optim_config: GemsOptimConfig | None = None
+
+
 class StudyDataDTO(AntaresBaseModel, alias_generator=to_camel, populate_by_name=True):
     """
     DTO representing data of the whole study.
@@ -118,3 +137,4 @@ class StudyDataDTO(AntaresBaseModel, alias_generator=to_camel, populate_by_name=
     settings: StudySettingsDTO
     xpansion: StudyXpansionDTO | None
     districts: list[DistrictDTO]
+    gems: StudyGemsDTO | None = None
