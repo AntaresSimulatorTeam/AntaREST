@@ -27,6 +27,22 @@ class ReadOnlyGemsSystemDao(ABC):
         raise NotImplementedError()
 
     @abstractmethod
+    def does_component_parameter_exist(self, component_id: str, parameter_id: str) -> bool:
+        raise NotImplementedError()
+
+    @abstractmethod
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        """
+        Checks that both time_dependent and scenario_dependent flags are valid for a given parameter of a component.
+        Here is the rule that each flag must follow:
+        - if the value of the flag is True in the model, il can either be True or False in the component
+        - if the value of the flag is False in the model, it must be False in the component
+        """
+        raise NotImplementedError()
+
+    @abstractmethod
     def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
         """
         Returns the matrix referenced by a time-/scenario-dependent parameter.
@@ -47,4 +63,20 @@ class GemsSystemDao(ReadOnlyGemsSystemDao):
 
     @abstractmethod
     def save_components(self, components: list[GemsComponent]) -> None:
+        raise NotImplementedError()
+
+    @abstractmethod
+    def set_parameter_series(
+        self,
+        component_id: str,
+        parameter_id: str,
+        time_dependent: bool,
+        scenario_dependent: bool,
+        matrix_id: str,
+    ) -> None:
+        """
+        Raises `GemsParameterNotFound` if the component/parameter does not exist, and
+        `GemsInvalidParameterValue` if `time_dependent` and `scenario_dependent` are both `False`
+        (a matrix value requires the parameter to be time- and/or scenario-dependent).
+        """
         raise NotImplementedError()

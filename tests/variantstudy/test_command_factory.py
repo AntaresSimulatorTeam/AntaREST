@@ -1217,6 +1217,21 @@ COMMANDS = [
         None,
         id="update_gems_scenario",
     ),
+    pytest.param(
+        CommandDTO(
+            action=CommandName.REPLACE_GEMS_PARAMETER_MATRIX.value,
+            args={
+                "component_id": "dsr",
+                "parameter_id": "max_load",
+                "time_dependent": True,
+                "scenario_dependent": False,
+                "matrix": "matrix_id",
+            },
+            study_version=STUDY_VERSION_10_2,
+        ),
+        None,
+        id="set_gems_parameter_matrix",
+    ),
 ]
 
 

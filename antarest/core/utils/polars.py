@@ -36,7 +36,13 @@ def read_gems_tsv(path: Path) -> pl.DataFrame:
     """
     GEMS support matrices with spaces and tabs so we should support it too.
     """
-    return _read_file_with_floats(False, path, separator="\t")
+    raw_data = _read_file_with_floats(False, path, separator="\t")
+
+    # By default, polars names columns as `column_0`, `column_1`, ...
+    renamed_cols = [str(i) for i in range(raw_data.width)]
+    raw_data.columns = renamed_cols
+
+    return raw_data
 
 
 def _read_file(path: Path, has_headers: bool, separator: str) -> pl.DataFrame:

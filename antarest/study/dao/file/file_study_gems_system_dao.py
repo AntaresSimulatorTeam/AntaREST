@@ -130,6 +130,16 @@ class FileStudyGemsSystemDao(GemsSystemDao, ABC):
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 
     @override
+    def does_component_parameter_exist(self, component_id: str, parameter_id: str) -> bool:
+        raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
+
+    @override
+    def are_parameter_flags_valid(
+        self, component_id: str, parameter_id: str, time_dependent: bool, scenario_dependent: bool
+    ) -> bool:
+        raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
+
+    @override
     def get_parameter_series(self, component_id: str, parameter_id: str) -> DataFrame:
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 
@@ -151,6 +161,17 @@ class FileStudyGemsSystemDao(GemsSystemDao, ABC):
 
     @override
     def save_components(self, components: list[GemsComponent]) -> None:
+        raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
+
+    @override
+    def set_parameter_series(
+        self,
+        component_id: str,
+        parameter_id: str,
+        time_dependent: bool,
+        scenario_dependent: bool,
+        matrix_id: str,
+    ) -> None:
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 
     def _write_data_series_from_matrix_store(self, system: GemsSystem, file_study: FileStudy) -> None:
