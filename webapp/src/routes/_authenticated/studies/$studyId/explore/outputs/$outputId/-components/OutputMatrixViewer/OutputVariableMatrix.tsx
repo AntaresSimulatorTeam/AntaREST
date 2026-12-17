@@ -51,7 +51,7 @@ function OutputVariableMatrix() {
     variable,
     clusterId,
     setIsMatrixDataLoaded,
-    matrixGridRef,
+    matrixFilterRef,
   } = useOutputContext();
   const [isMaterializing, setIsMaterializing] = useState(false);
   const [materializeTaskId, setMaterializeTaskId] = useState<string | undefined>(undefined);
@@ -180,7 +180,7 @@ function OutputVariableMatrix() {
 
         return (
           <FilterableMatrixGrid
-            ref={matrixGridRef}
+            ref={matrixFilterRef}
             filterPersistence={{
               studyId,
               key: JSON.stringify([

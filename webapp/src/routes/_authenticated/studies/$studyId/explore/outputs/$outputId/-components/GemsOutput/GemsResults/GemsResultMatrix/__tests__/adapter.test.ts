@@ -15,8 +15,8 @@
 import i18n from "@/i18n";
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { act, renderHook } from "@testing-library/react";
-import { getResultCalendar } from "../calendar";
 import useResultGrid from "../useResultGrid";
+import { getResultCalendar } from "../utils";
 
 vi.mock("@/utils/domUtils", () => ({ measureTextWidth: (text: string) => text.length * 7 }));
 

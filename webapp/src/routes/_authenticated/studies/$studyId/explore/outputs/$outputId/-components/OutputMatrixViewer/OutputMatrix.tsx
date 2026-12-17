@@ -57,7 +57,7 @@ function OutputMatrix() {
     columnsFilters,
     setColumnsFilters,
     setIsMatrixDataLoaded,
-    matrixGridRef,
+    matrixFilterRef,
   } = useOutputContext();
 
   const path = createOutputDataPath({
@@ -174,7 +174,7 @@ function OutputMatrix() {
 
         return (
           <FilterableMatrixGrid
-            ref={matrixGridRef}
+            ref={matrixFilterRef}
             filterPersistence={{
               studyId,
               key: JSON.stringify([

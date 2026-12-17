@@ -19,9 +19,10 @@ import { outputSelectSlots } from "../../styles";
 import { resultSelectorStyles } from "./styles";
 import type useResultSelection from "./useResultSelection";
 
-interface Props
+export interface GemsResultSelectorProps
   extends Pick<ReturnType<typeof useResultSelection>, "selection" | "options" | "select"> {
   nbYears: number;
+  onYearPendingChange?: (pending: boolean) => void;
 }
 
 function GemsResultSelectors({
@@ -29,7 +30,8 @@ function GemsResultSelectors({
   options: { viewIds, aggregations },
   select,
   nbYears,
-}: Props) {
+  onYearPendingChange,
+}: GemsResultSelectorProps) {
   const { t } = useTranslation();
 
   ////////////////////////////////////////////////////////////////
@@ -66,6 +68,7 @@ function GemsResultSelectors({
           year={mcYear}
           nbYears={nbYears}
           onChange={(mcYear) => select({ mcYear })}
+          onPendingChange={onYearPendingChange}
           sx={resultSelectorStyles.year}
         />
       )}

@@ -43,14 +43,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
     return <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} icon={GridOffIcon} />;
   }
 
-  const selectors = (
-    <GemsResultSelectors
-      selection={selection}
-      options={options}
-      select={select}
-      nbYears={nbYears}
-    />
-  );
+  const selectors = { selection, options, select, nbYears };
 
   return (
     <OutputResultsLayout
@@ -75,7 +68,7 @@ function GemsResults({ studyId, outputId, views, nbYears }: Props) {
         <GemsResultMatrix params={{ studyId, outputId, ...result.params }} selectors={selectors} />
       ) : (
         <>
-          <OutputToolbar selectors={selectors} />
+          <OutputToolbar selectors={<GemsResultSelectors {...selectors} />} />
           <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} />
         </>
       )}

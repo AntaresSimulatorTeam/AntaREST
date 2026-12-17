@@ -375,28 +375,47 @@ test("Back restores the location even when search hides it and keeps the output 
   expect(router.state.location.search).toMatchObject({ location: "area1_node", mcYear: 1 });
 });
 
-test("opens filters for the new year when clicked while its matrix loads", async () => {
-  const request = deferred<GemsViewMatrix>();
-  const matrix: GemsViewMatrix = {
-    index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "hour", stepSize: 1 },
-    columns: [["LOAD", "MWh", ""]],
-    data: [[12]],
-  };
-  vi.mocked(getGemsViewMatrix).mockResolvedValueOnce(matrix).mockReturnValueOnce(request.promise);
-  const { user } = openWorkspace(`${outputPath}?aggregation=${hourly.id}`);
-  const year = await screen.findByRole("spinbutton");
+test.each([
+  { key: "Enter", keepsFocus: true },
+  { key: "Tab", keepsFocus: false },
+])(
+  "$key applies the year immediately and filters stay disabled until its matrix is ready",
+  async ({ key, keepsFocus }) => {
+    const request = deferred<GemsViewMatrix>();
+    const matrix: GemsViewMatrix = {
+      index: { startDate: "2026-01-01T00:00:00", steps: 1, timeGranularity: "hour", stepSize: 1 },
+      columns: [["LOAD", "MWh", ""]],
+      data: [[12]],
+    };
+    vi.mocked(getGemsViewMatrix).mockResolvedValueOnce(matrix).mockReturnValueOnce(request.promise);
+    const { user, router } = openWorkspace(`${outputPath}?aggregation=${hourly.id}`);
+    const year = await screen.findByRole("spinbutton");
+    const filter = screen.getByRole("button", { name: "matrix.filter.filterData" });
 
-  await user.clear(year);
-  await user.type(year, "2{Enter}");
-  await screen.findByRole("progressbar");
+    await waitFor(() => expect(filter).toBeEnabled());
 
-  expect(year).toHaveFocus();
+    await user.clear(year);
+    await user.type(year, "2");
 
-  await user.click(screen.getByRole("button", { name: "matrix.filter.filterData" }));
-  await act(() => request.resolve(matrix));
+    expect(filter).toBeDisabled();
+    expect(router.state.location.search.mcYear).toBe(1);
 
-  expect(await screen.findByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
-});
+    await user.keyboard(`{${key}}`);
+
+    expect(router.state.location.search.mcYear).toBe(2);
+    expect(await screen.findByRole("progressbar")).toBeVisible();
+    expect(filter).toBeDisabled();
+
+    expect(document.activeElement === year).toBe(keepsFocus);
+
+    await act(() => request.resolve(matrix));
+    await waitFor(() => expect(filter).toBeEnabled());
+
+    await user.click(filter);
+
+    expect(await screen.findByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
+  },
+);
 
 test.each([400, 422, 500, 503])(
   "shows a matrix error (%i) until the user retries",

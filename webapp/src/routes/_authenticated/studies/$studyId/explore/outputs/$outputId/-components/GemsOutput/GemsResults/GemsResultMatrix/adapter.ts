@@ -29,7 +29,7 @@ import {
 import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/types";
 import { measureTextWidth } from "@/utils/domUtils";
 import { isSearchMatching } from "@/utils/stringUtils";
-import type { getResultCalendar } from "./calendar";
+import type { getResultCalendar } from "./utils";
 
 export interface ResultGrid {
   index: GemsViewMatrix["index"];
@@ -43,6 +43,15 @@ export interface ResultGrid {
   calendar?: ReturnType<typeof getResultCalendar>;
 }
 
+/**
+ * Map visible columns to their source positions without copying matrix rows.
+ *
+ * @param columns - Metrics in API order.
+ * @param searches - Match any term against the metric label and unit.
+ * @param selectedStats - Omit to keep all statistics. Columns without a statistic
+ * always pass this filter.
+ * @returns Zero-based source indices in display order, or an empty array if none match.
+ */
 export function getMatchingColumnIndices(
   columns: GemsViewMatrix["columns"],
   searches: string[],

@@ -13,6 +13,7 @@
  */
 
 import MatrixFilterButton from "@/components/Matrix/components/MatrixFilter/MatrixFilterButton";
+import type { MatrixFilterHandle } from "@/components/Matrix/components/MatrixFilter/types";
 import SimpleLoader from "@/components/loaders/SimpleLoader";
 import ErrorView from "@/components/page/ErrorView";
 import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
@@ -22,20 +23,21 @@ import type { GemsViewMatrixParams } from "@/services/api/studies/outputs/gemsVi
 import { getErrorMessage } from "@/utils/apiUtils";
 import { Box, Button } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ZodError } from "zod";
 import NoMatchingColumns from "../../../NoMatchingColumns";
 import OutputColumnSearch from "../../../OutputColumnSearch";
 import OutputStatisticsFilter from "../../../OutputStatisticsFilter";
 import OutputToolbar from "../../../OutputToolbar";
+import GemsResultSelectors, { type GemsResultSelectorProps } from "../GemsResultSelectors";
 import GemsResultGrid from "./GemsResultGrid";
-import useMatrixFilterDrawer from "./useMatrixFilterDrawer";
 import useResultFilters from "./useResultFilters";
 import useResultGrid from "./useResultGrid";
 
 interface Props {
   params: GemsViewMatrixParams;
-  selectors: React.ReactNode;
+  selectors: Omit<GemsResultSelectorProps, "onYearPendingChange">;
 }
 
 function GemsResultMatrix({ params, selectors }: Props) {
@@ -44,8 +46,10 @@ function GemsResultMatrix({ params, selectors }: Props) {
   const filters = useResultFilters(matrix.data?.columns);
   const grid = useResultGrid(matrix.data, filters.searchTerms, filters.selectedStatistics);
   const noMatches = grid?.columnIndices?.length === 0;
-  const canFilter = matrix.isPending || (!!grid?.columns.length && !noMatches);
-  const drawer = useMatrixFilterDrawer(JSON.stringify(params), canFilter);
+
+  const [matrixFilter, setMatrixFilter] = useState<MatrixFilterHandle | null>(null);
+  const [yearPending, setYearPending] = useState(false);
+
   const error =
     matrix.error instanceof ZodError
       ? new Error(t("study.outputs.gems.invalidMatrix"))
@@ -62,7 +66,9 @@ function GemsResultMatrix({ params, selectors }: Props) {
   );
 
   const toolbar = (
-    <OutputToolbar selectors={selectors}>
+    <OutputToolbar
+      selectors={<GemsResultSelectors {...selectors} onYearPendingChange={setYearPending} />}
+    >
       <OutputColumnSearch
         label={t("study.outputs.gems.searchMetrics")}
         tooltip={t("study.outputs.gems.searchMetricsHint")}
@@ -77,9 +83,9 @@ function GemsResultMatrix({ params, selectors }: Props) {
       )}
       {(matrix.isPending || !!matrix.data?.columns.length) && (
         <MatrixFilterButton
-          active={drawer.active}
-          onClick={drawer.handleOpen}
-          disabled={!canFilter}
+          active={matrixFilter?.active}
+          onClick={matrixFilter?.toggleFilter}
+          disabled={yearPending || !matrixFilter || noMatches}
         />
       )}
     </OutputToolbar>
@@ -104,7 +110,7 @@ function GemsResultMatrix({ params, selectors }: Props) {
       <RefetchErrorAlert isRefetchError={matrix.isRefetchError} error={error} action={retry} />
       {/* Keep the drawer's calendar and row selection when a search temporarily matches nothing. */}
       <Box hidden={noMatches} sx={flexContentSx}>
-        <GemsResultGrid ref={drawer.ref} params={params} grid={grid} />
+        <GemsResultGrid ref={setMatrixFilter} params={params} grid={grid} />
       </Box>
       {noMatches && (
         <NoMatchingColumns

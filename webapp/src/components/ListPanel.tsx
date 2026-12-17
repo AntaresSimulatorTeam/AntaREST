@@ -28,7 +28,8 @@ import { useTranslation } from "react-i18next";
 import CustomScrollbar from "./CustomScrollbar";
 import SearchFE from "./fieldEditors/SearchFE";
 import SearchMultipleFE from "./fieldEditors/SearchMultipleFE";
-import { flexContentSx, listPanelStyles } from "./styles";
+
+const controlsSx = { p: 1, pb: 0 };
 
 export interface ListPanelItem {
   id: string;
@@ -94,9 +95,9 @@ function ListPanel<TItem extends ListPanelItem>({
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack direction="column" sx={listPanelStyles.container}>
+    <Stack direction="column" sx={{ minHeight: 0, minWidth: 0 }}>
       {hasActions && (
-        <Stack spacing={1} sx={listPanelStyles.controls}>
+        <Stack spacing={1} sx={controlsSx}>
           {onAdd && (
             <Button startIcon={<AddIcon />} variant="contained" onClick={onAdd}>
               {t("global.add")}
@@ -115,7 +116,7 @@ function ListPanel<TItem extends ListPanelItem>({
             onInputValueChange={setInputSearchValue}
             size="extra-small"
             fullWidth
-            sx={listPanelStyles.controls}
+            sx={controlsSx}
           />
         ) : (
           <SearchFE
@@ -124,10 +125,10 @@ function ListPanel<TItem extends ListPanelItem>({
             onSearchValueChange={(value) => setSearchValues(value ? [value] : [])}
             size="extra-small"
             fullWidth
-            sx={listPanelStyles.controls}
+            sx={controlsSx}
           />
         ))}
-      <CustomScrollbar style={flexContentSx}>
+      <CustomScrollbar style={{ flex: 1, minHeight: 0 }}>
         <List dense>
           {filteredList.map((item) => (
             <Tooltip key={item.id} title={item.label} placement="right">
@@ -135,7 +136,7 @@ function ListPanel<TItem extends ListPanelItem>({
                 disablePadding
                 secondaryAction={
                   item.loading && (
-                    <CircularProgress color="inherit" size={16} sx={listPanelStyles.progress} />
+                    <CircularProgress color="inherit" size={16} sx={{ verticalAlign: "middle" }} />
                   )
                 }
                 {...slotProps?.listItem}

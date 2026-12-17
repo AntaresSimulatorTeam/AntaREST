@@ -50,10 +50,12 @@ export const gemsViewMatrixSchema = z
     data: z.array(z.array(z.number().nullable())),
   })
   .refine(({ index, columns, data }) => {
+    // When no rows match the selection, the API returns an empty matrix without a date.
     if (index.steps === 0) {
       return index.startDate === null && columns.length === 0 && data.length === 0;
     }
 
+    // Undated values share a single row. Multiple rows need a start date to identify each period.
     return (
       (index.startDate !== null || index.steps === 1) &&
       data.length === index.steps &&

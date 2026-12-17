@@ -20,9 +20,11 @@ interface Props extends Pick<NumberFEProps, "label" | "sx"> {
   year: number;
   nbYears: number;
   onChange: (year: number) => void;
+  /** While a valid edit is pending, the visible matrix still belongs to the previous year. */
+  onPendingChange?: (pending: boolean) => void;
 }
 
-function MonteCarloYearField({ year, nbYears, onChange, label, sx }: Props) {
+function MonteCarloYearField({ year, nbYears, onChange, onPendingChange, label, sx }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const commitYear = useDebounce(onChange, 500);
 
@@ -35,15 +37,21 @@ function MonteCarloYearField({ year, nbYears, onChange, label, sx }: Props) {
       input.value = String(year);
     }
 
-    return commitYear.cancel;
-  }, [year, nbYears, commitYear]);
+    return () => {
+      commitYear.cancel();
+      onPendingChange?.(false);
+    };
+  }, [year, nbYears, commitYear, onPendingChange]);
 
   ////////////////////////////////////////////////////////////////
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
   function handleChange(value: number | null) {
-    if (value !== null && value !== year && inputRef.current?.validity.valid) {
+    const pending = value !== null && value !== year && !!inputRef.current?.validity.valid;
+    onPendingChange?.(pending);
+
+    if (pending) {
       commitYear(value);
     } else {
       commitYear.cancel();
@@ -53,6 +61,7 @@ function MonteCarloYearField({ year, nbYears, onChange, label, sx }: Props) {
   function restoreInvalidYear() {
     const input = inputRef.current;
 
+    // Clamping an out-of-range entry would load a different simulation year.
     if (input && (!input.value || !input.validity.valid)) {
       input.value = String(year);
     }
@@ -73,7 +82,8 @@ function MonteCarloYearField({ year, nbYears, onChange, label, sx }: Props) {
       onValueChange={handleChange}
       onBlur={restoreInvalidYear}
       onKeyDown={({ key }) => {
-        if (key === "Enter") {
+        // Flushing every blur would add a year to history when clicking another location.
+        if (key === "Enter" || key === "Tab") {
           commitYear.flush();
           restoreInvalidYear();
         }

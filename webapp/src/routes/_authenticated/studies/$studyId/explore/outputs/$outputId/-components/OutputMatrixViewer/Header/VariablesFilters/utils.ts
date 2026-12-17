@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import { createLinkId } from "@/services/api/studies/links/utils";
 import type { VariablesListDTO } from "@/services/api/studies/outputs/variableViews/types";
 import { isAreaOrDistrict, isLink, type DataType, type Item } from "../../../../-utils";
 import { isClusterDataType } from "../../utils";
@@ -24,18 +25,15 @@ interface GetVariablesParams {
 }
 
 /**
- * Checks if a link matches the selected ID (bidirectional match)
+ * Checks whether a link ID matches the two areas in either direction.
  *
  * @param area1 - First area name
  * @param area2 - Second area name
- * @param selectedId - The selected link ID to match against
+ * @param linkId - The link ID to match against
  * @returns True if the link matches in either direction
  */
-function isLinkMatch(area1: string, area2: string, selectedId: string): boolean {
-  const linkId1 = `${area1}%${area2}`;
-  const linkId2 = `${area2}%${area1}`;
-
-  return linkId1 === selectedId || linkId2 === selectedId;
+function isLinkMatch(area1: string, area2: string, linkId: string): boolean {
+  return createLinkId(area1, area2) === linkId || createLinkId(area2, area1) === linkId;
 }
 
 /**

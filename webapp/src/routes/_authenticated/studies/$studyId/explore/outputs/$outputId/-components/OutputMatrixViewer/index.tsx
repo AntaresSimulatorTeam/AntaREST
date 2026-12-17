@@ -59,7 +59,7 @@ function OutputMatrixViewer({ studyId, output, item }: Props) {
         columnsFilters,
         setColumnsFilters,
         matrixFilter,
-        matrixGridRef: setMatrixFilter,
+        matrixFilterRef: setMatrixFilter,
       }) satisfies OutputContextValue,
     [
       studyId,

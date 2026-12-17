@@ -20,7 +20,6 @@ import * as RA from "ramda-adjunct";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
-import { getSearchFieldSx, searchAdornmentSx } from "./styles";
 
 interface SearchFEProps
   extends Omit<TextFieldProps, "type" | "value" | "defaultValue" | "slotProps"> {
@@ -60,11 +59,26 @@ function SearchFE({ onSearchValueChange, onChange, className, sx, ...rest }: Sea
       type="search"
       placeholder={rest.placeholder ?? t("global.search")}
       className={clsx("SearchFE", className)}
-      sx={mergeSxProp(getSearchFieldSx(isFieldFilled), sx)}
+      sx={mergeSxProp(
+        {
+          minWidth: isFieldFilled ? 78 : 38,
+          transition: "min-width 0.2s ease",
+          ":focus-within": {
+            minWidth: 150,
+          },
+        },
+        sx,
+      )}
       slotProps={{
         input: {
           startAdornment: (
-            <InputAdornment position="start" sx={searchAdornmentSx}>
+            <InputAdornment
+              position="start"
+              sx={{
+                // Allow clicking the search icon to focus the input.
+                pointerEvents: "none",
+              }}
+            >
               <SearchIcon />
             </InputAdornment>
           ),

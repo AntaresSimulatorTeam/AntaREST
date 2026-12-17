@@ -19,7 +19,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { shallowEqual } from "react-redux";
 import { getMatchingColumnIndices, getResultGrid, prepareResultMatrix } from "./adapter";
-import { getResultCalendar } from "./calendar";
+import { getResultCalendar } from "./utils";
 
 function useResultGrid(
   matrix: GemsViewMatrix | undefined,

@@ -38,7 +38,7 @@ export interface OutputContextValue extends LegacyOutputProps {
   columnsFilters: ColumnsFiltersData;
   setColumnsFilters: React.Dispatch<React.SetStateAction<ColumnsFiltersData>>;
   matrixFilter: MatrixFilterHandle | null;
-  matrixGridRef: React.Ref<MatrixFilterHandle>;
+  matrixFilterRef: React.Ref<MatrixFilterHandle>;
 }
 
 const OutputContext = createContext<OutputContextValue | undefined>(undefined);

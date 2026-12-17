@@ -19,6 +19,10 @@ import type { GemsViewMatrix } from "@/services/api/studies/outputs/gemsViews/ty
 import { getWeekFromDayOfYear } from "@/utils/date/dateUtils";
 import { format, getDayOfYear, isSameYear } from "date-fns";
 
+const DEFAULT_DATE_WIDTH = 108;
+const HOURLY_DATE_WIDTH = 148;
+const EXTRA_YEAR_WIDTH = 44;
+
 const GEMS_TIME_FREQUENCIES = {
   hour: TimeFrequency.Hourly,
   day: TimeFrequency.Daily,
@@ -56,6 +60,17 @@ function getRowFormatter(level: TimeFrequencyType, spansYears: boolean) {
   return (date: Date) => format(date, pattern, options);
 }
 
+/**
+ * Build the date column and filter dates from the same sequence of period starts.
+ *
+ * @param index - Time index of the unfiltered result.
+ * @param index.startDate - First period start, or null for empty or undated results.
+ * @param index.steps - Number of rows.
+ * @param index.stepSize - Number of periods between rows.
+ * @param index.timeGranularity - Unit of each period.
+ * @param title - Localized date column heading.
+ * @returns The calendar, or undefined when the result has no dates.
+ */
 export function getResultCalendar(
   { startDate, steps, stepSize, timeGranularity }: GemsViewMatrix["index"],
   title: string,
@@ -76,9 +91,10 @@ export function getResultCalendar(
   const rowHeaders = dates.map(getRowFormatter(level, spansYears));
 
   // Month and week labels already fit a year within the default date width.
-  const width = level === TimeFrequency.Hourly ? 148 : 108;
+  const baseWidth = level === TimeFrequency.Hourly ? HOURLY_DATE_WIDTH : DEFAULT_DATE_WIDTH;
   const needsYearSpace =
     spansYears && (level === TimeFrequency.Hourly || level === TimeFrequency.Daily);
+  const width = needsYearSpace ? baseWidth + EXTRA_YEAR_WIDTH : baseWidth;
 
-  return { title, dates, level, rowHeaders, width: needsYearSpace ? width + 44 : width };
+  return { title, dates, level, rowHeaders, width };
 }
