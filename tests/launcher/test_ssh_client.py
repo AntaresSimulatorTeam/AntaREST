@@ -10,11 +10,17 @@
 #
 # This file is part of the Antares project.
 
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
-from antarest.launcher.ssh_client import SlurmError, calculates_slurm_load
+from antarest.launcher.ssh_client import (
+    SlurmError,
+    calculates_slurm_load,
+    compute_allocated_cpu_rate,
+    compute_cluster_load_rate,
+    parse_nodes_usage,
+)
 
 SINFO_OUTPUT = "\n".join(
     ["allocated  80/0/0/80  20.00"]
@@ -24,18 +30,18 @@ SINFO_OUTPUT = "\n".join(
 )
 
 
-@patch("antarest.launcher.ssh_client.execute_command", side_effect=[SINFO_OUTPUT, "4"])
-def test_calculates_slurm_load_with_powered_down_nodes(_: Mock) -> None:
-    allocated_cpu_rate, cluster_load_rate, queued_jobs = calculates_slurm_load(Mock(), "")
+def test_slurm_load_with_powered_down_nodes() -> None:
+    nodes = parse_nodes_usage(SINFO_OUTPUT)
 
-    assert allocated_cpu_rate == pytest.approx(100 * 100 / 340)
-    assert cluster_load_rate == pytest.approx(100 * 20 / 80)
-    assert queued_jobs == 4
+    assert compute_allocated_cpu_rate(nodes) == pytest.approx(100 * 100 / 340)
+    assert compute_cluster_load_rate(nodes) == pytest.approx(100 * 20 / 80)
 
 
-@patch("antarest.launcher.ssh_client.execute_command", side_effect=["down*  0/0/24/24  N/A", "0"])
-def test_calculates_slurm_load_without_usable_node(_: Mock) -> None:
-    assert calculates_slurm_load(Mock(), "") == (0, 0, 0)
+def test_slurm_load_without_usable_node() -> None:
+    nodes = parse_nodes_usage("down*  0/0/24/24  N/A")
+
+    assert compute_allocated_cpu_rate(nodes) == 0
+    assert compute_cluster_load_rate(nodes) == 0
 
 
 def test_calculates_slurm_load_without_private_key_fails() -> None:
