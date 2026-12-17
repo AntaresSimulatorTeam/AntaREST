@@ -1899,7 +1899,7 @@
             "unitCommitmentMode": "fast",
             "numberOfCoresMode": "maximum",
             "dayAheadReserveManagement": "global",
-            "renewableGenerationModelling": "clusters",
+            "renewableGenerationModelling": "aggregated",
             "seedTsgenWind": 5489,
             "seedTsgenLoad": 1005489,
             "seedTsgenHydro": 2005489,
