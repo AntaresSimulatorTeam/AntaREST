@@ -10,8 +10,6 @@
 #
 # This file is part of the Antares project.
 
-from collections.abc import Generator
-from typing import Any
 
 import typing_extensions as te
 from typing_extensions import override
@@ -29,18 +27,7 @@ from antarest.study.storage.variantstudy.model.command.icommand import ICommand
 from antarest.study.storage.variantstudy.model.command_listener.command_listener import ICommandListener
 from antarest.study.storage.variantstudy.model.model import CommandDTO
 
-_ENR_MODELLING_KEY = "settings/generaldata/other preferences/renewable-generation-modelling"
-
 _Data: te.TypeAlias = str | int | float | bool | JSON | None
-
-
-def _iter_dict(data: _Data, root_key: str = "") -> Generator[tuple[str, Any], None, None]:
-    if isinstance(data, dict):
-        for key, value in data.items():
-            sub_key = f"{root_key}/{key}" if root_key else key
-            yield from _iter_dict(value, sub_key)
-    else:
-        yield root_key, data
 
 
 class UpdateConfig(ICommand):
