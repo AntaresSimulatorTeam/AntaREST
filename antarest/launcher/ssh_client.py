@@ -12,11 +12,14 @@
 
 import contextlib
 import shlex
+from dataclasses import dataclass
 from typing import Any, Iterator
 
 import paramiko
 
 from antarest.launcher.ssh_config import SSHConfigDTO
+
+NOT_RUNNING_STATE_SUFFIXES = ("~", "#", "%")
 
 
 @contextlib.contextmanager
@@ -53,36 +56,68 @@ def execute_command(ssh_config: SSHConfigDTO, args: list[str]) -> Any:
     return output
 
 
-def parse_cpu_used(sinfo_output: str) -> float:
-    """
-    Returns the percentage of used CPUs in the cluster, in range [0, 100].
-    """
-    cpu_info_split = sinfo_output.split("/")
-    cpu_used_count = int(cpu_info_split[0])
-    cpu_inactive_count = int(cpu_info_split[1])
-    return 100 * cpu_used_count / (cpu_used_count + cpu_inactive_count)
+@dataclass(frozen=True)
+class NodeUsage:
+    state: str
+    allocated_cpus: int
+    idle_cpus: int
+    total_cpus: int
+    cpu_load: float | None
+
+    @property
+    def is_running(self) -> bool:
+        return not self.state.startswith("down") and not self.state.endswith(NOT_RUNNING_STATE_SUFFIXES)
 
 
-def parse_cpu_load(sinfo_output: str) -> float:
+def parse_nodes_usage(sinfo_output: str) -> list[NodeUsage]:
     """
-    Returns the percentage of CPU load in the cluster, in range [0, 100].
+    Parses the output of `sinfo -N -O StateLong,CPUsState,CPUsLoad --noheader`.
     """
-    lines = sinfo_output.splitlines()
-    cpus_used = 0.0
-    cpus_available = 0.0
-    for line in lines:
-        values = line.split()
-        if "N/A" in values:
-            continue
-        cpus_used += float(values[0])
-        cpus_available += float(values[1])
-    ratio = cpus_used / max(cpus_available, 1)
-    return 100 * min(1.0, ratio)
+    nodes = []
+    for line in sinfo_output.splitlines():
+        state, cpus_state, cpu_load = line.split()
+        allocated, idle, _, total = map(int, cpus_state.split("/"))
+        nodes.append(
+            NodeUsage(
+                state=state,
+                allocated_cpus=allocated,
+                idle_cpus=idle,
+                total_cpus=total,
+                cpu_load=None if cpu_load == "N/A" else float(cpu_load),
+            )
+        )
+    return nodes
+
+
+def compute_allocated_cpu_rate(nodes: list[NodeUsage]) -> float:
+    """
+    Returns the percentage of allocated CPUs among the usable ones, in range [0, 100].
+
+    Powered down nodes are part of the usable capacity, since SLURM starts them on demand.
+    """
+    allocated_cpus = sum(node.allocated_cpus for node in nodes)
+    usable_cpus = allocated_cpus + sum(node.idle_cpus for node in nodes)
+    return 100 * allocated_cpus / max(usable_cpus, 1)
+
+
+def compute_cluster_load_rate(nodes: list[NodeUsage]) -> float:
+    """
+    Returns the percentage of CPU load of the running nodes, in range [0, 100].
+
+    SLURM reports a load of 0 for the nodes that are not running, so they are left out.
+    """
+    cpu_load = 0.0
+    running_cpus = 0
+    for node in nodes:
+        if node.is_running and node.cpu_load is not None:
+            cpu_load += node.cpu_load
+            running_cpus += node.total_cpus
+    return 100 * min(1.0, cpu_load / max(running_cpus, 1))
 
 
 def calculates_slurm_load(ssh_config: SSHConfigDTO, partition: str) -> tuple[float, float, int]:
     """
-    Returns the used/oad of the SLURM cluster or local machine in percentage and the number of queued jobs.
+    Returns the used/load of the SLURM cluster or local machine in percentage and the number of queued jobs.
 
     Args:
         ssh_config: SSH configuration to connect to the SLURM server.
@@ -90,32 +125,22 @@ def calculates_slurm_load(ssh_config: SSHConfigDTO, partition: str) -> tuple[flo
 
     Returns:
         - percentage of used CPUs in the cluster, in range [0, 100]
-        - percentage of CPU load in the cluster, in range [0, 100]
+        - percentage of CPU load on the running nodes, in range [0, 100]
         - number of queued jobs
     """
     partition_arg = f"--partition={partition}" if partition else ""
 
-    # allocated cpus
-    arg_list = ["sinfo", partition_arg, "-O", "NodeAIOT", "--noheader"]
-    sinfo_cpus_used = execute_command(ssh_config, arg_list)
-    if not sinfo_cpus_used:
+    arg_list = ["sinfo", partition_arg, "-N", "-O", "StateLong,CPUsState,CPUsLoad", "--noheader"]
+    sinfo_output = execute_command(ssh_config, arg_list)
+    if not sinfo_output:
         args = " ".join(map(shlex.quote, arg_list))
         raise SlurmError(f"Can't retrieve SLURM information: [{args}] returned no result")
-    allocated_cpus = parse_cpu_used(sinfo_cpus_used)
+    nodes = parse_nodes_usage(sinfo_output)
 
-    # cluster load
-    arg_list = ["sinfo", partition_arg, "-N", "-O", "CPUsLoad,CPUs", "--noheader"]
-    sinfo_cpus_load = execute_command(ssh_config, arg_list)
-    if not sinfo_cpus_load:
-        args = " ".join(map(shlex.quote, arg_list))
-        raise SlurmError(f"Can't retrieve SLURM information: [{args}] returned no result")
-    cluster_load = parse_cpu_load(sinfo_cpus_load)
-
-    # queued jobs
     arg_list = ["squeue", partition_arg, "--noheader", "-t", "pending", "|", "wc", "-l"]
     queued_jobs = execute_command(ssh_config, arg_list)
     if not queued_jobs:
         args = " ".join(map(shlex.quote, arg_list))
         raise SlurmError(f"Can't retrieve SLURM information: [{args}] returned no result")
 
-    return allocated_cpus, cluster_load, int(queued_jobs)
+    return compute_allocated_cpu_rate(nodes), compute_cluster_load_rate(nodes), int(queued_jobs)

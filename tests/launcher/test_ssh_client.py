@@ -10,24 +10,38 @@
 #
 # This file is part of the Antares project.
 
-import math
 from unittest.mock import Mock
 
 import pytest
 
-from antarest.launcher.ssh_client import SlurmError, calculates_slurm_load, parse_cpu_load, parse_cpu_used
+from antarest.launcher.ssh_client import (
+    SlurmError,
+    calculates_slurm_load,
+    compute_allocated_cpu_rate,
+    compute_cluster_load_rate,
+    parse_nodes_usage,
+)
+
+SINFO_OUTPUT = "\n".join(
+    ["allocated  80/0/0/80  20.00"]
+    + ["mixed#  20/60/0/80  0.00"]
+    + ["idle~  0/80/0/80  0.00"] * 2
+    + ["idle~  0/4/0/4  0.00"] * 5
+)
 
 
-def test_parse_cpu_used() -> None:
-    assert parse_cpu_used("3/28/1/32") == 100 * 3 / (3 + 28)
+def test_slurm_load_with_powered_down_nodes() -> None:
+    nodes = parse_nodes_usage(SINFO_OUTPUT)
+
+    assert compute_allocated_cpu_rate(nodes) == pytest.approx(100 * 100 / 340)
+    assert compute_cluster_load_rate(nodes) == pytest.approx(100 * 20 / 80)
 
 
-def test_parse_cpu_load() -> None:
-    sinfo_output = "0.01     24    \n0.01   24  \nN/A     24    \n9.94   24 "
-    assert math.isclose(
-        parse_cpu_load(sinfo_output),
-        100 * (0.01 + 0.01 + 9.94) / (24 + 24 + 24),
-    )
+def test_slurm_load_without_usable_node() -> None:
+    nodes = parse_nodes_usage("down*  0/0/24/24  N/A")
+
+    assert compute_allocated_cpu_rate(nodes) == 0
+    assert compute_cluster_load_rate(nodes) == 0
 
 
 def test_calculates_slurm_load_without_private_key_fails() -> None:
