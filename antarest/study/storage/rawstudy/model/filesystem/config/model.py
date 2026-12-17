@@ -280,7 +280,6 @@ class FileStudyTreeConfigDTO(AntaresBaseModel):
     bindings: list[BindingConstraintConfig] = []
     store_new_set: bool = False
     archive_input_series: list[str] = []
-    enr_modelling: str = str(EnrModelling.AGGREGATED)
     archive_path: Path | None = None
 
     @staticmethod
