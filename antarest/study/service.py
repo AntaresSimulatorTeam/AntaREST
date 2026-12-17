@@ -3179,6 +3179,23 @@ class StudyService:
         obj["xpansion"] = xpansion
 
         ##########################
+        # GEMS
+        ##########################
+
+        # Filesystem studies do not support reading GEMS components
+        if study_version >= STUDY_VERSION_10_2 and study.storage_mode == StorageMode.DATABASE:
+            library = dao.get_library()
+            # No library means no GEMS data at all
+            if library:
+                obj["gems"] = {
+                    "libraries": [library],
+                    "system": dao.get_system(),
+                    "taxonomy": dao.get_taxonomy(),
+                    "catalogs": dao.get_catalogs(),
+                    "optim_config": dao.get_optim_config(),
+                }
+
+        ##########################
         # Return the object
         ##########################
 
