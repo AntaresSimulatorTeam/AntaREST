@@ -23,14 +23,14 @@ dependencies = [
     "fastapi==0.162.0",
     "uvicorn[standard]~=0.54.0",
     "pydantic~=2.14.2",
-    "httpx~=0.28.1",
+    "httpx~=0.29.0",
     "python-multipart~=0.0.31",
     "alembic~=1.20.1",
-    "bcrypt~=5.0.0",
+    "bcrypt~=5.1.0",
     "click~=8.5.0",
-    "filelock~=4.3.0",
+    "filelock~=4.5.1",
     "gunicorn~=23.0.0",
-    "humanize~=4.16.0",
+    "humanize~=4.17.0",
     "PyJWT~=2.15.0",
     "MarkupSafe~=3.0.3",
     "numpy~=2.4.2",
@@ -45,7 +45,7 @@ dependencies = [
     "prometheus-client==0.26.0",
     "PyYAML~=6.0.3",
     # Note: celery[redis]~=5.5.x requires redis<6.0.0
-    "celery[redis]~=5.6.2",
+    "celery[redis]~=5.6.3",
     "redis~=5.3.1",
     "SQLAlchemy~=2.0.41",
     "typing_extensions~=4.16.0",
@@ -61,7 +61,7 @@ dev = [
     "mypy~=2.4.1",
     "pre-commit~=4.7.0",
     "pyinstaller==6.22.3",
-    "pyinstaller-hooks-contrib==2026.9",
+    "pyinstaller-hooks-contrib==2026.11",
     # Extra requirements installed by `mypy --install-types`.
     # IMPORTANT: Make sure the versions of these typing libraries match the versions
     # of the corresponding implementation libraries used in production (in `pyproject.toml`).
@@ -76,7 +76,7 @@ dev = [
 test = [
     "pytest~=9.2.0",
     "pytest-rerunfailures~=16.1",
-    "pytest-xdist~=3.8.0",
+    "pytest-xdist~=3.9.0",
     "pytest-cov~=7.1.0",
     "pytest-mock~=3.17.0",
     "jinja2~=3.1.3",

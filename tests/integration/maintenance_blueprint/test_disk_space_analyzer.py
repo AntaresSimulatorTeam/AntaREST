@@ -12,7 +12,6 @@
 
 """Integration tests for the disk space analyzer."""
 
-import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -52,7 +51,11 @@ def strictly_increasing_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class TestDiskSpaceAnalyzerIntegration:
     def test_disk_space_analysis(
-        self, study_disk_repo: StudyDiskSpaceRepository, study_service: StudyService, task_service: ITaskService
+        self,
+        study_disk_repo: StudyDiskSpaceRepository,
+        study_service: StudyService,
+        task_service: ITaskService,
+        tmp_path: Path,
     ) -> None:
         with current_user_context(DEFAULT_ADMIN_USER):
             with db():
@@ -62,7 +65,7 @@ class TestDiskSpaceAnalyzerIntegration:
             result = disk_space_analysis(
                 service=study_service,
                 disk_repo=study_disk_repo,
-                lock_folder=Path(tempfile.gettempdir()),
+                lock_folder=tmp_path,
             )
             assert result.status == BackGroundTaskStatus.SUCCESS
             assert (
@@ -86,7 +89,7 @@ class TestDiskSpaceAnalyzerIntegration:
             result = disk_space_analysis(
                 service=study_service,
                 disk_repo=study_disk_repo,
-                lock_folder=Path(tempfile.gettempdir()),
+                lock_folder=tmp_path,
             )
 
             assert result.updated_studies == 0
@@ -111,7 +114,7 @@ class TestDiskSpaceAnalyzerIntegration:
             result = disk_space_analysis(
                 service=study_service,
                 disk_repo=study_disk_repo,
-                lock_folder=Path(tempfile.gettempdir()),
+                lock_folder=tmp_path,
             )
 
             with db():
@@ -126,7 +129,7 @@ class TestDiskSpaceAnalyzerIntegration:
             assert result.updated_studies == 1
 
     def test_invalidated_study_is_analyzed_again(
-        self, study_disk_repo: StudyDiskSpaceRepository, study_service: StudyService
+        self, study_disk_repo: StudyDiskSpaceRepository, study_service: StudyService, tmp_path: Path
     ) -> None:
         with current_user_context(DEFAULT_ADMIN_USER):
             with db():
@@ -134,7 +137,7 @@ class TestDiskSpaceAnalyzerIntegration:
 
             def analyze() -> int:
                 return disk_space_analysis(
-                    service=study_service, disk_repo=study_disk_repo, lock_folder=Path(tempfile.gettempdir())
+                    service=study_service, disk_repo=study_disk_repo, lock_folder=tmp_path
                 ).updated_studies
 
             assert analyze() >= 1
@@ -152,6 +155,7 @@ class TestDiskSpaceAnalyzerIntegration:
         study_disk_repo: StudyDiskSpaceRepository,
         study_service: StudyService,
         monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
     ) -> None:
         with current_user_context(DEFAULT_ADMIN_USER):
             with db():
@@ -159,7 +163,7 @@ class TestDiskSpaceAnalyzerIntegration:
 
             def analyze() -> int:
                 return disk_space_analysis(
-                    service=study_service, disk_repo=study_disk_repo, lock_folder=Path(tempfile.gettempdir())
+                    service=study_service, disk_repo=study_disk_repo, lock_folder=tmp_path
                 ).updated_studies
 
             assert analyze() >= 1
@@ -184,15 +188,14 @@ class TestDiskSpaceAnalyzerIntegration:
             assert analyze() == 0
 
     def test_returns_skipped_when_lock_held(
-        self, study_service: StudyService, study_disk_repo: StudyDiskSpaceRepository
+        self, study_service: StudyService, study_disk_repo: StudyDiskSpaceRepository, tmp_path: Path
     ) -> None:
-        lock_folder = Path(tempfile.gettempdir())
         with db():
-            with create_file_lock(lock_id=LockId.STUDY_DISK_SPACE, lock_folder=lock_folder):
+            with create_file_lock(lock_id=LockId.STUDY_DISK_SPACE, lock_folder=tmp_path):
                 result = disk_space_analysis(
                     service=study_service,
                     disk_repo=study_disk_repo,
-                    lock_folder=lock_folder,
+                    lock_folder=tmp_path,
                 )
 
             assert result.status == BackGroundTaskStatus.SKIPPED
