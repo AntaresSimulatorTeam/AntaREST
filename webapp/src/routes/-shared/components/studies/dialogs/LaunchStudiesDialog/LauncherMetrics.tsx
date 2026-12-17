@@ -82,6 +82,15 @@ function LauncherMetrics() {
               colorMode="cluster"
             />
             <Typography fontSize="small" sx={{ textWrap: "nowrap" }}>
+              {t("study.clusterLoadRate")}
+            </Typography>
+            <LinearProgressWithLabel
+              value={Math.floor(metrics.clusterLoadRate)}
+              tooltip={t("study.clusterLoadRate")}
+              sx={{ width: 100 }}
+              colorMode="cluster"
+            />
+            <Typography fontSize="small" sx={{ textWrap: "nowrap" }}>
               {t("study.nbQueuedJobs")}: {metrics.nbQueuedJobs}
             </Typography>
           </>

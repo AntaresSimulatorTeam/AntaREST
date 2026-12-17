@@ -114,6 +114,20 @@ function ClustersMetricsBlock({ launcherId, launcherName }: ClustersMetricsBlock
                 sx={{ height: 16, flex: 1 }}
               />
             </Box>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              <Typography
+                variant="caption"
+                sx={{ textWrap: "nowrap", fontSize: "0.65rem", minWidth: 50 }}
+              >
+                {t("study.clusterLoadRate")}
+              </Typography>
+              <LinearProgressWithLabel
+                value={Math.floor(metrics.clusterLoadRate)}
+                tooltip={t("study.clusterLoadRate")}
+                colorMode="cluster"
+                sx={{ height: 16, flex: 1 }}
+              />
+            </Box>
           </>
         )}
       />
