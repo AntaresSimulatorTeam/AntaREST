@@ -357,15 +357,28 @@ test("debounces year edits without losing focus or overriding Back and Forward",
   expect(year).toHaveFocus();
 });
 
-test("Back restores the location even when search hides it and keeps the output heading", async () => {
+test("Back restores a hidden location and its year after a pending edit", async () => {
   const { user, router } = openWorkspace(`${outputPath}?aggregation=${hourly.id}`);
   const nav = await screen.findByRole("navigation");
+  const year = await screen.findByRole("spinbutton");
+  const historyLength = router.history.length;
 
   await user.type(within(nav).getByRole("searchbox"), "area2");
-  await user.click(within(nav).getByRole("button", { name: "area2_node" }));
-  const year = screen.getByRole("spinbutton");
-
   await user.clear(year);
+  await user.type(year, "2");
+  await user.click(within(nav).getByRole("button", { name: "area2_node" }));
+
+  const secondAreaYear = screen.getByRole("spinbutton");
+
+  // Clicking another location must discard the draft without adding a year to history.
+  expect(router.history.length).toBe(historyLength + 1);
+  expect(router.state.location.search).toMatchObject({ location: "area2_node", mcYear: 1 });
+  expect(secondAreaYear).toHaveValue(1);
+
+  await user.clear(secondAreaYear);
+
+  expect(secondAreaYear).toHaveValue(null);
+
   act(() => router.history.back());
   await waitFor(() => expect(router.state.location.search.location).toBe("area1_node"));
   await user.tab();
@@ -553,39 +566,39 @@ test("restores column filters after Files but isolates a location with reordered
       data: [[8, 12]],
     });
   const { user } = openWorkspace();
+  const filterName = "matrix.filter.filterData";
+  const filter = await screen.findByRole("button", { name: filterName });
 
-  async function openFilter() {
-    await user.click(await screen.findByRole("button", { name: "matrix.filter.filterData" }));
-  }
-
-  await openFilter();
+  await waitFor(() => expect(filter).toBeEnabled());
 
   expect(getGemsViewMatrix).toHaveBeenCalledWith(
     expect.objectContaining({ timeGranularity: "year", mcYear: undefined }),
     expect.any(AbortSignal),
   );
 
+  await user.click(filter);
   await user.click(screen.getByRole("button", { name: "matrix.filter.inactive" }));
   await user.type(screen.getAllByPlaceholderText("matrix.filter.enterValue")[0], "2{Enter}");
   await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
   await user.click(screen.getByRole("link", { name: "global.files" }));
   await user.click(await screen.findByRole("link", { name: "global.matrix" }));
 
-  expect(
-    await screen.findByRole("button", { name: "matrix.filter.filterData" }),
-  ).toHaveAccessibleDescription("matrix.filter.active");
+  const restoredFilter = await screen.findByRole("button", { name: filterName });
 
-  await openFilter();
+  await waitFor(() => expect(restoredFilter).toHaveAccessibleDescription("matrix.filter.active"));
 
-  expect(screen.getByRole("button", { name: "matrix.filter.active" })).toBeVisible();
-  expect(screen.getByText("matrix.filter.selectedColumns").parentElement).toHaveTextContent("1");
+  // The date column stays visible alongside the selected COST column.
+  expect(editor.columns).toHaveLength(2);
+  expect(editor.getCellContent([1, 0])).toMatchObject({ data: 8 });
 
-  await user.click(screen.getByRole("button", { name: "matrix.filter.close" }));
   await user.click(screen.getByRole("button", { name: "area2_node" }));
-  await openFilter();
 
-  expect(screen.getByRole("button", { name: "matrix.filter.inactive" })).toBeVisible();
-  expect(screen.getByText("matrix.filter.selectedColumns").parentElement).toHaveTextContent("2");
+  await waitFor(() => expect(editor.columns).toHaveLength(3));
+  expect(editor.getCellContent([1, 0])).toMatchObject({ data: 8 });
+  expect(editor.getCellContent([2, 0])).toMatchObject({ data: 12 });
+  expect(screen.getByRole("button", { name: filterName })).not.toHaveAccessibleDescription(
+    "matrix.filter.active",
+  );
 });
 
 test("repairs an unavailable year and distinguishes a missing file from an empty matrix", async () => {

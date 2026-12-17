@@ -12,11 +12,11 @@
  * This file is part of the Antares project.
  */
 
-import NumberFE, { type NumberFEProps } from "@/components/fieldEditors/NumberFE";
 import useDebounce from "@/hooks/useDebounce";
-import { useLayoutEffect, useRef } from "react";
+import { TextField, type TextFieldProps } from "@mui/material";
+import { useLayoutEffect, useState } from "react";
 
-interface Props extends Pick<NumberFEProps, "label" | "sx"> {
+interface Props extends Pick<TextFieldProps, "label" | "sx"> {
   year: number;
   nbYears: number;
   onChange: (year: number) => void;
@@ -25,17 +25,14 @@ interface Props extends Pick<NumberFEProps, "label" | "sx"> {
 }
 
 function MonteCarloYearField({ year, nbYears, onChange, onPendingChange, label, sx }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  // NumberFE only accepts numbers. A text draft lets the user clear the field mid-edit.
+  const [draft, setDraft] = useState(String(year));
   const commitYear = useDebounce(onChange, 500);
 
   // Back/Forward or a refreshed year range can invalidate a pending edit.
   // Keep the focused input and leave its caret alone when our own edit is accepted.
   useLayoutEffect(() => {
-    const input = inputRef.current;
-
-    if (input && input.valueAsNumber !== year) {
-      input.value = String(year);
-    }
+    setDraft((current) => (Number(current) === year ? current : String(year)));
 
     return () => {
       commitYear.cancel();
@@ -43,27 +40,32 @@ function MonteCarloYearField({ year, nbYears, onChange, onPendingChange, label, 
     };
   }, [year, nbYears, commitYear, onPendingChange]);
 
+  function isValidYear(value: number) {
+    return Number.isInteger(value) && value >= 1 && value <= nbYears;
+  }
+
   ////////////////////////////////////////////////////////////////
   // Event Handlers
   ////////////////////////////////////////////////////////////////
 
-  function handleChange(value: number | null) {
-    const pending = value !== null && value !== year && !!inputRef.current?.validity.valid;
+  const handleChange: TextFieldProps["onChange"] = ({ target: { value } }) => {
+    const nextYear = Number(value);
+    const pending = isValidYear(nextYear) && nextYear !== year;
+
+    setDraft(value);
     onPendingChange?.(pending);
 
     if (pending) {
-      commitYear(value);
+      commitYear(nextYear);
     } else {
       commitYear.cancel();
     }
-  }
+  };
 
   function restoreInvalidYear() {
-    const input = inputRef.current;
-
     // Clamping an out-of-range entry would load a different simulation year.
-    if (input && (!input.value || !input.validity.valid)) {
-      input.value = String(year);
+    if (!isValidYear(Number(draft))) {
+      setDraft(String(year));
     }
   }
 
@@ -72,14 +74,14 @@ function MonteCarloYearField({ year, nbYears, onChange, onPendingChange, label, 
   ////////////////////////////////////////////////////////////////
 
   return (
-    <NumberFE
-      inputRef={inputRef}
+    <TextField
+      type="number"
       label={label}
-      defaultValue={year}
+      value={draft}
       size="extra-small"
       slotProps={{ htmlInput: { min: 1, max: nbYears, step: 1 } }}
       sx={sx}
-      onValueChange={handleChange}
+      onChange={handleChange}
       onBlur={restoreInvalidYear}
       onKeyDown={({ key }) => {
         // Flushing every blur would add a year to history when clicking another location.
