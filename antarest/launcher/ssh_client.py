@@ -19,10 +19,7 @@ import paramiko
 
 from antarest.launcher.ssh_config import SSHConfigDTO
 
-POWERED_DOWN = "~"
-POWERING_UP = "#"
-POWERING_DOWN = "%"
-NOT_RUNNING_STATE_SUFFIXES = (POWERED_DOWN, POWERING_UP, POWERING_DOWN)
+NOT_RUNNING_STATE_SUFFIXES = ("~", "#", "%")
 
 
 @contextlib.contextmanager
