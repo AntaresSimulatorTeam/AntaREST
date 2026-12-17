@@ -40,7 +40,7 @@ from antarest.study.model import (
     STUDY_VERSION_10_2,
 )
 from antarest.study.storage.rawstudy.model.filesystem.config.identifier import transform_name_to_id
-from antarest.study.storage.rawstudy.model.filesystem.config.model import AreaConfig, EnrModelling, FileStudyTreeConfig
+from antarest.study.storage.rawstudy.model.filesystem.config.model import AreaConfig, FileStudyTreeConfig
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 
 if TYPE_CHECKING:
@@ -300,8 +300,7 @@ class FileStudyAreaDao(AreaDao):
 
         # Version-specific additions
         version = config.version
-        has_renewables = version >= STUDY_VERSION_8_1 and EnrModelling(config.enr_modelling) == EnrModelling.CLUSTERS
-        if has_renewables:
+        if version >= STUDY_VERSION_8_1:
             new_area_data["input"]["renewables"] = {"clusters": {area_id: {"list": {}}}}
 
         if version >= STUDY_VERSION_8_6:
