@@ -270,6 +270,21 @@ def test_import_with_both_storage_modes(client: TestClient, user_access_token: s
 
     create_minimal_study(client, study_id)
 
+    # Add 1 renewable cluster with its scenario builder part and switch to renewables mode "aggregated".
+    # The import should work even if in "aggregated" mode renewable clusters will be ignored by the Simulator.
+    res = client.post(f"/v1/studies/{study_id}/areas/fr/clusters/renewable", json={"name": "renewable_cluster"})
+    res.raise_for_status()
+
+    res = client.put(
+        f"/v1/studies/{study_id}/config/scenariobuilder/renewable",
+        json={"renewable": {"fr": {"renewable_cluster": {0: 4}}}},
+    )
+    assert res.status_code == 200
+
+    body = {"renewableGenerationModelling": "aggregated"}
+    res = client.put(f"/v1/studies/{study_id}/config/advancedparameters/form", json=body)
+    res.raise_for_status()
+
     # Imports an output inside the study
     output_path_seven_zip = ASSETS_DIR / "output_adq.7z"
     client.post(f"/v1/studies/{study_id}/output", files={"output": io.BytesIO(output_path_seven_zip.read_bytes())})

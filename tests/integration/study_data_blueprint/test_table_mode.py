@@ -524,18 +524,6 @@ class TestTableMode:
 
         # only concerns studies after v8.1
         if study_version >= 810:
-            # Parameter 'renewable-generation-modelling' must be set to 'clusters' instead of 'aggregated'.
-            # The `enr_modelling` value must be set to "clusters" instead of "aggregated"
-            args = {
-                "target": "settings/generaldata/other preferences",
-                "data": {"renewable-generation-modelling": "clusters"},
-            }
-            res = client.post(
-                f"/v1/studies/{internal_study_id}/commands",
-                json=[{"action": "update_config", "args": args}],
-            )
-            assert res.status_code == 200, res.json()
-
             # Prepare data for renewable clusters tests
             generators_by_country = {
                 "fr": {

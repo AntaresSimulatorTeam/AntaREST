@@ -18,7 +18,6 @@ from antares.study.version import StudyVersion
 from antarest.core.serde.ini_reader import IniReader
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.storage.rawstudy.model.filesystem.config.identifier import transform_name_to_id
-from antarest.study.storage.rawstudy.model.filesystem.config.model import EnrModelling
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.variantstudy.model.command.create_area import CreateArea
 from antarest.study.storage.variantstudy.model.command.icommand import ICommand
@@ -29,18 +28,15 @@ from tests.helpers import build_dao_from_file_study
 
 class TestCreateArea:
     @pytest.mark.parametrize("version", [600, 650, 810, 830, 860, 1020])
-    @pytest.mark.parametrize("enr_modelling", list(EnrModelling))
     def test_apply(
         self,
         empty_study_720: FileStudy,
         command_context: CommandContext,
         # pytest parameters
         version: int,
-        enr_modelling: EnrModelling,
     ) -> None:
         empty_study = empty_study_720
         dao = build_dao_from_file_study(empty_study, command_context, True)
-        empty_study.config.enr_modelling = enr_modelling.value
         study_version = StudyVersion.parse(version)
         empty_study.config.version = study_version
 
@@ -157,7 +153,7 @@ class TestCreateArea:
         assert (study_path / "input" / "thermal" / "clusters" / area_id / "list.ini").exists()
 
         # Renewable Clusters
-        if version >= 810 and empty_study.config.enr_modelling == EnrModelling.CLUSTERS.value:
+        if version >= 810:
             assert (study_path / "input" / "renewables" / "clusters" / area_id).is_dir()
             assert (study_path / "input" / "renewables" / "clusters" / area_id / "list.ini").exists()
 

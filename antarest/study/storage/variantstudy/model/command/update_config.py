@@ -10,14 +10,11 @@
 #
 # This file is part of the Antares project.
 
-from collections.abc import Generator
-from typing import Any
 
 import typing_extensions as te
 from typing_extensions import override
 
 from antarest.core.model import JSON
-from antarest.study.storage.rawstudy.model.filesystem.config.model import FileStudyTreeConfig
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.ini_file_node import IniFileNode
 from antarest.study.storage.variantstudy.model.command.common import (
@@ -30,18 +27,7 @@ from antarest.study.storage.variantstudy.model.command.icommand import ICommand
 from antarest.study.storage.variantstudy.model.command_listener.command_listener import ICommandListener
 from antarest.study.storage.variantstudy.model.model import CommandDTO
 
-_ENR_MODELLING_KEY = "settings/generaldata/other preferences/renewable-generation-modelling"
-
 _Data: te.TypeAlias = str | int | float | bool | JSON | None
-
-
-def _iter_dict(data: _Data, root_key: str = "") -> Generator[tuple[str, Any], None, None]:
-    if isinstance(data, dict):
-        for key, value in data.items():
-            sub_key = f"{root_key}/{key}" if root_key else key
-            yield from _iter_dict(value, sub_key)
-    else:
-        yield root_key, data
 
 
 class UpdateConfig(ICommand):
@@ -60,14 +46,6 @@ class UpdateConfig(ICommand):
     target: str
     data: _Data
 
-    def update_in_config(self, study_data: FileStudyTreeConfig) -> None:
-        # The renewable-generation-modelling parameter must be reflected in the config
-        if self.target.startswith("settings"):
-            for key, value in _iter_dict(self.data, root_key=self.target):
-                if key == _ENR_MODELLING_KEY:
-                    study_data.enr_modelling = value
-                    break
-
     @override
     def _apply(self, study_data: FileStudy, listener: ICommandListener | None = None) -> CommandOutput[None]:
         url = self.target.split("/")
@@ -77,7 +55,6 @@ class UpdateConfig(ICommand):
 
         study_data.tree.save(self.data, url)
 
-        self.update_in_config(study_data.config)
         return command_succeeded(message="ok", should_invalidate_cache=True, result=None)
 
     @override

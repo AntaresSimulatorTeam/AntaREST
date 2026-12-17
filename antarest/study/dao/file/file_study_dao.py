@@ -51,8 +51,8 @@ from antarest.study.dao.file.file_study_timseries_config_dao import FileStudyTim
 from antarest.study.dao.file.file_study_user_resources_dao import FileStudyUserResourceDao
 from antarest.study.dao.file.file_study_xpansion_dao import FileStudyXpansionDao
 from antarest.study.dtos import StudyDataSynthesis
-from antarest.study.model import StudyMetadataUpdate
-from antarest.study.storage.rawstudy.model.filesystem.config.model import FileStudyTreeConfigDTO
+from antarest.study.model import STUDY_VERSION_8_1, StudyMetadataUpdate
+from antarest.study.storage.rawstudy.model.filesystem.config.model import EnrModelling, FileStudyTreeConfigDTO
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.matrix.input_series_matrix import InputSeriesMatrix
 
@@ -137,7 +137,12 @@ class FileStudyTreeDao(
 
     @override
     def get_synthesis(self) -> StudyDataSynthesis:
-        return StudyDataSynthesis.from_study_config(self._file_study.config)
+        if self.get_version() < STUDY_VERSION_8_1:
+            enr_modelling = EnrModelling.AGGREGATED  # Avoid reading data from files when not needed
+        else:
+            advanced = self.get_advanced_parameters()
+            enr_modelling = EnrModelling(advanced.renewable_generation_modelling.value)
+        return StudyDataSynthesis.from_study_config(self._file_study.config, enr_modelling)
 
     @override
     def get_file_study(self) -> FileStudy:

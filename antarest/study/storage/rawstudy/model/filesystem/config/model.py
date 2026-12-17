@@ -160,7 +160,6 @@ class FileStudyTreeConfig(DTO):
         bindings: list[BindingConstraintConfig] | None = None,
         store_new_set: bool = False,
         archive_input_series: list[str] | None = None,
-        enr_modelling: str = str(EnrModelling.AGGREGATED),
         archive_path: Path | None = None,
     ):
         self.study_path = study_path
@@ -174,7 +173,6 @@ class FileStudyTreeConfig(DTO):
         self.bindings = bindings or []
         self.store_new_set = store_new_set
         self.archive_input_series = archive_input_series or []
-        self.enr_modelling = enr_modelling
         self.archive_path = archive_path
 
     def next_file(self, name: str, is_output: bool = False) -> "FileStudyTreeConfig":
@@ -195,7 +193,6 @@ class FileStudyTreeConfig(DTO):
             bindings=self.bindings,
             store_new_set=self.store_new_set,
             archive_input_series=self.archive_input_series,
-            enr_modelling=self.enr_modelling,
             archive_path=archive_path,
         )
 
@@ -212,7 +209,6 @@ class FileStudyTreeConfig(DTO):
             bindings=self.bindings,
             store_new_set=self.store_new_set,
             archive_input_series=self.archive_input_series,
-            enr_modelling=self.enr_modelling,
         )
 
     def area_names(self) -> list[str]:
@@ -284,7 +280,6 @@ class FileStudyTreeConfigDTO(AntaresBaseModel):
     bindings: list[BindingConstraintConfig] = []
     store_new_set: bool = False
     archive_input_series: list[str] = []
-    enr_modelling: str = str(EnrModelling.AGGREGATED)
     archive_path: Path | None = None
 
     @staticmethod
@@ -303,7 +298,6 @@ class FileStudyTreeConfigDTO(AntaresBaseModel):
             bindings=config.bindings,
             store_new_set=config.store_new_set,
             archive_input_series=config.archive_input_series,
-            enr_modelling=config.enr_modelling,
             archive_path=config.archive_path,
         )
 
@@ -320,7 +314,6 @@ class FileStudyTreeConfigDTO(AntaresBaseModel):
             bindings=self.bindings,
             store_new_set=self.store_new_set,
             archive_input_series=self.archive_input_series,
-            enr_modelling=self.enr_modelling,
             archive_path=self.archive_path,
         )
 

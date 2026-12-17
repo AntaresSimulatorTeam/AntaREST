@@ -118,7 +118,7 @@ def build(study_path: Path, study_id: str, output_path: Path | None = None) -> "
 
     # Study directory to use if the study is compressed
     study_dir = study_path.with_suffix("") if is_archive else study_path
-    (sns, asi, enr_modelling) = _parse_parameters(study_path)
+    sns, asi = _parse_parameters(study_path)
 
     outputs_dir: Path = output_path or study_path / "output"
     return FileStudyTreeConfig(
@@ -133,7 +133,6 @@ def build(study_path: Path, study_id: str, output_path: Path | None = None) -> "
         bindings=[BindingConstraintConfig.from_constraint(bc) for bc in _parse_bindings(study_path)],
         store_new_set=sns,
         archive_input_series=asi,
-        enr_modelling=enr_modelling,
         archive_path=study_path if is_archive else None,
     )
 
@@ -208,7 +207,7 @@ def _parse_version(path: Path) -> StudyVersion:
     return StudyVersion.parse(version)
 
 
-def _parse_parameters(path: Path) -> tuple[bool, list[str], str]:
+def _parse_parameters(path: Path) -> tuple[bool, list[str]]:
     general = _extract_data_from_file(
         root=path,
         inside_root_path=Path("settings/generaldata.ini"),
@@ -219,8 +218,7 @@ def _parse_parameters(path: Path) -> tuple[bool, list[str], str]:
     archive_input_series: list[str] = [
         e.strip() for e in general.get("output", {}).get("archives", "").strip().split(",") if e.strip()
     ]
-    enr_modelling: str = general.get("other preferences", {}).get("renewable-generation-modelling", "aggregated")
-    return store_new_set, archive_input_series, enr_modelling
+    return store_new_set, archive_input_series
 
 
 def _parse_bindings(root: Path) -> list[BindingConstraint]:

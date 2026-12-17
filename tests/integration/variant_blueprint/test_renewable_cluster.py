@@ -51,22 +51,6 @@ class TestRenewableCluster:
         task = wait_task_completion(client, user_access_token, task_id)
         assert task.status == TaskStatus.COMPLETED, task
 
-        # =====================
-        #  General Data Update
-        # =====================
-
-        # The `enr_modelling` value must be set to "clusters" instead of "aggregated"
-        args = {
-            "target": "settings/generaldata/other preferences",
-            "data": {"renewable-generation-modelling": "clusters"},
-        }
-        res = client.post(
-            f"/v1/studies/{internal_study_id}/commands",
-            headers={"Authorization": f"Bearer {user_access_token}"},
-            json=[{"action": "update_config", "args": args}],
-        )
-        res.raise_for_status()
-
         # =================================
         #  Create Renewable Clusters in FR
         # =================================

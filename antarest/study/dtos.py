@@ -68,14 +68,14 @@ class StudyDataSynthesis(AntaresBaseModel):
     enr_modelling: EnrModelling = EnrModelling.AGGREGATED
 
     @classmethod
-    def from_study_config(cls, config: FileStudyTreeConfig) -> "StudyDataSynthesis":
+    def from_study_config(cls, config: FileStudyTreeConfig, enr_modelling: EnrModelling) -> "StudyDataSynthesis":
         return StudyDataSynthesis.model_construct(
             study_id=config.study_id,
             version=config.version,
             areas=config.areas,
             districts=config.districts,
             bindings=config.bindings,
-            enr_modelling=EnrModelling(config.enr_modelling),
+            enr_modelling=enr_modelling,
         )
 
 

@@ -135,3 +135,38 @@ def test_export_with_both_storage_modes(
     download_id = res.json()["file"]["id"]
 
     check_exported_study_integrity(client, tmp_path, download_id, "MyStudy")
+
+
+def test_export_renewables(user_client: TestClient, tmp_path: Path) -> None:
+    client = user_client
+
+    # Create a filesystem study with 1 renewable cluster
+    res = client.post("/v1/studies?name=MyStudy&storage_mode=filesystem")
+    assert res.status_code == 201
+    study_id = res.json()
+
+    res = client.post(f"/v1/studies/{study_id}/areas", json={"name": "fr"})
+    res.raise_for_status()
+
+    res = client.post(
+        f"/v1/studies/{study_id}/areas/fr/clusters/renewable", json={"name": "my_cluster", "group": "wind offshore"}
+    )
+    res.raise_for_status()
+
+    # Pass the study in "aggregated" mode
+    res = client.put(
+        f"/v1/studies/{study_id}/config/advancedparameters/form",
+        json={"renewableGenerationModelling": "aggregated"},
+    )
+    assert res.status_code in {200, 201}, res.json()
+
+    # Export it
+    res = client.get(f"/v1/studies/{study_id}/export")
+    assert res.status_code == 200
+    json_export_download_id = res.json()["file"]["id"]
+    zip_path = tmp_path / "export.zip"
+    download_to_file(client, json_export_download_id, zip_path)
+
+    # Ensures the renewable cluster matrix was denormalized at export time, otherwise the Simulation would crash.
+    with zipfile.ZipFile(zip_path) as zip_file:
+        assert "input/renewables/series/fr/my_cluster/series.txt" in zip_file.namelist()

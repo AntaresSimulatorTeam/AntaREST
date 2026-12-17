@@ -41,18 +41,20 @@ class TestUpdateAdvancedParameters:
 
         assert general_data_content == study.tree.get(["settings", "generaldata"])
 
-    def test_enr_modelling_synced_in_memory(self, empty_study_880: FileStudy, command_context: CommandContext) -> None:
+    def test_enr_modelling_synced_in_get_synthesis(
+        self, empty_study_880: FileStudy, command_context: CommandContext
+    ) -> None:
         study = empty_study_880
         dao = build_dao_from_file_study(study, command_context)
-        assert study.config.enr_modelling == "aggregated"
+        assert dao.get_synthesis().enr_modelling.value == "clusters"
 
-        parameters = AdvancedParametersUpdate(renewable_generation_modelling="clusters")
+        parameters = AdvancedParametersUpdate(renewable_generation_modelling="aggregated")
         command = UpdateAdvancedParameters(
             parameters=parameters, command_context=command_context, study_version=study.config.version
         )
         command.apply(dao)
 
-        assert study.config.enr_modelling == "clusters"
+        assert dao.get_synthesis().enr_modelling.value == "aggregated"
 
     def test_error_cases(self, command_context: CommandContext) -> None:
         # Give fields that do not match the version

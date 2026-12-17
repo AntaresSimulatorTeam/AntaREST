@@ -12,7 +12,6 @@
 from typing_extensions import override
 
 from antarest.study.model import STUDY_VERSION_8_1, STUDY_VERSION_8_6
-from antarest.study.storage.rawstudy.model.filesystem.config.model import EnrModelling
 from antarest.study.storage.rawstudy.model.filesystem.folder_node import FolderNode
 from antarest.study.storage.rawstudy.model.filesystem.inode import TREE
 from antarest.study.storage.rawstudy.model.filesystem.root.input.areas.areas import InputAreas
@@ -55,10 +54,7 @@ class Input(FolderNode):
         }
 
         study_version = config.version
-        has_renewables = (
-            study_version >= STUDY_VERSION_8_1 and EnrModelling(config.enr_modelling) == EnrModelling.CLUSTERS
-        )
-        if has_renewables:
+        if study_version >= STUDY_VERSION_8_1:
             children["renewables"] = ClusteredRenewables(self.matrix_storage_context, config.next_file("renewables"))
 
         if study_version >= STUDY_VERSION_8_6:

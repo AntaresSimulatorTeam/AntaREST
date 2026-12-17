@@ -77,7 +77,6 @@ def config() -> FileStudyTreeConfig:
         ],
         store_new_set=False,
         archive_input_series=["?"],
-        enr_modelling="aggregated",
     )
 
 

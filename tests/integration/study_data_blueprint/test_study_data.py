@@ -37,11 +37,6 @@ def test_study_data(client: TestClient, user_access_token: str, internal_study_i
     res = client.post(f"/v1/studies/{internal_study_id}/bindingconstraints", json=body)
     res.raise_for_status()
 
-    # Change the enr-modeling to be able to create a renewable cluster
-    body = {"renewableGenerationModelling": "clusters"}
-    res = client.put(f"/v1/studies/{internal_study_id}/config/advancedparameters/form", json=body)
-    res.raise_for_status()
-
     # Add a renewable inside area `fr`
     body = {
         "name": "solar cluster",

@@ -14,7 +14,6 @@ from antares.study.version import StudyVersion
 from antarest.study.business.model.renewable_cluster_model import RenewableClusterCreation, TimeSeriesInterpretation
 from antarest.study.business.model.scenario_builder_model import RulesetUpdate
 from antarest.study.storage.rawstudy.model.filesystem.config.identifier import transform_name_to_id
-from antarest.study.storage.rawstudy.model.filesystem.config.model import EnrModelling
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.variantstudy.model.command.create_area import CreateArea
 from antarest.study.storage.variantstudy.model.command.create_renewables_cluster import CreateRenewablesCluster
@@ -29,7 +28,6 @@ class TestRemoveRenewablesCluster:
     def test_apply(self, empty_study_810: FileStudy, command_context: CommandContext) -> None:
         empty_study = empty_study_810
         dao = build_dao_from_file_study(empty_study, command_context)
-        empty_study.config.enr_modelling = str(EnrModelling.CLUSTERS)
         study_version = StudyVersion.parse(810)
         empty_study.config.version = study_version
         area_name = "Area_name"
