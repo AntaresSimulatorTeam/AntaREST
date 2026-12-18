@@ -14,8 +14,10 @@
 
 import DataGridSkeleton from "@/components/DataGridSkeleton";
 import FilterableMatrixGrid from "@/components/Matrix/components/FilterableMatrixGrid";
+import { MIN_AUTO_COL_WIDTH } from "@/components/Matrix/shared/constants";
 import { isNonEmptyMatrix, type ResultMatrixDTO } from "@/components/Matrix/shared/types";
 import {
+  computeColumnWidths,
   generateDateTime,
   generateResultColumns,
   groupResultColumns,
@@ -36,7 +38,9 @@ import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
 import useOutputContext from "../../-hooks/useOutputContext";
 import { createOutputDataPath, isLink } from "../../-utils";
-import { DATE_GRID_COLUMN, isValidColumnStatistic } from "./utils";
+import NoMatchingColumns from "../NoMatchingColumns";
+import { getSearchTerms } from "../utils";
+import { DATE_GRID_COLUMN, DEFAULT_COLUMNS_FILTERS, hasColumnStatistics } from "./utils";
 
 function OutputMatrix() {
   const { t } = useTranslation();
@@ -49,9 +53,11 @@ function OutputMatrix() {
     dataType,
     frequency,
     year,
+    monteCarloMode,
     columnsFilters,
+    setColumnsFilters,
     setIsMatrixDataLoaded,
-    matrixGridRef,
+    matrixFilterRef,
   } = useOutputContext();
 
   const path = createOutputDataPath({
@@ -62,13 +68,10 @@ function OutputMatrix() {
     year,
   });
 
-  ////////////////////////////////////////////////////////////////
-  // Promises
-  ////////////////////////////////////////////////////////////////
-
   const matrixResultResponse = usePromise(
     async () => {
       const data = await getStudyData<ResultMatrixDTO | string>(studyId, path);
+
       return sanitizeJsonResponse<ResultMatrixDTO>(data);
     },
     {
@@ -94,27 +97,39 @@ function OutputMatrix() {
     setIsMatrixDataLoaded(false);
   });
 
-  ////////////////////////////////////////////////////////////////
-  // Columns
-  ////////////////////////////////////////////////////////////////
-
   const gridColumns = useMemo(() => {
     if (!matrixResultResponse.data || matrixResultResponse.data.columns.length === 0) {
       return [];
     }
 
-    return groupResultColumns(
-      [DATE_GRID_COLUMN, ...generateResultColumns({ titles: matrixResultResponse.data.columns })],
-      isDarkMode,
+    const { columns, data } = matrixResultResponse.data;
+    const results = groupResultColumns(generateResultColumns({ titles: columns }), isDarkMode);
+
+    // Hiding statistics can give the remaining columns a fixed group-header
+    // width. Glide then skips numeric auto-sizing and clips large amounts.
+    // Measure its usual sample once per layout, never all rows on each search.
+    const sample = data.length <= 10 ? data : [...data.slice(0, 9), data[data.length - 1]];
+    const widths = computeColumnWidths(sample, results, (cell) =>
+      results[cell[0]].group ? cell : null,
     );
+
+    for (const column of results) {
+      const width = widths.get(column.id) ?? 0;
+
+      if (width > (column.width ?? MIN_AUTO_COL_WIDTH)) {
+        column.width = width;
+      }
+    }
+
+    results.unshift(DATE_GRID_COLUMN);
+
+    return results;
   }, [matrixResultResponse.data, isDarkMode]);
 
   const filteredGridColumns = useMemo(() => {
-    if (gridColumns.length === 0) {
-      return [];
-    }
-
-    const hasStatFilter = Object.values(columnsFilters.stats).some((value) => value);
+    const { searches, inputSearch, stats } = columnsFilters;
+    const terms = getSearchTerms(searches, inputSearch);
+    const hasStats = hasColumnStatistics(monteCarloMode);
 
     return gridColumns.map((column) => {
       const { id, group, title } = column;
@@ -123,30 +138,12 @@ function OutputMatrix() {
         return column;
       }
 
-      const [variableUnitLabel, statistic] = group ? [group, title] : [title];
+      const matchesSearch = terms.length === 0 || isSearchMatching(terms, group || title);
+      const matchesStatistic = !group || !hasStats || stats.some((stat) => stat === title);
 
-      const isVariableUnitLabelMatch =
-        columnsFilters.searches.length === 0 ||
-        isSearchMatching(columnsFilters.searches, variableUnitLabel);
-
-      const isStatisticMatch =
-        !statistic ||
-        // Empty stats filter means all stats are included
-        !hasStatFilter ||
-        (isValidColumnStatistic(statistic) && columnsFilters.stats[statistic]);
-
-      return isVariableUnitLabelMatch && isStatisticMatch
-        ? column
-        : {
-            ...column,
-            width: 0, // Hide the column
-          };
+      return matchesSearch && matchesStatistic ? column : { ...column, hidden: true };
     });
-  }, [columnsFilters, gridColumns]);
-
-  ////////////////////////////////////////////////////////////////
-  // DateTime
-  ////////////////////////////////////////////////////////////////
+  }, [columnsFilters, gridColumns, monteCarloMode]);
 
   const dateTime = useMemo(
     () => matrixIndexResponse.data && generateDateTime(matrixIndexResponse.data),
@@ -162,13 +159,22 @@ function OutputMatrix() {
       response={mergeResponses(matrixResultResponse, matrixIndexResponse)}
       ifPending={() => <DataGridSkeleton />}
       ifFulfilled={([matrixResult, matrixIndex]) => {
-        if (!isNonEmptyMatrix(matrixResult.data)) {
+        if (!matrixResult.columns.length || !isNonEmptyMatrix(matrixResult.data)) {
           return <EmptyView title={t("global.noData")} icon={GridOffIcon} />;
+        }
+
+        if (!filteredGridColumns.some(({ id, hidden }) => id !== DATE_GRID_COLUMN.id && !hidden)) {
+          return (
+            <NoMatchingColumns
+              title={t("study.outputs.noMatchingVariables")}
+              onReset={() => setColumnsFilters(DEFAULT_COLUMNS_FILTERS)}
+            />
+          );
         }
 
         return (
           <FilterableMatrixGrid
-            ref={matrixGridRef}
+            ref={matrixFilterRef}
             filterPersistence={{
               studyId,
               key: JSON.stringify([
@@ -191,7 +197,7 @@ function OutputMatrix() {
       ifRejected={(err) => (
         <EmptyView
           title={
-            // 404 error is expected when their is no data
+            // 404 error is expected when there is no data
             // for the selected area or link result
             // TODO: Instead this should be an empty response from the server
             toError(err).message.includes("404") ? t("global.noData") : t("data.error.matrix")

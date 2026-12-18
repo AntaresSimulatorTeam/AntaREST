@@ -14,10 +14,12 @@
 
 import ViewWrapper from "@/components/page/ViewWrapper";
 import RouterButton from "@/components/router/RouterButton";
+import { flexContentSx } from "@/components/styles";
 import type { Study } from "@/services/api/studies/types";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { workspaceStyles } from "./styles";
 
 interface Props {
   studyId: Study["id"];
@@ -35,18 +37,7 @@ function OutputWorkspace({ studyId, outputName, action, children }: Props) {
 
   return (
     <ViewWrapper flex disablePadding>
-      <Stack
-        component="header"
-        spacing={1}
-        sx={{
-          px: 1,
-          height: 36,
-          flexShrink: 0,
-          bgcolor: "background.paper",
-          borderBottom: 1,
-          borderColor: "divider",
-        }}
-      >
+      <Stack component="header" spacing={1} sx={workspaceStyles.header}>
         <RouterButton
           to="/studies/$studyId/explore/outputs"
           params={{ studyId }}
@@ -54,23 +45,23 @@ function OutputWorkspace({ studyId, outputName, action, children }: Props) {
           size="extra-small"
           startIcon={<ArrowBackIcon />}
           color="inherit"
-          sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+          sx={workspaceStyles.backButton}
         >
           {t("study.outputs.backToOutputs")}
         </RouterButton>
-        <Divider orientation="vertical" sx={{ height: 18 }} />
+        <Divider orientation="vertical" sx={workspaceStyles.divider} />
         <Typography
           component="h2"
           variant="subtitle2"
           noWrap
           title={outputName}
-          sx={{ flex: 1, fontWeight: 600 }}
+          sx={workspaceStyles.title}
         >
           {outputName}
         </Typography>
         {action}
       </Stack>
-      <Box sx={{ flex: 1, minHeight: 0 }}>{children}</Box>
+      <Box sx={flexContentSx}>{children}</Box>
     </ViewWrapper>
   );
 }

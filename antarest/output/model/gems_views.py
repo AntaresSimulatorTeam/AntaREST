@@ -127,7 +127,7 @@ class GemsVariablesViewMatrix(AntaresBaseModel):
 class GemsViewQuery:
     view_id: ViewId
     time_granularity: GemsTimeGranularity
-    statistics: bool
+    scenario: bool
     metric_locations: Sequence[str] = ()
     mc_years: Sequence[int] = ()
     metric_ids: Sequence[str] = ()

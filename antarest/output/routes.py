@@ -435,7 +435,7 @@ def create_output_routes() -> APIRouter:
                 "description": "No such output, view, aggregation pattern or file,"
                 " or the views are not materialized (`POST .../gems-views/materialize`)"
             },
-            422: {"description": "The Monte Carlo years are invalid, or selected with statistics"},
+            422: {"description": "The Monte Carlo years are invalid, or selected with `scenario` true"},
         },
     )
     def export_gems_view(
@@ -446,7 +446,7 @@ def create_output_routes() -> APIRouter:
         time_granularity: Annotated[
             GemsTimeGranularity, Query(description="Time granularity of the aggregation pattern")
         ],
-        statistics: Annotated[
+        scenario: Annotated[
             bool,
             Query(
                 description="If true, the statistics across Monte Carlo years (pattern with `scenario: true`)."
@@ -458,7 +458,9 @@ def create_output_routes() -> APIRouter:
         ] = "",
         mc_years: Annotated[
             SanitizedStr,
-            Query(description="1-based Monte Carlo years to keep, comma-separated. All if empty. Not with statistics."),
+            Query(
+                description="1-based Monte Carlo years to keep, comma-separated. All if empty. Not with `scenario` true."
+            ),
         ] = "",
         metric_ids: Annotated[
             SanitizedStr, Query(description="Exact `metric_id` values to keep, comma-separated. All if empty.")
@@ -473,13 +475,13 @@ def create_output_routes() -> APIRouter:
             download id
         """
         logger.info(
-            f"Exporting GEMS view '{view_id}' (time granularity '{time_granularity}', statistics {statistics})"
+            f"Exporting GEMS view '{view_id}' (time granularity '{time_granularity}', scenario {scenario})"
             f" of the output {output_id} for study {study_id}"
         )
         query = GemsViewQuery(
             view_id,
             time_granularity,
-            statistics,
+            scenario,
             metric_locations=_split_comma_separated_values(metric_locations),
             mc_years=_split_mc_years(mc_years),
             metric_ids=_split_comma_separated_values(metric_ids),

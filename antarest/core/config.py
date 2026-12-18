@@ -375,7 +375,6 @@ class SlurmConfig(ConfigBaseModel):
     default_json_db_name: str = ""
     slurm_script_path: str = ""
     partition: str = ""
-    max_cores: int = 64
     antares_versions_on_remote_server: list[SolverVersion] = Field(default_factory=list)
     enable_nb_cores_detection: bool = False
 
@@ -427,7 +426,6 @@ class LauncherConfig(ConfigBaseModel):
 
     default: str = Field(default="local")
     configs: list[LocalConfig | SlurmConfig] | None = None
-    batch_size: int = 9999
     launcher_cache_sleeping_time: int = 30
     launcher_cache_validity_time: timedelta = timedelta(minutes=10)
 
@@ -481,12 +479,6 @@ class RedisConfig(ConfigBaseModel):
     host: str = "localhost"
     port: int = 6379
     password: str | None = None
-
-
-class EventBusConfig(ConfigBaseModel):
-    """
-    Sub config object dedicated to eventbus module
-    """
 
 
 class CacheConfig(ConfigBaseModel):
@@ -592,7 +584,6 @@ class Config(ConfigBaseModel):
     debug: bool = True
     resources_path: Path = Field(default_factory=Path)
     redis: RedisConfig | None = None
-    eventbus: EventBusConfig = Field(default_factory=EventBusConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
     tasks: TaskConfig = Field(default_factory=TaskConfig)
     metrics: MetricsConfig = Field(default_factory=MetricsConfig)

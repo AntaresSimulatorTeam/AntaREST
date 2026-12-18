@@ -13,15 +13,17 @@
  */
 
 import EmptyView from "@/components/page/EmptyView";
-import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
+import SearchOffIcon from "@mui/icons-material/SearchOff";
+import { Box, Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { noMatchingColumnsStyles } from "./styles";
 
 interface Props {
-  locationId: string;
+  title: string;
+  onReset: VoidFunction;
 }
 
-// TODO: Load the numerical results for this selection when the matrix API is available.
-function GemsResultMatrix({ locationId }: Props) {
+function NoMatchingColumns({ title, onReset }: Props) {
   const { t } = useTranslation();
 
   ////////////////////////////////////////////////////////////////
@@ -29,11 +31,14 @@ function GemsResultMatrix({ locationId }: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <EmptyView
-      icon={TableChartOutlinedIcon}
-      title={t("study.outputs.gems.matrixUnavailable", { location: locationId })}
-    />
+    <Box sx={noMatchingColumnsStyles}>
+      <EmptyView
+        title={title}
+        icon={SearchOffIcon}
+        primaryActions={<Button onClick={onReset}>{t("matrix.filter.resetFilters")}</Button>}
+      />
+    </Box>
   );
 }
 
-export default GemsResultMatrix;
+export default NoMatchingColumns;

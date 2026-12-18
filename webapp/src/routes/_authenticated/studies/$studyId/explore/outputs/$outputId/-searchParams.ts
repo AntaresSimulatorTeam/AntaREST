@@ -26,6 +26,7 @@ export const searchSchema = z.object({
   view: selectionId,
   location: selectionId,
   aggregation: selectionId,
+  mcYear: z.int().positive().optional().catch(undefined),
 });
 
 export type GemsOutputSearch = z.infer<typeof searchSchema>;

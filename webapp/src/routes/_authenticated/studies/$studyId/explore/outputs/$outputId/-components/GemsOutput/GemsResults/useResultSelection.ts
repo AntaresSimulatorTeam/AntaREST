@@ -15,18 +15,57 @@
 import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
 import { useEffect } from "react";
 import { outputRoute, type GemsOutputSearch } from "../../../-searchParams";
+import { ResultStatus } from "./constants";
+import type { ResultSelection } from "./types";
 
 type View = GemsViews[number]["viewIds"][string];
 
-function hasResultsMetadata(view: View) {
-  return view.metricsLocation.length > 0 && view.aggregationPatterns.length > 0;
+function resolveMatrixRequest(
+  { category, view, location, mcYear }: GemsOutputSearch,
+  pattern: View["aggregationPatterns"][number] | undefined,
+): ResultSelection {
+  if (category === undefined) {
+    return { status: ResultStatus.NoViews };
+  }
+
+  if (view === undefined) {
+    return { status: ResultStatus.NoCategoryViews };
+  }
+
+  // Locations are read from files for each aggregation pattern, so a view without
+  // patterns has neither. Explain the missing pattern first.
+  if (!pattern) {
+    return { status: ResultStatus.NoAggregations };
+  }
+
+  if (location === undefined) {
+    return { status: ResultStatus.NoLocations };
+  }
+
+  if (!pattern.scenario && mcYear === undefined) {
+    return { status: ResultStatus.NoYears };
+  }
+
+  return {
+    status: ResultStatus.Ready,
+    params: {
+      viewId: view,
+      metricLocation: location,
+      timeGranularity: pattern.timeGranularity,
+      mcYear,
+    },
+  };
+}
+
+function hasResultsMetadata({ metricsLocation, aggregationPatterns }: View) {
+  return metricsLocation.length > 0 && aggregationPatterns.length > 0;
 }
 
 function resolveId(id: string | undefined, options: string[], fallback = options.at(0)) {
   return id !== undefined && options.includes(id) ? id : fallback;
 }
 
-function resolveResultSelection(views: GemsViews, requested: GemsOutputSearch) {
+function resolveResultSelection(views: GemsViews, nbYears: number, requested: GemsOutputSearch) {
   const categories = views.map(({ taxonomy }) => taxonomy);
   const category = resolveId(
     requested.category,
@@ -44,22 +83,29 @@ function resolveResultSelection(views: GemsViews, requested: GemsOutputSearch) {
   const locations = metadata?.metricsLocation.map(({ id }) => id) ?? [];
   const aggregations = metadata?.aggregationPatterns.map(({ id }) => id) ?? [];
 
+  const aggregation = resolveId(requested.aggregation, aggregations);
+  const pattern = metadata?.aggregationPatterns.find(({ id }) => id === aggregation);
+  const year = requested.mcYear !== undefined && requested.mcYear <= nbYears ? requested.mcYear : 1;
+  const mcYear = pattern?.scenario === false && nbYears > 0 ? year : undefined;
+
   return {
+    pattern,
     selection: {
       category,
       view,
       location: resolveId(requested.location, locations),
-      aggregation: resolveId(requested.aggregation, aggregations),
+      aggregation,
+      mcYear,
     },
     options: { categories, viewIds, locations, aggregations },
   };
 }
 
-function useResultSelection(views: GemsViews) {
+function useResultSelection(views: GemsViews, nbYears: number) {
   const search = outputRoute.useSearch();
   const navigate = outputRoute.useNavigate();
-  const { selection, options } = resolveResultSelection(views, search);
-  const { category, view, location, aggregation } = selection;
+  const { selection, options, pattern } = resolveResultSelection(views, nbYears, search);
+  const { category, view, location, aggregation, mcYear } = selection;
 
   // Fill in a direct link or repair stale IDs without adding a Back-button step.
   useEffect(() => {
@@ -67,27 +113,28 @@ function useResultSelection(views: GemsViews) {
       search.category !== category ||
       search.view !== view ||
       search.location !== location ||
-      search.aggregation !== aggregation
+      search.aggregation !== aggregation ||
+      search.mcYear !== mcYear
     ) {
       void navigate({
-        search: (prev) => ({ ...prev, category, view, location, aggregation }),
+        search: (prev) => ({ ...prev, category, view, location, aggregation, mcYear }),
         replace: true,
         resetScroll: false,
       });
     }
-  }, [search, category, view, location, aggregation, navigate]);
+  }, [search, category, view, location, aggregation, mcYear, navigate]);
 
-  const select = (change: GemsOutputSearch) => {
+  function select(change: GemsOutputSearch) {
     void navigate({
       search: (prev) => ({
         ...prev,
-        ...resolveResultSelection(views, { ...prev, ...change }).selection,
+        ...resolveResultSelection(views, nbYears, { ...prev, ...change }).selection,
       }),
       resetScroll: false,
     });
-  };
+  }
 
-  return { selection, options, select };
+  return { selection, options, result: resolveMatrixRequest(selection, pattern), select };
 }
 
 export default useResultSelection;

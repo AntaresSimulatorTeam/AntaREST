@@ -27,16 +27,25 @@
  * This file is part of the Antares project.
  */
 
+import i18n from "@/i18n";
 import type { MatrixIndex } from "@/types/types";
 import { measureTextWidth } from "@/utils/domUtils";
 import { getCurrentLanguage } from "@/utils/i18nUtils";
-import { UTCDate } from "@date-fns/utc";
+import { utc } from "@date-fns/utc";
 import type { Item } from "@glideapps/glide-data-grid";
-import type { Locale } from "date-fns";
+import { type Locale, parseISO } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { Decimal } from "decimal.js-light";
 import { groupHeaderTheme } from "../styles";
-import { Aggregate, Column, TIME_FREQUENCY_CONFIG } from "./constants";
+import {
+  Aggregate,
+  CELL_CONTENT_PADDING,
+  CELL_FONT,
+  Column,
+  HEADER_FONT,
+  MIN_AUTO_COL_WIDTH,
+  TIME_FREQUENCY_CONFIG,
+} from "./constants";
 import type {
   AggregateConfig,
   AggregateType,
@@ -50,14 +59,9 @@ import type {
   ResizeMatrixParams,
   ResultColumn,
   ResultColumnsOptions,
+  TimeFrequencyType,
   TimeSeriesColumnOptions,
 } from "./types";
-
-// Fonts match baseFontStyle / headerFontStyle + fontFamily from Matrix/styles.ts.
-const CELL_FONT = "13px Inter, sans-serif";
-const HEADER_FONT = "bold 11px Inter, sans-serif";
-// 2 × cellHorizontalPadding (8 px each side) + 4 px safety margin.
-const CELL_CONTENT_PADDING = 20;
 
 /**
  * Parses a numeric string using US/International conventions:
@@ -86,6 +90,16 @@ export function parseClipboardNumber(raw: string): number {
   }
 
   return Number(cleaned.replace(/,/g, ""));
+}
+
+/**
+ * Normalize missing numbers for display, copying, and selection statistics.
+ *
+ * @param value - Matrix cell value, with NaN representing a missing number.
+ * @returns The original number or undefined for a missing cell.
+ */
+export function getGridNumber(value: number | undefined): number | undefined {
+  return Number.isNaN(value) ? undefined : value;
 }
 
 /**
@@ -157,55 +171,79 @@ export function getLocale(): Locale {
 }
 
 /**
- * Generates an array of formatted date/time strings based on the provided configuration
+ * Use the same localized label for week numbers from different matrix calendars.
  *
- * This function handles various time frequencies, with special attention to weekly formatting.
- * For weekly frequency, it respects custom week starts while maintaining ISO week numbering.
- *
- * @param config - Configuration object for date/time generation
- * @param config.start_date - The starting date for generation
- * @param config.steps - Number of increments to generate
- * @param config.first_week_size - Defines the number of days for the first the week (from 1 to 7)
- * @param config.level - The time frequency level (ANNUAL, MONTHLY, WEEKLY, DAILY, HOURLY)
- * @returns An array of formatted date/time strings
+ * @param weekNumber - One-based week number in the matrix's calendar.
+ * @returns A short label such as "W. 03" in English or "S. 03" in French.
  */
-export const generateDateTime = (config: MatrixIndex): DateTimes => {
-  const { start_date, steps, first_week_size, level } = config;
+export function formatWeekNumber(weekNumber: number) {
+  return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Generates row dates for a legacy matrix. Weekly labels use first_week_size
+ * to determine how the first week is numbered, including at a year boundary.
+ *
+ * @param config - Matrix index from the API.
+ * @param config.start_date - Start of the first row.
+ * @param config.steps - Number of rows to generate.
+ * @param config.first_week_size - Number of days in the first week (from 1 to 7).
+ * @param config.level - Annual, monthly, weekly, daily or hourly frequency of the rows.
+ * @returns UTC row dates and the metadata used for formatting them.
+ */
+export function generateDateTime({
+  start_date,
+  steps,
+  first_week_size,
+  level,
+}: MatrixIndex): DateTimes {
+  const values = generateRowDates({ startDate: start_date, steps, level });
+
+  return { values, first_week_size, level };
+}
+
+/**
+ * Generates UTC row dates for a regularly spaced matrix.
+ *
+ * @param config - Matrix calendar.
+ * @param config.startDate - Start of the first row, interpreted as UTC if no offset is supplied.
+ * @param config.steps - Number of rows to generate.
+ * @param config.level - Time unit of the interval.
+ * @param config.stepSize - Number of periods between consecutive rows, defaulting to one.
+ * For example, hourly rows with a step of 2 start at 00:00, 02:00, 04:00 and so on.
+ * @returns The UTC start of each row.
+ */
+export function generateRowDates({
+  startDate,
+  steps,
+  level,
+  stepSize = 1,
+}: {
+  startDate: string;
+  steps: number;
+  level: TimeFrequencyType;
+  stepSize?: number;
+}) {
   const { increment } = TIME_FREQUENCY_CONFIG[level];
 
   /**
-   * TIMEZONE DETECTION BUG FIX:
+   * Timezone detection bug fixed in PR #2584 (17ce4c0ba8).
    *
-   * Previously, we used a naive approach to detect timezone information:
-   *   start_date.includes("Z") || start_date.includes("+") || start_date.includes("-")
+   * Checking startDate.includes("Z") || startDate.includes("+") || startDate.includes("-")
+   * mistook the hyphens in "2018-01-01 00:00:00" for a timezone offset.
+   * Parsing that timestamp in the browser's local timezone (UTC+1) shifted it to
+   * "2017-12-31T23:00:00.000Z". The first row showed "Sun 31 Dec 23:00"
+   * instead of "Mon 1 Jan 00:00".
    *
-   * This caused a critical bug where date strings like "2018-01-01 00:00:00"
-   * were incorrectly identified as having timezone info because they contain
-   * "-" characters in the date part (2018-01-01).
-   *
-   * Result: The "Z" suffix wasn't appended, causing dates to be interpreted
-   * in local timezone instead of UTC, leading to:
-   * - "2018-01-01 00:00:00" → "2017-12-31T23:00:00.000Z" in UTC+1
-   * - Display showed "Sun 31 Dec 23:00" instead of "Mon 1 Jan 00:00"
-   *
-   * SOLUTION:
-   * Use a regex that only matches timezone indicators at the END of the string:
-   * - /[Z]$/ matches "Z" at the end
-   * - /[+-]\d{2}:?\d{2}$/ matches "+HH:MM", "+HHMM", "-HH:MM", "-HHMM" at the end
-   *
-   * This ensures date separators like "2018-01-01" are not mistaken for timezone info.
+   * The original fix checked for a trailing Z, ±HH:MM or ±HHMM before appending Z.
+   * parseISO recognizes those offsets. The UTC context is essential for timestamps
+   * without an offset and keeps row increments in UTC across daylight saving changes.
+   * See the UTC regression cases in __tests__/utils.integration.test.ts.
    */
-  const timezoneRegex = /[Z]$|[+-]\d{2}:?\d{2}$/;
-  const hasTimezone = timezoneRegex.test(start_date);
+  const initialDate = parseISO(startDate, { in: utc });
 
-  // Append 'Z' to indicate UTC if no timezone is specified
-  const dateStr = hasTimezone ? start_date : `${start_date}Z`;
-
-  const initialDate = new UTCDate(dateStr);
-
-  const values = Array.from({ length: steps }, (_, index) => increment(initialDate, index));
-  return { values, first_week_size, level };
-};
+  return Array.from({ length: steps }, (_, index) => increment(initialDate, index * stepSize));
+}
 
 /**
  * Generates an array of EnhancedGridColumn objects representing time series data columns.
@@ -360,12 +398,27 @@ export function calculateMatrixAggregates({
 }
 
 /**
+ * Use the same variable label for result headers and search. Append the unit
+ * in parentheses only when it contains more than whitespace.
+ *
+ * @param variable - Variable name, including any breakdown.
+ * @param unit - Unit supplied by the result file.
+ * @returns A label such as "OV. COST (Euro)" or "OV. COST".
+ */
+export function formatResultLabel(variable: string, unit?: string) {
+  const name = variable.trim();
+  const trimmedUnit = unit?.trim();
+
+  return trimmedUnit ? `${name} (${trimmedUnit})` : name;
+}
+
+/**
  * Creates grouped columns specifically for result matrices by processing title arrays.
  *
  * This function expects columns with titles in a specific array format [variable, unit, stat]:
- * - Position 1: Variable name (e.g., "OV. COST")
- * - Position 2: Unit (e.g., "Euro", "MW")
- * - Position 3: Statistic type (e.g., "MIN", "MAX", "STD")
+ * - Index 0: Variable name (e.g., "OV. COST")
+ * - Index 1: Unit (e.g., "Euro", "MW")
+ * - Index 2: Statistic type (e.g., "MIN", "MAX", "STD")
  *
  * Example of expected title format:
  * ```typescript
@@ -385,7 +438,7 @@ export function calculateMatrixAggregates({
  * - titles[2] will always be the statistic type
  * This makes the solution fragile to API changes.
  *
- * @param columns - Array of EnhancedGridColumn objects to be processed
+ * @param columns - Result columns and any plain columns such as the date column
  * @param isDarkMode - Boolean flag based on the theme to switch columns group headers color
  * @returns Array of EnhancedGridColumn objects with grouping applied
  * @example
@@ -402,33 +455,17 @@ export function groupResultColumns(
   columns: Array<EnhancedGridColumn | ResultColumn>,
   isDarkMode: boolean,
 ): EnhancedGridColumn[] {
-  // Glide Data Grid renders the group header width as the sum of its sub-column widths.
-  // Stat sub-columns (exp, std, min…) auto-size to ~40–50 px based on their short title.
-  // When only 1–2 stats are visible after filtering, the group header text gets cropped.
-  // Fix: ensure the total sub-column width is always ≥ the group header text width,
-  // regardless of how many sub-columns are shown.
-  const APPROX_CHAR_WIDTH = 8; // px per character at "bold 11px Inter" (headerFontStyle)
-  const GROUP_HEADER_PADDING = 16; // 2 × cellHorizontalPadding (8 px each side)
-  // Conservative lower bound for Glide auto-sized stat columns (short titles like "exp").
-  // We only override when the required per-column minimum exceeds this threshold, so
-  // short group headers with many sub-columns are left to Glide's auto-sizing.
-  const MIN_AUTO_COL_WIDTH = 50;
+  // First build the grouped columns. The date column already has a plain title.
+  const result = columns.map((column): EnhancedGridColumn => {
+    const titles = Array.isArray(column.title) ? column.title : [column.title];
 
-  // First pass: build the grouped column array
-  const result: EnhancedGridColumn[] = columns.map((column): EnhancedGridColumn => {
-    const titles = Array.isArray(column.title) ? column.title : [String(column.title)];
-
-    // Extract and validate components
+    // Extract the components of a result column in the order supplied by the API.
     // [0]: Variable name (e.g., "OV. COST")
     // [1]: Unit (e.g., "Euro")
     // [2]: Statistic type (e.g., "MIN", "MAX", "STD")
-    const [variable, unit, stat] = titles.map((t) => String(t).trim());
-
-    // Create group name:
-    // - If unit exists and is not empty/whitespace, add it in parentheses
-    // - If no unit or empty unit, use variable name alone
-    const hasUnit = unit && unit.trim().length > 0;
-    const title = hasUnit ? `${variable} (${unit})` : variable;
+    const [variable = "", unit, statistic] = titles.map(String);
+    const title = formatResultLabel(variable, unit);
+    const stat = statistic?.trim();
 
     // If no stats, it does not make sense to group columns
     if (!stat) {
@@ -441,59 +478,57 @@ export function groupResultColumns(
     return {
       ...column,
       group: title, // Group header title
-      title: stat.toLowerCase(), // Sub columns title,
+      title: stat.toLowerCase(), // Statistic sub-column title
       themeOverride: isDarkMode ? groupHeaderTheme.dark : groupHeaderTheme.light,
     };
   });
 
-  // Second pass: count sub-columns per group and compute the minimum total width
-  // derived from the group header text — not from the sub-column widths themselves.
-  const groupInfo = new Map<string, { count: number; minRequired: number }>();
+  return fitResultGroupHeaders(result);
+}
 
-  for (const col of result) {
-    if (!col.group) {
-      continue;
-    }
+/**
+ * Glide draws a group header across the combined widths of its visible statistics.
+ * Short titles like "exp" and "std" auto-size to about 40–50 px. When filtering
+ * leaves only one or two of them, the group name can get clipped. Recompute the
+ * minimum width from the group label each time the visible columns change.
+ *
+ * @param columns - Visible result columns in display order.
+ * @returns The columns with enough combined width for each group header.
+ */
+export function fitResultGroupHeaders(columns: EnhancedGridColumn[]) {
+  const APPROX_CHAR_WIDTH = 8; // Pixels per character at bold 11px Inter (headerFontStyle).
+  const GROUP_HEADER_PADDING = 16; // Two 8 px cellHorizontalPadding margins.
 
-    const entry = groupInfo.get(col.group);
+  // Count the visible sub-columns that share each header.
+  const counts = new Map<string, number>();
 
-    if (entry) {
-      entry.count += 1;
-    } else {
-      groupInfo.set(col.group, {
-        count: 1,
-        minRequired: col.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING,
-      });
+  for (const { group } of columns) {
+    if (group) {
+      counts.set(group, (counts.get(group) ?? 0) + 1);
     }
   }
 
-  // Third pass: apply the per-column minimum so the group total ≥ header text width.
-  return result.map((col) => {
-    if (!col.group) {
-      return col;
+  if (!counts.size) {
+    return columns;
+  }
+
+  // Divide the required header width among the remaining statistics.
+  return columns.map((column) => {
+    if (!column.group) {
+      return column;
     }
 
-    const info = groupInfo.get(col.group);
+    const groupWidth = column.group.length * APPROX_CHAR_WIDTH + GROUP_HEADER_PADDING;
+    const visibleStats = counts.get(column.group) ?? 1;
+    const minWidth = Math.ceil(groupWidth / visibleStats);
 
-    if (!info) {
-      return col;
+    // Leave short group headers with many sub-columns to Glide's auto-sizing
+    // and preserve any wider column required by its numeric values.
+    if (minWidth <= Math.max(MIN_AUTO_COL_WIDTH, column.width ?? 0)) {
+      return column;
     }
 
-    const { count, minRequired } = info;
-    const minColWidth = Math.ceil(minRequired / count);
-
-    // Skip when auto-sizing already covers it (short header, many sub-columns).
-    if (minColWidth <= MIN_AUTO_COL_WIDTH) {
-      return col;
-    }
-
-    const currentWidth = col.width ?? 0;
-
-    if (currentWidth >= minColWidth) {
-      return col;
-    }
-
-    return { ...col, width: minColWidth };
+    return { ...column, width: minWidth };
   });
 }
 
@@ -554,10 +589,10 @@ export function resizeMatrix({ matrix, newColumnCount, fillValue = 0 }: ResizeMa
 }
 
 /**
- * Computes which columns need to grow to fit pasted content.
+ * Computes which columns need to grow to fit pasted content or a sample of result rows.
  * Handles both data (Column.Number) and aggregate (Column.Aggregate) columns.
  *
- * @param newData - The updated matrix data after a paste operation.
+ * @param newData - The updated matrix after a paste operation or the rows to measure.
  * @param columns - The list of grid columns to evaluate for width updates.
  * @param gridToData - A function that maps a grid cell position to its corresponding data position.
  * @returns A map of column id → required width for columns that need to grow.

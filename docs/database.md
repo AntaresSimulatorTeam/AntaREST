@@ -12,7 +12,7 @@ We utilize [SQLAlchemy](https://www.sqlalchemy.org/) and [Alembic](https://alemb
 The schema is described by SQLAlchemy models that are organized and imported within the file [dbmodel.py](https://github.com/AntaresSimulatorTeam/AntaREST/blob/master/antarest/dbmodel.py).  
 This file is then used by the Alembic [env file](https://github.com/AntaresSimulatorTeam/AntaREST/blob/master/alembic/env.py) to create the [database migration scripts](https://github.com/AntaresSimulatorTeam/AntaREST/blob/master/alembic/versions).
 
-These migration scripts are used by Alembic to update a target database defined in the env file, which uses the database URL defined in an [application config]('../install/2-CONFIG.md'). This can be done either on the command line (the method used in production deployment):
+These migration scripts are used by Alembic to update a target database defined in the env file, which uses the database URL defined in an [application config](./configuration.md). This can be done either on the command line (the method used in production deployment):
 
 ```shell
 export ANTAREST_CONF=/path/to/your/application.yaml

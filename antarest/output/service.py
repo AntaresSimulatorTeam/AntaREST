@@ -1102,8 +1102,8 @@ class OutputService:
             the ID of the download.
         """
         self._studies_repository.assert_permission(study_id, StudyPermissionType.READ)
-        if query.statistics and query.mc_years:
-            raise HTTPException(status_code=422, detail="Monte Carlo years cannot be selected with statistics")
+        if query.scenario and query.mc_years:
+            raise HTTPException(status_code=422, detail="Monte Carlo years cannot be selected when `scenario` is true")
         storage = self._find_unarchived_output_storage(study_id, output_id)
         rows = storage.gems.scan_gems_view(study_id, output_id, query)
 

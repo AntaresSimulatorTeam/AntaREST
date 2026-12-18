@@ -24,6 +24,7 @@ import { useMatrixContext } from "../../context/MatrixContext";
 import type { DateTimes, TimeFrequencyType } from "../../shared/types";
 import MatrixFilter from "../MatrixFilter";
 import MatrixResize from "../MatrixResize";
+import { actionDividerSx } from "../styles";
 
 interface MatrixActionsProps {
   studyId: string;
@@ -95,20 +96,20 @@ function MatrixActions({
           </Button>
         </span>
       </Tooltip>
-      <Divider sx={{ mx: 1 }} orientation="vertical" flexItem />
+      <Divider sx={actionDividerSx} orientation="vertical" flexItem />
       {(enableResize || enableFilters) && (
         <>
           {enableResize && !readOnly && <MatrixResize />}
           {enableFilters && (
             <MatrixFilter
               persistence={filterKey ? { studyId, key: filterKey } : undefined}
-              dateTime={dateTime}
+              rowDates={dateTime.values}
               isTimeSeries={isTimeSeries}
               timeFrequency={timeFrequency}
               readOnly={readOnly}
             />
           )}
-          <Divider sx={{ mx: 1 }} orientation="vertical" flexItem />
+          <Divider sx={actionDividerSx} orientation="vertical" flexItem />
         </>
       )}
       <SplitButton

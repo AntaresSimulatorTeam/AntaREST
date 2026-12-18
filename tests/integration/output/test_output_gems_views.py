@@ -753,7 +753,7 @@ def test_output_gems_view_export(user_client: TestClient, internal_study_id: str
 
     res = client.get(export_url, params={**per_scenario, "mc_years": "0"})
     assert res.status_code == 422, res.json()
-    res = client.get(export_url, params={"time_granularity": "year", "statistics": True, "mc_years": "1"})
+    res = client.get(export_url, params={"time_granularity": "year", "scenario": True, "mc_years": "1"})
     assert res.status_code == 422, res.json()
 
     res = client.get(

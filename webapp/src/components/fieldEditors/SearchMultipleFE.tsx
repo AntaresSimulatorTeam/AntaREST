@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 interface SearchMultipleFEProps
   extends Omit<
     CheckboxesTagsFEProps<string, false, true>,
-    "value" | "defaultValue" | "placeholder" | "options" | "freeSolo"
+    "value" | "defaultValue" | "options" | "freeSolo"
   > {
   value?: string[];
   defaultValue?: string[];
@@ -64,7 +64,7 @@ function SearchMultipleFE({
       className={clsx("SearchMultipleFE", className)}
       onChange={handleChange}
       onInputChange={handleInputChange}
-      placeholder={t("global.search")}
+      placeholder={rest.placeholder ?? t("global.search")}
       options={[]}
       freeSolo
     />

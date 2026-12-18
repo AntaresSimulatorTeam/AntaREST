@@ -15,14 +15,15 @@
 import StringFE from "@/components/fieldEditors/StringFE";
 import usePromise from "@/hooks/usePromise";
 import { getVariablesList } from "@/services/api/studies/outputs/variableViews";
-import { Autocomplete, Stack } from "@mui/material";
+import { Autocomplete } from "@mui/material";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnmount } from "react-use";
 import useOutputContext from "../../../../-hooks/useOutputContext";
 import { isAreaOrDistrict } from "../../../../-utils";
-import { outputAutocompleteSlots } from "../../../outputSelectStyles";
+import { outputAutocompleteSlots } from "../../../styles";
 import { isClusterDataType } from "../../utils";
+import { resultFilterStyles } from "../styles";
 import { getClusters, getVariables } from "./utils";
 
 function VariablesFilters() {
@@ -103,7 +104,7 @@ function VariablesFilters() {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <Stack spacing={1} sx={{ flexShrink: 0 }}>
+    <>
       {showClusterField && (
         <Autocomplete
           options={clusterOptions}
@@ -115,7 +116,7 @@ function VariablesFilters() {
           noOptionsText={t("study.outputs.noClusters")}
           size="extra-small"
           slotProps={outputAutocompleteSlots}
-          sx={{ width: 224 }}
+          sx={resultFilterStyles.autocomplete}
           renderInput={(params) => (
             <StringFE {...params} label={getClusterFieldLabel()} size="extra-small" />
           )}
@@ -131,12 +132,12 @@ function VariablesFilters() {
         noOptionsText={t("study.outputs.noVariables")}
         size="extra-small"
         slotProps={outputAutocompleteSlots}
-        sx={{ width: 224 }}
+        sx={resultFilterStyles.autocomplete}
         renderInput={(params) => (
           <StringFE {...params} label={t("study.outputs.variable")} size="extra-small" />
         )}
       />
-    </Stack>
+    </>
   );
 }
 

@@ -14,12 +14,22 @@
 
 import client from "@/services/api/client";
 import { AxiosError } from "axios";
-import { getGemsViews, materializeGemsViews } from "..";
+import { ZodError } from "zod";
+import { getGemsViewMatrix, getGemsViews, materializeGemsViews } from "..";
+import type { GemsViewMatrixParams } from "../types";
 
 vi.mock("@/services/api/client", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 const output = { studyId: "study-1", outputId: "output-1" };
 const views = [{ taxonomy: "balance", viewIds: {} }];
+const selection: GemsViewMatrixParams = {
+  ...output,
+  viewId: "storage #1",
+  metricLocation: "area3_node",
+  timeGranularity: "hour",
+};
+const index = { startDate: "2026-01-01T00:00:00", steps: 2, timeGranularity: "hour", stepSize: 2 };
+const columns = [["storage / LEVELS", "MWh", ""]];
 
 function httpError(status: number, data?: object) {
   return Object.assign(new AxiosError(`HTTP ${status}`), { response: { status, data } });
@@ -54,4 +64,51 @@ test("returns no task ID when the views are already prepared", async () => {
   vi.mocked(client.post).mockRejectedValueOnce(httpError(417));
 
   await expect(materializeGemsViews(output)).resolves.toBeUndefined();
+});
+
+test.each([
+  {
+    mode: "year 2",
+    mcYear: 2,
+    matrix: { index, columns, data: [[0], [null]] },
+  },
+  {
+    mode: "statistics",
+    mcYear: undefined,
+    matrix: {
+      index: { ...index, startDate: null, steps: 1, stepSize: 1 },
+      columns: [["H_PUMP", "MWh", "exp"]],
+      data: [[3]],
+    },
+  },
+  {
+    mode: "an unsimulated year",
+    mcYear: 3,
+    matrix: { index: { ...index, startDate: null, steps: 0, stepSize: 1 }, columns: [], data: [] },
+  },
+])("reads the GEMS matrix for $mode", async ({ mcYear, matrix }) => {
+  vi.mocked(client.get).mockResolvedValueOnce({ data: matrix });
+  const { signal } = new AbortController();
+
+  const result = await getGemsViewMatrix({ ...selection, mcYear }, signal);
+
+  expect(client.get).toHaveBeenLastCalledWith(
+    "/v1/studies/study-1/outputs/output-1/gems-views/storage%20%231/matrix",
+    {
+      params: { time_granularity: "hour", metric_location: "area3_node", mc_year: mcYear },
+      signal,
+    },
+  );
+  expect(result).toEqual(matrix);
+});
+
+test.each([
+  { reason: "missing row", data: [[1]] },
+  { reason: "extra value", data: [[1], [2, 3]] },
+  { reason: "non-numeric value", data: [[1], ["2"]] },
+  { reason: "multi-row undated index", index: { ...index, startDate: null }, data: [[1], [2]] },
+])("rejects a malformed GEMS matrix with a $reason", async ({ data, index: rowIndex = index }) => {
+  vi.mocked(client.get).mockResolvedValueOnce({ data: { index: rowIndex, columns, data } });
+
+  await expect(getGemsViewMatrix(selection)).rejects.toThrow(ZodError);
 });

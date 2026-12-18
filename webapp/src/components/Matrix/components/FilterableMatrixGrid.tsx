@@ -17,11 +17,16 @@ import { useMemo } from "react";
 import { MatrixProvider } from "../context/MatrixContext";
 import type { TimeFrequencyType } from "../shared/types";
 import MatrixFilter from "./MatrixFilter";
-
 import type { MatrixFilterProps } from "./MatrixFilter/types";
 import MatrixGrid, { type MatrixGridProps } from "./MatrixGrid";
+import { filterableGridStyles } from "./styles";
 
 export interface FilterableMatrixGridProps extends MatrixGridProps {
+  /**
+   * Dates for temporal filters when rowHeaders supplies custom labels.
+   * Built-in date columns already provide these through dateTime.
+   */
+  rowDates?: Date[];
   timeFrequency?: TimeFrequencyType;
   /** Remembers this study and view's filters in memory. */
   filterPersistence?: MatrixFilterProps["persistence"];
@@ -32,7 +37,9 @@ function FilterableMatrixGrid({
   data,
   rows,
   columns,
+  sourceColumnIndices,
   dateTime,
+  rowDates = dateTime?.values,
   aggregates,
   rowHeaders,
   onCellEdit,
@@ -71,36 +78,35 @@ function FilterableMatrixGrid({
     [data, aggregates],
   );
 
-  // Determine if this is a time series based on dateTime presence
-  const isTimeSeries = !!dateTime && dateTime.values.length > 0;
+  // Both built-in date columns and custom headers can represent a time series.
+  const isTimeSeries = !!rowDates?.length;
+
+  ////////////////////////////////////////////////////////////////
+  // JSX
+  ////////////////////////////////////////////////////////////////
 
   return (
     <MatrixProvider {...contextValue}>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          width: 1,
-          height: 1,
-        }}
-      >
+      <Box sx={filterableGridStyles.root}>
         {/* Hidden MatrixFilter that can be triggered from outside via ref */}
-        <Box sx={{ display: "none" }}>
+        <Box sx={filterableGridStyles.externalControls}>
           <MatrixFilter
             ref={ref}
-            dateTime={dateTime}
+            rowDates={rowDates}
             isTimeSeries={isTimeSeries}
             timeFrequency={timeFrequency}
             persistence={filterPersistence}
+            sourceColumnIndices={sourceColumnIndices}
             readOnly={readOnly}
           />
         </Box>
 
-        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <Box sx={filterableGridStyles.content}>
           <MatrixGrid
             data={data}
             rows={rows}
             columns={columns}
+            sourceColumnIndices={sourceColumnIndices}
             dateTime={dateTime}
             aggregates={aggregates}
             rowHeaders={rowHeaders}

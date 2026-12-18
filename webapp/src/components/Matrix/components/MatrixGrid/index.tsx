@@ -36,7 +36,12 @@ import type {
   MatrixAggregates,
   NonEmptyMatrix,
 } from "../../shared/types";
-import { computeColumnWidths, formatGridNumber } from "../../shared/utils";
+import {
+  computeColumnWidths,
+  fitResultGroupHeaders,
+  formatGridNumber,
+  getGridNumber,
+} from "../../shared/utils";
 import MatrixStats from "../MatrixStats";
 import { EMPTY_SELECTION, normalizeSelection } from "./selectionUtils";
 
@@ -44,6 +49,12 @@ export interface MatrixGridProps {
   data: NonEmptyMatrix;
   rows: number;
   columns: readonly EnhancedGridColumn[];
+  /**
+   * Zero-based indices of numeric columns to display. Supply unique, in-bounds
+   * indices in source order. The drawer numbers this subset starting at one.
+   * Dates and labels have no numeric index and remain visible.
+   */
+  sourceColumnIndices?: readonly number[];
   dateTime?: DateTimes;
   aggregates?: Partial<MatrixAggregates>;
   rowHeaders?: string[];
@@ -65,6 +76,7 @@ function MatrixGrid({
   data,
   rows,
   columns,
+  sourceColumnIndices,
   dateTime,
   aggregates,
   rowHeaders,
@@ -80,56 +92,62 @@ function MatrixGrid({
   const { t } = useTranslation();
   const [gridSelection, setGridSelection] = useState<GridSelection>(EMPTY_SELECTION);
 
-  // Standalone grids have no context and display all rows and columns.
+  // Standalone grids have no filter context. Their callers can still hide columns.
   const context = useContext(MatrixContext);
-  const filterActive = context?.filterPreview.active ?? false;
   const filterCriteria = context?.filterPreview.active ? context.filterPreview.criteria : undefined;
-  const dataColumnCount = data[0].length;
 
-  const { rowsIndices, columnsIndices } = useMemo(
-    () =>
-      filterCriteria ?? {
-        rowsIndices: Array.from({ length: rows }, (_, i) => i),
-        columnsIndices: Array.from({ length: dataColumnCount }, (_, i) => i),
-      },
-    [rows, dataColumnCount, filterCriteria],
-  );
+  // An active drawer has already translated its selection back to source indices.
+  const { rowsIndices, columnsIndices = sourceColumnIndices } = filterCriteria ?? {};
 
   const { gridToData } = useColumnMapping(columns);
 
-  // Filter columns for preview mode - only filter data columns, keep non-data columns
+  // Toolbar filters hide columns in the grid, while drawer criteria refer to the
+  // original data. Keep source coordinates for display, copying, edits and statistics.
   const { visibleColumns, visibleColumnIndices } = useMemo(() => {
-    if (!filterActive) {
-      return { visibleColumns: columns, visibleColumnIndices: columns.map((_, col) => col) };
+    if (!columnsIndices && !columns.some(({ hidden }) => hidden)) {
+      return { visibleColumns: columns };
     }
 
-    const selectedColumns = new Set(columnsIndices);
+    const selectedColumns = columnsIndices && new Set(columnsIndices);
     const visibleColumnIndices: number[] = [];
-    const visibleColumns = columns.filter((_, col) => {
-      const dataCell = gridToData([col, 0]);
-      const visible = dataCell === null || selectedColumns.has(dataCell[0]);
-      if (visible) {
-        visibleColumnIndices.push(col);
+    const visibleColumns = columns.filter(({ hidden }, col) => {
+      if (hidden) {
+        return false;
       }
-      return visible;
+
+      // Non-data columns (dates, labels and aggregates) have no data coordinates.
+      // Keep them visible unless the caller explicitly hid them.
+      const dataCell = gridToData([col, 0]);
+
+      if (dataCell && selectedColumns && !selectedColumns.has(dataCell[0])) {
+        return false;
+      }
+
+      visibleColumnIndices.push(col);
+
+      return true;
     });
 
-    return { visibleColumns, visibleColumnIndices };
-  }, [columns, filterActive, gridToData, columnsIndices]);
+    return { visibleColumns: fitResultGroupHeaders(visibleColumns), visibleColumnIndices };
+  }, [columns, gridToData, columnsIndices]);
 
-  const visibleRows = rowsIndices.length;
+  const visibleRows = rowsIndices?.length ?? rows;
 
-  // Changing the visible layout invalidates the selection's grid coordinates.
-  const selectionLayout = useMemo(
-    () => JSON.stringify([visibleColumns.map(({ id }) => id), filterActive ? rowsIndices : rows]),
-    [visibleColumns, filterActive, rowsIndices, rows],
+  // Changing either axis invalidates selection coordinates. A column search
+  // must not serialize thousands of unchanged row indices on every keystroke.
+  const columnLayout = useMemo(
+    () => JSON.stringify(visibleColumns.map(({ id }) => id)),
+    [visibleColumns],
   );
-
-  const [previousSelectionLayout, setPreviousSelectionLayout] = useState(selectionLayout);
+  const rowLayout = useMemo(
+    () => (rowsIndices ? JSON.stringify(rowsIndices) : rows),
+    [rowsIndices, rows],
+  );
+  const [previousLayout, setPreviousLayout] = useState({ columnLayout, rowLayout });
 
   // Reset before rendering children so the grid and footer never receive stale coordinates.
-  if (previousSelectionLayout !== selectionLayout) {
-    setPreviousSelectionLayout(selectionLayout);
+  if (previousLayout.columnLayout !== columnLayout || previousLayout.rowLayout !== rowLayout) {
+    setPreviousLayout({ columnLayout, rowLayout });
     setGridSelection(EMPTY_SELECTION);
   }
 
@@ -143,14 +161,12 @@ function MatrixGrid({
   );
 
   const getDataRowIndex = useCallback(
-    (visibleRowIndex: number) => {
-      return filterActive ? (rowsIndices[visibleRowIndex] ?? visibleRowIndex) : visibleRowIndex;
-    },
-    [filterActive, rowsIndices],
+    (visibleRowIndex: number) => rowsIndices?.[visibleRowIndex] ?? visibleRowIndex,
+    [rowsIndices],
   );
 
   const getOriginalCell = useCallback(
-    ([col, row]: Item): Item => [visibleColumnIndices[col] ?? col, getDataRowIndex(row)],
+    ([col, row]: Item): Item => [visibleColumnIndices?.[col] ?? col, getDataRowIndex(row)],
     [visibleColumnIndices, getDataRowIndex],
   );
 
@@ -161,7 +177,7 @@ function MatrixGrid({
     dateTime,
     aggregates,
     rowHeaders,
-    readOnly || filterActive,
+    readOnly || !!filterCriteria,
     showPercent,
   );
 
@@ -177,11 +193,12 @@ function MatrixGrid({
       const column = columns[col];
 
       if (column?.type === Column.Aggregate) {
-        return aggregates?.[column.id as keyof MatrixAggregates]?.[row];
+        return getGridNumber(aggregates?.[column.id as keyof MatrixAggregates]?.[row]);
       }
 
       const coordinates = gridToData(originalCell);
-      return coordinates ? data[coordinates[1]]?.[coordinates[0]] : undefined;
+
+      return coordinates ? getGridNumber(data[coordinates[1]]?.[coordinates[0]]) : undefined;
     },
     [getOriginalCell, columns, aggregates, gridToData, data],
   );
@@ -212,7 +229,7 @@ function MatrixGrid({
     columns,
     visibleColumns,
     visibleRows,
-    filterActive,
+    filterActive: visibleColumnIndices !== undefined,
     gridSelection,
     gridToData,
     getDataRowIndex,

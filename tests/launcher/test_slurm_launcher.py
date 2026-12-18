@@ -63,7 +63,6 @@ def launcher_config(tmp_path: Path) -> SlurmConfig:
         "default_json_db_name": "antares.db",
         "slurm_script_path": "/path/to/slurm/launcher.sh",
         "partition": "fake_partition",
-        "max_cores": 32,
         "antares_versions_on_remote_server": ["840", "850", "860"],
         "enable_nb_cores_detection": False,
         "nb_cores": {"min": 1, "default": 34, "max": 36},

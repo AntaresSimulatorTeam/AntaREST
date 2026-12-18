@@ -12,6 +12,7 @@
  * This file is part of the Antares project.
  */
 
+import { flexContentSx } from "@/components/styles";
 import type { SxProps, Theme } from "@mui/material";
 
 export const DESIGN_TOKENS = {
@@ -64,6 +65,17 @@ export const COMPONENT_COLORS = {
 } as const;
 
 export const DRAWER_STYLES = {
+  root: { zIndex: DESIGN_TOKENS.zIndex.drawer },
+  backdrop: { backgroundColor: "transparent" },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    mb: DESIGN_TOKENS.spacing.sm,
+    flexShrink: 0,
+  },
+  actions: { display: "flex", gap: DESIGN_TOKENS.spacing.sm },
+  summary: { mb: DESIGN_TOKENS.spacing.sm },
+  divider: { mb: DESIGN_TOKENS.spacing.sm, flexShrink: 0 },
   paper: {
     p: DESIGN_TOKENS.spacing.xl,
     width: `${COMPONENT_DIMENSIONS.drawer.width}px`,
@@ -73,10 +85,9 @@ export const DRAWER_STYLES = {
     height: "100vh",
   },
   scrollableContent: {
-    flex: 1,
+    ...flexContentSx,
     overflowY: "overlay" as const,
     overflowX: "hidden" as const,
-    minHeight: 0,
     pr: DESIGN_TOKENS.spacing.sm,
     "&::-webkit-scrollbar": {
       width: COMPONENT_DIMENSIONS.scrollbar.width,

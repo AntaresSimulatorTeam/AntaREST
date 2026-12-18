@@ -12,30 +12,28 @@
  * This file is part of the Antares project.
  */
 
-import type { DateTimes, TimeFrequencyType } from "../../shared/types";
+import type { TimeFrequencyType } from "../../shared/types";
 import type { FILTER_OPERATORS, FILTER_TYPES, TIME_INDEXING } from "./constants";
 
 export type FilterType = (typeof FILTER_TYPES)[keyof typeof FILTER_TYPES];
 export type FilterOperatorType = (typeof FILTER_OPERATORS)[keyof typeof FILTER_OPERATORS];
 export type TimeIndexingType = (typeof TIME_INDEXING)[keyof typeof TIME_INDEXING];
 
-export interface RowFilter {
-  id: string;
-  indexingType: TimeIndexingType;
+export interface FilterValues {
   type: FilterType;
   range?: { min: number; max: number };
   list?: number[];
   operator?: FilterOperatorType;
 }
 
+export interface RowFilter extends FilterValues {
+  id: string;
+  indexingType: TimeIndexingType;
+}
+
 export interface FilterState {
   active: boolean;
-  columnsFilter: {
-    type: FilterType;
-    range?: { min: number; max: number };
-    list?: number[];
-    operator?: FilterOperatorType;
-  };
+  columnsFilter: FilterValues;
   rowsFilters: RowFilter[];
   operation: {
     type: string;
@@ -45,23 +43,38 @@ export interface FilterState {
 
 export type PersistedMatrixFilters = Pick<FilterState, "active" | "rowsFilters" | "columnsFilter">;
 
+/**
+ * Identifies saved filter settings. The hook adds the time frequency to both
+ * keys so switching between hourly and daily matrices preserves each selection.
+ */
 export interface MatrixFilterPersistence {
   studyId: string;
-  /** Logical view and matrix slot, independent of the area or cluster. */
+  /** Logical view and matrix slot. Include the layout when column positions can change. */
   key: string;
+  /**
+   * Share temporal filters across areas or clusters even when their columns differ.
+   * Defaults to key when the same scope applies to both axes.
+   */
+  rowKey?: string;
 }
 
 export interface FilterCriteria {
-  columnsIndices: number[];
+  columnsIndices: readonly number[];
   rowsIndices: number[];
 }
 
 export interface MatrixFilterHandle {
+  /** Whether the grid applies the criteria, even when the drawer is closed. */
+  active: boolean;
+  /** Opens or closes the drawer without changing the active criteria. */
   toggleFilter: () => void;
 }
 
 export interface MatrixFilterProps {
-  dateTime?: DateTimes;
+  /** Maps positions in the column filter to zero-based indices in the source data. */
+  sourceColumnIndices?: readonly number[];
+  /** Date at each original row index, independent of how the grid formats its labels. */
+  rowDates?: Date[];
   isTimeSeries: boolean;
   timeFrequency?: TimeFrequencyType;
   readOnly?: boolean;

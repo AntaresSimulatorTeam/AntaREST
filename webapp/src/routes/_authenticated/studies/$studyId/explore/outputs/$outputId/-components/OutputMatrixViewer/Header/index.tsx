@@ -13,17 +13,17 @@
  */
 
 import DownloadMatrixButton from "@/components/buttons/DownloadMatrixButton";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
-import { useTranslation } from "react-i18next";
+import MatrixFilterButton from "@/components/Matrix/components/MatrixFilter/MatrixFilterButton";
 import useOutputContext from "../../../-hooks/useOutputContext";
 import { createOutputDataPath } from "../../../-utils";
+import OutputToolbar from "../../OutputToolbar";
 import { buildVariableViewParams } from "../utils";
+import ColumnsFilters from "./ColumnsFilters";
 import DownloadVariableViewButton from "./DownloadVariableViewButton";
 import ResultFilters from "./ResultFilters";
+import VariablesFilters from "./VariablesFilters";
 
 function Header() {
-  const { t } = useTranslation();
   const {
     studyId,
     output,
@@ -35,56 +35,49 @@ function Header() {
     clusterId,
     variable,
     isMatrixDataLoaded,
-    matrixGridRef,
+    matrixFilter,
   } = useOutputContext();
 
   const isVariablePerVariable = monteCarloMode === "variable-per-variable";
-
-  ////////////////////////////////////////////////////////////////
-  // Event Handlers
-  ////////////////////////////////////////////////////////////////
-
-  const handleToggleDataFilter = () => {
-    matrixGridRef.current?.toggleFilter();
-  };
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
 
   return (
-    <>
-      <Box>
-        <Stack spacing={1} justifyContent="space-between" alignItems="flex-start">
+    <OutputToolbar
+      selectors={
+        <>
           <ResultFilters />
-          <Stack spacing={1} sx={{ flexShrink: 0, pt: 1 }}>
-            <Tooltip title={t("matrix.filter.filterData")}>
-              <IconButton onClick={handleToggleDataFilter} disabled={!isMatrixDataLoaded}>
-                <FilterListIcon />
-              </IconButton>
-            </Tooltip>
-            {isVariablePerVariable ? (
-              <DownloadVariableViewButton
-                params={buildVariableViewParams({ item, dataType, frequency, clusterId, variable })}
-                disabled={!isMatrixDataLoaded}
-              />
-            ) : (
-              <DownloadMatrixButton
-                studyId={studyId}
-                path={createOutputDataPath({
-                  output,
-                  item,
-                  dataType,
-                  frequency,
-                  year,
-                })}
-                disabled={!isMatrixDataLoaded}
-              />
-            )}
-          </Stack>
-        </Stack>
-      </Box>
-    </>
+          {isVariablePerVariable && <VariablesFilters />}
+        </>
+      }
+    >
+      {!isVariablePerVariable && <ColumnsFilters />}
+      <MatrixFilterButton
+        active={matrixFilter?.active}
+        onClick={matrixFilter?.toggleFilter}
+        disabled={!matrixFilter}
+      />
+      {isVariablePerVariable ? (
+        <DownloadVariableViewButton
+          params={buildVariableViewParams({ item, dataType, frequency, clusterId, variable })}
+          disabled={!isMatrixDataLoaded}
+        />
+      ) : (
+        <DownloadMatrixButton
+          studyId={studyId}
+          path={createOutputDataPath({
+            output,
+            item,
+            dataType,
+            frequency,
+            year,
+          })}
+          disabled={!isMatrixDataLoaded}
+        />
+      )}
+    </OutputToolbar>
   );
 }
 

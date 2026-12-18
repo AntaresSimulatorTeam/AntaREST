@@ -8,12 +8,8 @@ to start the API:
 python3 antarest/main.py -c resources/application.yaml --auto-upgrade-db --no-front
 ```
 
-The `-c` option here describes the path towards the configuration `.yaml` file. If this option is 
-not fed to the program, it will to look for files in the following locations (in order):
-
-1. `./config.yaml`
-2. `../config.yaml`
-3. `$HOME/.antares/config.yaml`
+The `-c` option here describes the path towards the configuration `.yaml` file. If this option is
+not fed to the program, it defaults to `./config.yaml`.
 
 <br>
 In this documentation, you will have a global overview of the configuration 
@@ -29,7 +25,16 @@ type of data and the default values, and descriptions of those fields.
 - [Launcher](#launcher)
 - [Logging](#logging)
 - [Root Path](#root_path)
-- [Optional sections](#debug)
+- [API Prefix](#api_prefix)
+- [Desktop Mode](#desktop_mode)
+- [Debug](#debug)
+- [Cache](#cache)
+- [Tasks](#tasks)
+- [Server](#server)
+- [Redis](#redis)
+- [Celery](#celery)
+- [Metrics](#metrics)
+- [Environment Variables](#environment-variables)
 
 # security
 
@@ -67,8 +72,8 @@ service. The group names and their IDs are obtained from the LDAP directory.
 ### **url**
 
 - **Type:** String
-- **Default value:** ""
-- **Description:** External authentication URL. If you want to enable local authentication, you should write "".
+- **Default value:** None
+- **Description:** External authentication URL. Leave unset or empty to use local authentication.
 
 ### **default_group_role**
 
@@ -140,7 +145,7 @@ This section presents the configuration of application's database connection.
 
 - **Type:** Integer
 - **Default value:** 10
-- **Description:** The timeout (in seconds) for database connection creation.
+- **Description:** The timeout (in seconds) for database connection creation. *Not used for SQLite DB.*
 
 ## **pool_recycle**
 
@@ -212,12 +217,19 @@ The following section configuration parameters define the application paths and 
 - **Default value:** `./archives`
 - **Description:** The directory for archived (zipped) studies.
 
+## **archive_format**
+
+- **Type:** String, possible values: `.zip` or `.7z`
+- **Default value:** `.zip`
+- **Description:** Compression format used when archiving studies. Using `.7z` requires the `7z` command-line tool to be
+  installed on the server.
+
 ## **workspaces**
 
 - **Type:** Dictionary
 - **Default value:** {}
 - **Description:** Different workspaces where the application expects to find studies. Keys = Folder names, Values =
-  WorkspaceConfig object. Such an object has 4 fields:
+  workspace settings with 4 fields:
     - `groups`: List of groups corresponding to the workspace (default [])
     - `path`: Path of the workspace (default `Path()`)
     - `filter_in`: List of regex. If a folder does not contain a file whose name matches one of the regex, it's not
@@ -226,6 +238,8 @@ The following section configuration parameters define the application paths and 
       default [])
 
 > NOTE: If a directory is to be ignored by the watcher, place a file named `AW_NO_SCAN` inside.
+> Workspace paths must not overlap (one workspace cannot be located inside another). When `desktop_mode` is enabled,
+> only the `default` workspace may be configured.
 
 Examples:
 
@@ -291,6 +305,16 @@ default:
 - **Type:** Integer
 - **Default value:** 3600 (corresponds to 1 hour)
 - **Description:** Time in seconds between maintenance passes archiving inactive studies and old file outputs.
+  Cannot be set at the same time as a non-empty `auto_archive_cron`. In Celery mode, `auto_archive_cron` has a
+  non-empty default and remains active unless explicitly cleared with `auto_archive_cron: ""`.
+
+## **auto_archive_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 20-23,0-7 * * *"`
+- **Description:** Cron schedule for automatic archiving in Celery mode (by default, every hour between 20:00 and
+  07:00 UTC). Cannot be set to a non-empty value at the same time as `auto_archive_sleeping_time`. Set to `""` to
+  disable cron scheduling and use `auto_archive_sleeping_time` instead.
 
 ## **auto_archive_dry_run**
 
@@ -326,14 +350,28 @@ uncompressed in-study outputs. Outputs that remain zipped or are stored outside 
 
 - **Type:** Boolean
 - **Default value:** true
-- **Description:** If false, it will scan without any delay. Else, its delay will be the value of the
-  field `watcher_lock_delay`.
+- **Description:** Prevents multiple watcher instances from starting within `watcher_lock_delay` seconds of each other.
+  Set to `false` to disable this safeguard.
 
 ## **watcher_lock_delay**
 
 - **Type:** Integer
 - **Default value:** 10
-- **Description:** Seconds delay between two scans.
+- **Description:** Cooldown period (in seconds) before another watcher instance is allowed to start when
+  `watcher_lock` is `true`.
+
+## **watcher_scan_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 900 (corresponds to 15 minutes)
+- **Description:** Time in seconds between workspace scans that discover studies on disk and synchronize them with the
+  database.
+
+## **watcher_scan_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, scans workspaces and logs discovered studies without updating the database (Celery mode).
 
 ## **download_default_expiration_timeout_minutes**
 
@@ -369,13 +407,87 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 - **Default value:** false
 - **Description:** If `true`, blobs will never be removed. Else, the ones that are unused will.
 
+## **variable_view_gc_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 3600 (corresponds to 1 hour)
+- **Description:** Time in seconds between cleanup passes removing expired cached output variable views.
+
+## **variable_view_gc_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, reports expired output variable views without deleting them.
+
+## **variable_view_gc_retention_days**
+
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Number of days since last access before cached output variable views become eligible for deletion.
+
+## **tasks_gc_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 86400 (corresponds to 1 day)
+- **Description:** Time in seconds between cleanup passes purging old background task records (Celery mode).
+
+## **tasks_gc_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, reports old background tasks eligible for cleanup without deleting them (Celery mode).
+
+## **tasks_gc_retention_days**
+
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Number of days after creation before background task records are deleted (Celery mode).
+
+## **disk_usage_log_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 * * * *"`
+- **Description:** Cron schedule for logging workspace disk usage and updating disk usage metrics (by default, every
+  hour; Celery mode).
+
+## **disk_usage_log_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 300 (corresponds to 5 minutes)
+- **Description:** Fallback interval in seconds for workspace disk usage logging when `disk_usage_log_cron` is set to
+  `""` or invalid (Celery mode).
+
+## **disk_space_analyzer_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 1 * * *"`
+- **Description:** Cron schedule for computing per-study disk space usage for managed studies (by default, daily at
+  01:00 UTC; Celery mode).
+
+## **disk_space_analyzer_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 300 (corresponds to 5 minutes)
+- **Description:** Fallback interval in seconds for per-study disk space analysis when `disk_space_analyzer_cron` is set
+  to `""` or invalid (Celery mode).
+
+## **study**
+
+### **storage**
+
+#### **database_mode_enabled**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Enables storing studies in the database in addition to file-based study storage.
+
 ## **output**
 
 ### **default_storage_type**
 
-- **Type:** OutputStorageType
-- **Default value:** OutputStorageType.IN_STUDY_FILE_TREE
-- **Description:** Type to use by when importing simulation results from the HP 
+- **Type:** String, possible values: `IN_STUDY_FILE_TREE` or `OUT_OF_STUDY_FILE_TREE`
+- **Default value:** `IN_STUDY_FILE_TREE`
+- **Description:** Storage type to use by default when importing simulation results from the HPC.
 
 ### **out_of_study**
 
@@ -383,7 +495,7 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 - **Type:** Path
 - **Default value:** `./outputs`
-- **Description:** Path containing all outputs using the OutputStorageType.OUT_OF_STUDY_FILE_TREE
+- **Description:** Path containing all outputs using `OUT_OF_STUDY_FILE_TREE`.
 
 ```yaml
 # example for storage settings
@@ -409,26 +521,97 @@ This section provides the launcher with specified options and defines the settin
 
 ## **default**
 
-- **Type:** String, possible values: `local` or `slurm`
+- **Type:** String
 - **Default value:** `local`
-- **Description:** Default launcher configuration, if set to `local` then the launcher is defined locally. Otherwise
-it is instantiated on shared servers using `slurm`.
+- **Description:** `id` of the default launcher configuration. Must match the `id` of one of the entries defined in
+  `launchers` (when `launchers` is provided).
 
-## **local**
+## **launcher_cache_sleeping_time**
 
-### **enable_nb_cores_detection**
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Interval in seconds at which the Celery maintenance worker refreshes cached launcher load information.
+
+## **launcher_cache_validity_time**
+
+- **Type:** Duration (seconds, or ISO 8601 duration such as `PT10M`)
+- **Default value:** 600 (10 minutes)
+- **Description:** Maximum age of cached launcher load information before the application falls back to querying the
+  launcher directly.
+
+## **launchers**
+
+- **Type:** List of launcher configurations (`type: local` or `type: slurm`)
+- **Default value:** None
+- **Description:** List of configured launchers. Every entry requires the following common fields, followed by the
+  fields specific to its `type` (`local` or `slurm`):
+    - `id` (String, required): Unique identifier for this launcher (referenced by `launcher.default` and API calls).
+    - `name` (String, required): Display name shown to users in the UI.
+    - `type` (String, required): Launcher backend type (`local` or `slurm`).
+
+### **local** (`type: local`)
+
+#### **enable_nb_cores_detection**
 
 - **Type:** Boolean
-- **Default value:** false
-- **Description:** Enables detection of available CPUs for the solver. If so, the default value used will be `max(1,
-  multiprocessing.cpu_count() - 2)`. Else, it will be 22. To maximize the solver's performance, it is recommended to
-  activate this option.
+- **Default value:** true
+- **Description:** Automatically detects the available CPUs on the host (defaulting to the host CPU count minus 2,
+  minimum 1). If `false`, `nb_cores` is used instead (defaulting to 22). Keeping this option enabled is recommended.
 
-### **binaries**
+#### **nb_cores**
+
+Used only when `enable_nb_cores_detection` is `false`. Values must satisfy `1 <= min <= default <= max`.
+These bounds configure the CPU selector in the UI launch dialog; they are not enforced server-side for direct API
+requests to the local launcher.
+
+##### **min**
+
+- **Type:** Integer
+- **Default value:** 1
+- **Description:** Minimum number of CPUs selectable in the launch dialog.
+
+##### **default**
+
+- **Type:** Integer
+- **Default value:** 22
+- **Description:** Default number of CPUs pre-selected in the launch dialog.
+
+##### **max**
+
+- **Type:** Integer
+- **Default value:** 24
+- **Description:** Maximum number of CPUs selectable in the launch dialog.
+
+#### **time_limit**
+
+Time limit bounds (in hours) displayed in the UI launch dialog. Values must satisfy `1 <= min <= default <= max`.
+The local launcher does **not** enforce a runtime time limit: local simulations run until completion or manual
+cancellation.
+
+##### **min**
+
+- **Type:** Integer
+- **Default value:** 1
+- **Description:** Minimum job time limit selectable in the launch dialog (in hours).
+
+##### **default**
+
+- **Type:** Integer
+- **Default value:** 48
+- **Description:** Default job time limit pre-selected in the launch dialog (in hours).
+
+##### **max**
+
+- **Type:** Integer
+- **Default value:** 48
+- **Description:** Maximum job time limit selectable in the launch dialog (in hours).
+
+#### **binaries**
 
 - **Type:** Dictionary
 - **Default value:** {}
-- **Description:** Binary paths for various versions of the launcher. Example:
+- **Description:** Binary paths for various Antares solver versions (supports both legacy format like `880` and dotted
+  format like `9.2`). Example:
 
 ```yaml
 700: /home/john/Antares/antares_web_data/antares-solver/antares-8.0-solver
@@ -443,43 +626,43 @@ it is instantiated on shared servers using `slurm`.
 
 > NOTE: As you can see, you can use newer solver for older study version thanks to the solver retro-compatibility
 
-### **xpress_dir**
+#### **xpress_dir**
 
 - **Type:** str
 - **Default value:** None
-- **Description:** Path towards your xpress_dir. Needed if you want to launch a study with xpress. If the environment 
-variables "XPRESS_DIR" and "XPRESS" are set on your local environment it should work without setting them.
+- **Description:** Path towards your xpress_dir. Needed if you want to launch a study with xpress. If the environment
+  variables "XPRESSDIR" and "XPRESS" are set on your local environment it should work without setting them.
 
-### **local_workspace**
+#### **local_workspace**
 
 - **Type:** Path
 - **Default value:** `./local_workspace`
 - **Description:** Antares Web uses this directory to run the simulations.
 
-## **slurm**
+### **slurm** (`type: slurm`)
 
 SLURM (Simple Linux Utility for Resource Management) is used to interact with a remote environment (for Antares it's
 computing server) as a workload manager.
 
-### **local_workspace**
+#### **local_workspace**
 
 - **Type:** Path
-- **Default value:** Path
+- **Default value:** Path()
 - **Description:** Path to the local SLURM workspace
 
-### **username**
+#### **username**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** Username for SLURM to connect itself with SSH protocol to computing server.
 
-### **hostname**
+#### **hostname**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** IP address for SLURM to connect itself with SSH protocol to computing server.
 
-### **port**
+#### **port**
 
 - **Type:** Integer
 - **Default value:** 0
@@ -503,25 +686,25 @@ hostname: XX.XXX.XXX.XXX
 port: 22
 ```
 
-### **private_key_file**
+#### **private_key_file**
 
 - **Type:** Path
 - **Default value:** Path()
 - **Description:** SSH private key file. If you do not have one, you have to fill the `password` field.
 
-### **password**
+#### **password**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** SSH password for the remote server. You need it or a private key file for SLURM to connect itself.
 
-### **key_password**
+#### **key_password**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** An optional password to use to decrypt the key file, if it's encrypted
 
-### **default_wait_time**
+#### **default_wait_time**
 
 > NOTE: Deprecated as the app is launched with wait_mode=false*
 
@@ -530,47 +713,47 @@ port: 22
 - **Description:** Default delay (in seconds) of the SLURM loop checking the status of the tasks and recovering those
   completed in the loop. Often used value: 900 (15 minutes)
 
-### **default_time_limit**
+#### **default_time_limit**
 
 - **Type:** Integer
-- **Default value:** 0
-- **Description:** Time limit for SLURM jobs (in seconds). If a jobs exceed this time limit, SLURM kills the job and it
-  is considered failed. Often used value: 172800 (48 hours)
+- **Default value:** 172800 (48 hours)
+- **Description:** Default and maximum time limit for SLURM jobs (in seconds). If a job exceeds this limit, SLURM
+  terminates it and marks it as failed.
 
-### **enable_nb_cores_detection**
+#### **enable_nb_cores_detection**
 
 - **Type:** Boolean
 - **Default value:** false
 - **Description:** Enables detection of available CPUs for the solver (Not implemented yet).
 
-### **nb_cores**
+#### **nb_cores**
 
-#### **min**
+##### **min**
 
 - **Type:** Integer
 - **Default value:** 1
 - **Description:** Minimum amount of CPUs to use when launching a simulation.
 
-#### **default**
+##### **default**
 
 - **Type:** Integer
 - **Default value:** 22
 - **Description:** Default amount of CPUs to use when launching a simulation. The user can override this value in the
   launch dialog box.
 
-#### **max**
+##### **max**
 
 - **Type:** Integer
 - **Default value:** 24
 - **Description:** Maximum amount of CPUs to use when launching a simulation.
 
-### **default_json_db_name**
+#### **default_json_db_name**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** SLURM local DB name. Often used value : `launcher_db.json`
 
-### **slurm_script_path**
+#### **slurm_script_path**
 
 - **Type:** String
 - **Default value:** ""
@@ -579,7 +762,7 @@ port: 22
     - If SLURM is connected to `dev-server-name` (*recette* and *integration*), use this
       path: `/applis/antares/launchAntaresRec.sh`
 
-### **partition**
+#### **partition**
 
 - **Type:** String
 - **Default value:** ""
@@ -588,7 +771,7 @@ port: 22
   - If not specified, the default behavior is to allow the SLURM controller
     to select the default partition as designated by the system administrator.
 
-### **antares_versions_on_remote_server**
+#### **antares_versions_on_remote_server**
 
 - **Type:** List of String
 - **Default value:** []
@@ -615,11 +798,13 @@ launcher:
       key_password:
       default_wait_time: 900
       default_time_limit: 172800
-      default_n_cpu: 20
+      nb_cores:
+        min: 1
+        default: 20
+        max: 24
       default_json_db_name: launcher_db.json
       slurm_script_path: /applis/antares/launchAntares.sh
       partition: calin1
-      db_primary_key: name
       antares_versions_on_remote_server:
         - '610'
         - '700'
@@ -639,7 +824,7 @@ This section sets the configuration for the application logs.
 
 - **Type:** Path
 - **Default value:** None
-- **Description:** The path to the application log file. An often-used value is `.tmp/antarest.log`.
+- **Description:** The path to the application log file. An often-used value is `./tmp/antarest.log`.
 
 ## **json**
 
@@ -661,12 +846,38 @@ logging:
 
 - **Type:** String
 - **Default value:** ""
-- **Description:** The root path for FastAPI. To use a remote server, use `/api`, and for a local environment: `api`.
+- **Description:** The root path for FastAPI when the API is served behind a reverse proxy that adds a URL prefix for
+  clients (for example `"/api"`). It does **not** add any prefix to the routes served by FastAPI itself (use
+  `api_prefix` for that). See the [FastAPI behind a proxy documentation](https://fastapi.tiangolo.com/advanced/behind-a-proxy/).
 
 ```yaml
 # example for root_path settings
-root_path: "/{root_path}"
+root_path: "/api"
+```
 
+# api_prefix
+
+- **Type:** String
+- **Default value:** ""
+- **Description:** URL prefix under which the application serves all API routes (for example `"/api"`). Useful in
+  standalone deployments without a reverse proxy to expose the same URL paths as a proxied production setup.
+
+```yaml
+# example for api_prefix settings
+api_prefix: "/api"
+```
+
+# desktop_mode
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Enables desktop mode for local single-user installations. Restricts configured workspaces to
+  `default` only, exposes local filesystem drives (or `/` on Linux) for browsing, and adapts background workspace
+  scanning for desktop usage.
+
+```yaml
+# example for desktop_mode settings
+desktop_mode: false
 ```
 
 ## `Extra optional configuration`
@@ -674,7 +885,7 @@ root_path: "/{root_path}"
 # debug
 
 - **Type:** Boolean
-- **Default value:** false
+- **Default value:** true
 - **Description:** This flag determines whether the engine will log all the SQL statements it executes to the console.
   If you turn this on by setting it to `true`, you'll see a detailed log of the database queries.
 
@@ -741,9 +952,8 @@ tasks:
 
 - **Type:** List of Strings
 - **Default value:** []
-- **Description:** Services to enable when launching the application. Possible values, as defined by the `Module`
-  enum in `antarest/service_creator.py`: `watcher`, `matrix_gc`, `archive_worker`, `auto_archiver`, `blob_gc`,
-  `variable_view_gc`.
+- **Description:** Background services to run inside the application server. Possible values: `watcher`, `matrix_gc`,
+  `auto_archiver`, `blob_gc`, `variable_view_gc`.
 
 ```yaml
 #example for server settings
@@ -757,7 +967,8 @@ server:
 
 # redis
 
-This section is for the settings of Redis backend, which is used for managing the event bus and in-memory caching.
+This optional section configures the Redis backend, used for the event bus, caching, and Celery maintenance tasks.
+If omitted, Redis is disabled.
 
 ## **host**
 
@@ -784,21 +995,81 @@ redis:
   port: 9862
 ```
 
+# celery
+
+This optional section configures Celery for scheduled maintenance tasks (garbage collection, auto-archiving, workspace
+scanning, disk usage monitoring, and launcher load caching).
+
+If this section is omitted, `broker_url` and `result_backend` are automatically built from the `redis` section (using
+Redis database `1`). If you add a `celery` section to override any setting, specify `broker_url` and `result_backend`
+explicitly as well.
+
+## **broker_url**
+
+- **Type:** String
+- **Default value:** `""` (or automatically derived from `redis` when the `celery` section is omitted)
+- **Description:** Connection URL of the message broker used by Celery (for example `redis://localhost:6379/1`).
+
+## **result_backend**
+
+- **Type:** String
+- **Default value:** `""` (or automatically derived from `redis` when the `celery` section is omitted)
+- **Description:** Connection URL of the backend used to store Celery task results.
+
+## **result_expires**
+
+- **Type:** Integer
+- **Default value:** 86400 (corresponds to 24 hours)
+- **Description:** Time in seconds before stored Celery task results expire.
+
+```yaml
+# example for celery settings
+celery:
+  broker_url: "redis://localhost:6379/1"
+  result_backend: "redis://localhost:6379/1"
+  result_expires: 86400
+```
+
 # metrics
 
 This section may be used to enable and export application metrics.
 For now, only exposing metrics in prometheus format is supported.
 
-## prometheus
+## **prometheus**
 
-Enable the exposition of metrics in prometheus format at  `/metrics/` endpoint.
+- **Default value:** None (disabled)
+- **Description:** Enable the exposition of metrics in prometheus format at the `/metrics/` endpoint.
 
-The **multiprocess** option is required to gather metrics from multiple workers.
-If enabled, you **must** also define the environment variable `PROMETHEUS_MULTIPROC_DIR`,
-so that prometheus client can collect metrics from all workers.
+### **multiprocess**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Required to gather metrics from multiple workers.
+  If enabled, you **must** also define the environment variable `PROMETHEUS_MULTIPROC_DIR`,
+  so that prometheus client can collect metrics from all workers.
 
 ```yaml
 metrics:
   prometheus:
     multiprocess: true  # Enable prometheus multiprocess mode, to gather metrics from multiple workers.
 ```
+
+# Environment Variables
+
+In addition to the YAML configuration file, the following environment variables are used when running the application:
+
+## **ANTAREST_CONF**
+
+- **Description:** Path to the YAML configuration file. Required when running the production WSGI server (`gunicorn` /
+  `antarest.wsgi`), Celery maintenance workers and beat scheduler, or Alembic database migrations.
+
+## **ANTAREST_WORKER_ID**
+
+- **Default value:** `0`
+- **Description:** Integer identifier for each application worker process. Used to distinguish workers in logs,
+  metrics, and per-worker SLURM working directories.
+
+## **PROMETHEUS_MULTIPROC_DIR**
+
+- **Description:** Directory path used to aggregate Prometheus metrics across worker processes. Required when
+  `metrics.prometheus.multiprocess` is set to `true`.

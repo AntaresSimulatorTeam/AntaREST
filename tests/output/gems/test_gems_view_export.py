@@ -45,7 +45,7 @@ def _file_rows(output_dir: Path, file_name: str) -> pl.DataFrame:
 
 
 def test_scan_view_returns_the_rows_per_scenario(gems_views_output_dir: Path, views: list[GemsTaxonomyViews]) -> None:
-    query = GemsViewQuery("view_storage", HOUR, statistics=False)
+    query = GemsViewQuery("view_storage", HOUR, scenario=False)
     rows = scan_view(gems_views_output_dir, "my-output", views, query).collect()
     assert rows.columns == COLUMNS
     assert rows.height == 24
@@ -53,7 +53,7 @@ def test_scan_view_returns_the_rows_per_scenario(gems_views_output_dir: Path, vi
 
 
 def test_scan_view_returns_the_statistics(gems_views_output_dir: Path, views: list[GemsTaxonomyViews]) -> None:
-    query = GemsViewQuery("view_storage", YEAR, statistics=True)
+    query = GemsViewQuery("view_storage", YEAR, scenario=True)
     rows = scan_view(gems_views_output_dir, "my-output", views, query).collect()
     assert rows.height == rows["scenario_id"].null_count() == 16
     assert rows["scenario_stat"].unique().sort().to_list() == ["exp", "max", "min", "std"]
@@ -65,7 +65,7 @@ def test_scan_view_filters_locations_years_and_metrics(
     query = GemsViewQuery(
         "view_area",
         HOUR,
-        statistics=False,
+        scenario=False,
         metric_locations=["area1_node"],
         mc_years=[1],
         metric_ids=["OV_COST", "DTG_BY_TECHNOLOGY"],
@@ -80,7 +80,7 @@ def test_scan_view_filters_locations_years_and_metrics(
 def test_scan_view_of_a_year_not_simulated_has_no_rows(
     gems_views_output_dir: Path, views: list[GemsTaxonomyViews]
 ) -> None:
-    query = GemsViewQuery("view_area", HOUR, statistics=False, mc_years=[3])
+    query = GemsViewQuery("view_area", HOUR, scenario=False, mc_years=[3])
     rows = scan_view(gems_views_output_dir, "my-output", views, query).collect()
     assert rows.columns == COLUMNS
     assert rows.is_empty()
@@ -90,12 +90,28 @@ def test_scan_view_of_a_year_not_simulated_has_no_rows(
     ("query", "message"),
     [
         (
-            GemsViewQuery("view_area", HOUR, statistics=False, metric_locations=["area1_node", "nowhere", "AREA2"]),
+            GemsViewQuery("view_area", HOUR, scenario=False, metric_locations=["area1_node", "nowhere", "AREA2"]),
             "Locations 'AREA2', 'nowhere' not found in view 'view_area'",
         ),
         (
-            GemsViewQuery("view_area", HOUR, statistics=False, metric_ids=["OV_COST", "FAKE"]),
+            GemsViewQuery("view_area", HOUR, scenario=False, metric_ids=["OV_COST", "FAKE"]),
             "Metrics 'FAKE' not found in view 'view_area'",
+        ),
+        (
+            GemsViewQuery(
+                "view_area",
+                HOUR,
+                scenario=False,
+                metric_locations=["area1_node", "area2_node"],
+                metric_ids=["LOAD", "MISC_NDG", "RES_GENERATION"],
+            ),
+            "Metrics 'RES_GENERATION' not found in location 'area1_node' of view 'view_area'",
+        ),
+        (
+            GemsViewQuery(
+                "view_area", HOUR, scenario=False, metric_locations=["area2_node"], metric_ids=["LOAD", "MISC_NDG"]
+            ),
+            "Metrics 'MISC_NDG' not found in location 'area2_node' of view 'view_area'",
         ),
     ],
 )
