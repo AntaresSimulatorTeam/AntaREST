@@ -305,14 +305,16 @@ default:
 - **Type:** Integer
 - **Default value:** 3600 (corresponds to 1 hour)
 - **Description:** Time in seconds between maintenance passes archiving inactive studies and old file outputs.
-  Cannot be set at the same time as `auto_archive_cron` (which is used by default for scheduled Celery tasks).
+  Cannot be set at the same time as a non-empty `auto_archive_cron`. In Celery mode, `auto_archive_cron` has a
+  non-empty default and remains active unless explicitly cleared with `auto_archive_cron: ""`.
 
 ## **auto_archive_cron**
 
 - **Type:** String (5-field cron expression)
 - **Default value:** `"0 20-23,0-7 * * *"`
 - **Description:** Cron schedule for automatic archiving in Celery mode (by default, every hour between 20:00 and
-  07:00 UTC). Cannot be set at the same time as `auto_archive_sleeping_time`.
+  07:00 UTC). Cannot be set to a non-empty value at the same time as `auto_archive_sleeping_time`. Set to `""` to
+  disable cron scheduling and use `auto_archive_sleeping_time` instead.
 
 ## **auto_archive_dry_run**
 
@@ -452,8 +454,8 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 - **Type:** Integer
 - **Default value:** 300 (corresponds to 5 minutes)
-- **Description:** Fallback interval in seconds for workspace disk usage logging if `disk_usage_log_cron` is unset or
-  invalid (Celery mode).
+- **Description:** Fallback interval in seconds for workspace disk usage logging when `disk_usage_log_cron` is set to
+  `""` or invalid (Celery mode).
 
 ## **disk_space_analyzer_cron**
 
@@ -466,8 +468,8 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 - **Type:** Integer
 - **Default value:** 300 (corresponds to 5 minutes)
-- **Description:** Fallback interval in seconds for per-study disk space analysis if `disk_space_analyzer_cron` is unset
-  or invalid (Celery mode).
+- **Description:** Fallback interval in seconds for per-study disk space analysis when `disk_space_analyzer_cron` is set
+  to `""` or invalid (Celery mode).
 
 ## **study**
 
@@ -559,12 +561,14 @@ This section provides the launcher with specified options and defines the settin
 #### **nb_cores**
 
 Used only when `enable_nb_cores_detection` is `false`. Values must satisfy `1 <= min <= default <= max`.
+These bounds configure the CPU selector in the UI launch dialog; they are not enforced server-side for direct API
+requests to the local launcher.
 
 ##### **min**
 
 - **Type:** Integer
 - **Default value:** 1
-- **Description:** Minimum number of CPUs allowed when launching a simulation.
+- **Description:** Minimum number of CPUs selectable in the launch dialog.
 
 ##### **default**
 
@@ -576,29 +580,31 @@ Used only when `enable_nb_cores_detection` is `false`. Values must satisfy `1 <=
 
 - **Type:** Integer
 - **Default value:** 24
-- **Description:** Maximum number of CPUs allowed when launching a simulation.
+- **Description:** Maximum number of CPUs selectable in the launch dialog.
 
 #### **time_limit**
 
-Allowed job time limit bounds (in hours). Values must satisfy `1 <= min <= default <= max`.
+Time limit bounds (in hours) displayed in the UI launch dialog. Values must satisfy `1 <= min <= default <= max`.
+The local launcher does **not** enforce a runtime time limit: local simulations run until completion or manual
+cancellation.
 
 ##### **min**
 
 - **Type:** Integer
 - **Default value:** 1
-- **Description:** Minimum job time limit (in hours).
+- **Description:** Minimum job time limit selectable in the launch dialog (in hours).
 
 ##### **default**
 
 - **Type:** Integer
 - **Default value:** 48
-- **Description:** Default job time limit (in hours).
+- **Description:** Default job time limit pre-selected in the launch dialog (in hours).
 
 ##### **max**
 
 - **Type:** Integer
 - **Default value:** 48
-- **Description:** Maximum job time limit (in hours).
+- **Description:** Maximum job time limit selectable in the launch dialog (in hours).
 
 #### **binaries**
 
