@@ -8,12 +8,8 @@ to start the API:
 python3 antarest/main.py -c resources/application.yaml --auto-upgrade-db --no-front
 ```
 
-The `-c` option here describes the path towards the configuration `.yaml` file. If this option is 
-not fed to the program, it will to look for files in the following locations (in order):
-
-1. `./config.yaml`
-2. `../config.yaml`
-3. `$HOME/.antares/config.yaml`
+The `-c` option here describes the path towards the configuration `.yaml` file. If this option is
+not fed to the program, it defaults to `./config.yaml`.
 
 <br>
 In this documentation, you will have a global overview of the configuration 
@@ -67,8 +63,8 @@ service. The group names and their IDs are obtained from the LDAP directory.
 ### **url**
 
 - **Type:** String
-- **Default value:** ""
-- **Description:** External authentication URL. If you want to enable local authentication, you should write "".
+- **Default value:** None
+- **Description:** External authentication URL. If you want to enable local authentication, leave it unset (`None`) or set it to `""`.
 
 ### **default_group_role**
 
@@ -140,7 +136,7 @@ This section presents the configuration of application's database connection.
 
 - **Type:** Integer
 - **Default value:** 10
-- **Description:** The timeout (in seconds) for database connection creation.
+- **Description:** The timeout (in seconds) for database connection creation. *Not used for SQLite DB.*
 
 ## **pool_recycle**
 
@@ -291,6 +287,8 @@ default:
 - **Type:** Integer
 - **Default value:** 3600 (corresponds to 1 hour)
 - **Description:** Time in seconds between maintenance passes archiving inactive studies and old file outputs.
+  Cannot be configured together with `auto_archive_cron` (raises a validation error). In Celery mode,
+  `auto_archive_cron` takes precedence by default.
 
 ## **auto_archive_dry_run**
 
@@ -326,14 +324,16 @@ uncompressed in-study outputs. Outputs that remain zipped or are stored outside 
 
 - **Type:** Boolean
 - **Default value:** true
-- **Description:** If false, it will scan without any delay. Else, its delay will be the value of the
-  field `watcher_lock_delay`.
+- **Description:** Enables a startup filesystem lock preventing multiple watcher instances from starting within
+  `watcher_lock_delay` seconds of each other. If `false`, the watcher starts without acquiring the lock.
+  (The interval between workspace scans is controlled by `watcher_scan_sleeping_time`, not `watcher_lock_delay`.)
 
 ## **watcher_lock_delay**
 
 - **Type:** Integer
 - **Default value:** 10
-- **Description:** Seconds delay between two scans.
+- **Description:** Minimum time in seconds since the last watcher lock timestamp before another watcher instance is
+  allowed to acquire the startup lock (only used when `watcher_lock` is `true`).
 
 ## **download_default_expiration_timeout_minutes**
 
@@ -373,9 +373,9 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 ### **default_storage_type**
 
-- **Type:** OutputStorageType
-- **Default value:** OutputStorageType.IN_STUDY_FILE_TREE
-- **Description:** Type to use by when importing simulation results from the HP 
+- **Type:** String (`OutputStorageType`), possible values: `IN_STUDY_FILE_TREE` or `OUT_OF_STUDY_FILE_TREE`
+- **Default value:** `IN_STUDY_FILE_TREE`
+- **Description:** Storage type to use by default when importing simulation results from the HPC.
 
 ### **out_of_study**
 
@@ -383,7 +383,7 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 - **Type:** Path
 - **Default value:** `./outputs`
-- **Description:** Path containing all outputs using the OutputStorageType.OUT_OF_STUDY_FILE_TREE
+- **Description:** Path containing all outputs using `OUT_OF_STUDY_FILE_TREE`.
 
 ```yaml
 # example for storage settings
@@ -409,22 +409,28 @@ This section provides the launcher with specified options and defines the settin
 
 ## **default**
 
-- **Type:** String, possible values: `local` or `slurm`
+- **Type:** String
 - **Default value:** `local`
-- **Description:** Default launcher configuration, if set to `local` then the launcher is defined locally. Otherwise
-it is instantiated on shared servers using `slurm`.
+- **Description:** `id` of the default launcher configuration. Must match the `id` of one of the entries defined in
+  `launchers` (when `launchers` is provided).
 
-## **local**
+## **launchers**
 
-### **enable_nb_cores_detection**
+- **Type:** List of launcher configurations (`type: local` or `type: slurm`)
+- **Default value:** None
+- **Description:** List of configured launchers. Each entry has a `type` of either `local` or `slurm` (see below).
+
+### **local** (`type: local`)
+
+#### **enable_nb_cores_detection**
 
 - **Type:** Boolean
-- **Default value:** false
-- **Description:** Enables detection of available CPUs for the solver. If so, the default value used will be `max(1,
-  multiprocessing.cpu_count() - 2)`. Else, it will be 22. To maximize the solver's performance, it is recommended to
-  activate this option.
+- **Default value:** true
+- **Description:** Enables detection of available CPUs for the solver. If `true`, CPU core limits are automatically
+  detected with default `max(1, multiprocessing.cpu_count() - 2)`. If `false`, `nb_cores` is used (defaulting to 22).
+  To maximize the solver's performance, it is recommended to keep this option enabled.
 
-### **binaries**
+#### **binaries**
 
 - **Type:** Dictionary
 - **Default value:** {}
@@ -443,43 +449,43 @@ it is instantiated on shared servers using `slurm`.
 
 > NOTE: As you can see, you can use newer solver for older study version thanks to the solver retro-compatibility
 
-### **xpress_dir**
+#### **xpress_dir**
 
 - **Type:** str
 - **Default value:** None
-- **Description:** Path towards your xpress_dir. Needed if you want to launch a study with xpress. If the environment 
-variables "XPRESS_DIR" and "XPRESS" are set on your local environment it should work without setting them.
+- **Description:** Path towards your xpress_dir. Needed if you want to launch a study with xpress. If the environment
+  variables "XPRESSDIR" and "XPRESS" are set on your local environment it should work without setting them.
 
-### **local_workspace**
+#### **local_workspace**
 
 - **Type:** Path
 - **Default value:** `./local_workspace`
 - **Description:** Antares Web uses this directory to run the simulations.
 
-## **slurm**
+### **slurm** (`type: slurm`)
 
 SLURM (Simple Linux Utility for Resource Management) is used to interact with a remote environment (for Antares it's
 computing server) as a workload manager.
 
-### **local_workspace**
+#### **local_workspace**
 
 - **Type:** Path
-- **Default value:** Path
+- **Default value:** Path()
 - **Description:** Path to the local SLURM workspace
 
-### **username**
+#### **username**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** Username for SLURM to connect itself with SSH protocol to computing server.
 
-### **hostname**
+#### **hostname**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** IP address for SLURM to connect itself with SSH protocol to computing server.
 
-### **port**
+#### **port**
 
 - **Type:** Integer
 - **Default value:** 0
@@ -503,25 +509,25 @@ hostname: XX.XXX.XXX.XXX
 port: 22
 ```
 
-### **private_key_file**
+#### **private_key_file**
 
 - **Type:** Path
 - **Default value:** Path()
 - **Description:** SSH private key file. If you do not have one, you have to fill the `password` field.
 
-### **password**
+#### **password**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** SSH password for the remote server. You need it or a private key file for SLURM to connect itself.
 
-### **key_password**
+#### **key_password**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** An optional password to use to decrypt the key file, if it's encrypted
 
-### **default_wait_time**
+#### **default_wait_time**
 
 > NOTE: Deprecated as the app is launched with wait_mode=false*
 
@@ -530,47 +536,48 @@ port: 22
 - **Description:** Default delay (in seconds) of the SLURM loop checking the status of the tasks and recovering those
   completed in the loop. Often used value: 900 (15 minutes)
 
-### **default_time_limit**
+#### **default_time_limit**
 
 - **Type:** Integer
-- **Default value:** 0
-- **Description:** Time limit for SLURM jobs (in seconds). If a jobs exceed this time limit, SLURM kills the job and it
-  is considered failed. Often used value: 172800 (48 hours)
+- **Default value:** 172800 (48 hours)
+- **Description:** Time limit for SLURM jobs (in seconds). Converted internally to `time_limit` (in hours, with
+  `min=1` and `default=max=default_time_limit / 3600`). If a job exceeds this time limit, SLURM kills the job and it
+  is considered failed.
 
-### **enable_nb_cores_detection**
+#### **enable_nb_cores_detection**
 
 - **Type:** Boolean
 - **Default value:** false
 - **Description:** Enables detection of available CPUs for the solver (Not implemented yet).
 
-### **nb_cores**
+#### **nb_cores**
 
-#### **min**
+##### **min**
 
 - **Type:** Integer
 - **Default value:** 1
 - **Description:** Minimum amount of CPUs to use when launching a simulation.
 
-#### **default**
+##### **default**
 
 - **Type:** Integer
 - **Default value:** 22
 - **Description:** Default amount of CPUs to use when launching a simulation. The user can override this value in the
   launch dialog box.
 
-#### **max**
+##### **max**
 
 - **Type:** Integer
 - **Default value:** 24
 - **Description:** Maximum amount of CPUs to use when launching a simulation.
 
-### **default_json_db_name**
+#### **default_json_db_name**
 
 - **Type:** String
 - **Default value:** ""
 - **Description:** SLURM local DB name. Often used value : `launcher_db.json`
 
-### **slurm_script_path**
+#### **slurm_script_path**
 
 - **Type:** String
 - **Default value:** ""
@@ -579,7 +586,7 @@ port: 22
     - If SLURM is connected to `dev-server-name` (*recette* and *integration*), use this
       path: `/applis/antares/launchAntaresRec.sh`
 
-### **partition**
+#### **partition**
 
 - **Type:** String
 - **Default value:** ""
@@ -588,7 +595,7 @@ port: 22
   - If not specified, the default behavior is to allow the SLURM controller
     to select the default partition as designated by the system administrator.
 
-### **antares_versions_on_remote_server**
+#### **antares_versions_on_remote_server**
 
 - **Type:** List of String
 - **Default value:** []
@@ -615,11 +622,13 @@ launcher:
       key_password:
       default_wait_time: 900
       default_time_limit: 172800
-      default_n_cpu: 20
+      nb_cores:
+        min: 1
+        default: 20
+        max: 24
       default_json_db_name: launcher_db.json
       slurm_script_path: /applis/antares/launchAntares.sh
       partition: calin1
-      db_primary_key: name
       antares_versions_on_remote_server:
         - '610'
         - '700'
@@ -639,7 +648,7 @@ This section sets the configuration for the application logs.
 
 - **Type:** Path
 - **Default value:** None
-- **Description:** The path to the application log file. An often-used value is `.tmp/antarest.log`.
+- **Description:** The path to the application log file. An often-used value is `./tmp/antarest.log`.
 
 ## **json**
 
@@ -661,12 +670,13 @@ logging:
 
 - **Type:** String
 - **Default value:** ""
-- **Description:** The root path for FastAPI. To use a remote server, use `/api`, and for a local environment: `api`.
+- **Description:** The root path for FastAPI when the API is served behind a reverse proxy that adds a URL prefix for
+  clients (for example `"/api"`). It does **not** add any prefix to the routes served by FastAPI itself (use
+  `api_prefix` for that). See the [FastAPI behind a proxy documentation](https://fastapi.tiangolo.com/advanced/behind-a-proxy/).
 
 ```yaml
 # example for root_path settings
-root_path: "/{root_path}"
-
+root_path: "/api"
 ```
 
 ## `Extra optional configuration`
@@ -674,7 +684,7 @@ root_path: "/{root_path}"
 # debug
 
 - **Type:** Boolean
-- **Default value:** false
+- **Default value:** true
 - **Description:** This flag determines whether the engine will log all the SQL statements it executes to the console.
   If you turn this on by setting it to `true`, you'll see a detailed log of the database queries.
 
@@ -741,9 +751,10 @@ tasks:
 
 - **Type:** List of Strings
 - **Default value:** []
-- **Description:** Services to enable when launching the application. Possible values, as defined by the `Module`
-  enum in `antarest/service_creator.py`: `watcher`, `matrix_gc`, `archive_worker`, `auto_archiver`, `blob_gc`,
-  `variable_view_gc`.
+- **Description:** Services to enable when launching the application. Possible values (from the `Module` enum in
+  `antarest/service_creator.py`): `watcher`, `matrix_gc`, `auto_archiver`, `blob_gc`, `variable_view_gc`.
+  (`archive_worker` is also in `Module`, but is started via the `--module archive_worker` CLI option rather than
+  `server.services`.)
 
 ```yaml
 #example for server settings
@@ -757,7 +768,8 @@ server:
 
 # redis
 
-This section is for the settings of Redis backend, which is used for managing the event bus and in-memory caching.
+This optional section (default `None`) configures the Redis backend, which is used for managing the event bus,
+in-memory caching, and as the default broker and result backend (DB `1`) for Celery maintenance tasks.
 
 ## **host**
 
@@ -789,13 +801,18 @@ redis:
 This section may be used to enable and export application metrics.
 For now, only exposing metrics in prometheus format is supported.
 
-## prometheus
+## **prometheus**
 
-Enable the exposition of metrics in prometheus format at  `/metrics/` endpoint.
+- **Default value:** None (disabled)
+- **Description:** Enable the exposition of metrics in prometheus format at the `/metrics/` endpoint.
 
-The **multiprocess** option is required to gather metrics from multiple workers.
-If enabled, you **must** also define the environment variable `PROMETHEUS_MULTIPROC_DIR`,
-so that prometheus client can collect metrics from all workers.
+### **multiprocess**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Required to gather metrics from multiple workers.
+  If enabled, you **must** also define the environment variable `PROMETHEUS_MULTIPROC_DIR`,
+  so that prometheus client can collect metrics from all workers.
 
 ```yaml
 metrics:
