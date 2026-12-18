@@ -27,22 +27,37 @@ import { useTranslation } from "react-i18next";
 type ValidateResult = boolean | null | undefined;
 type Validate = (file: File) => ValidateResult | Promise<ValidateResult>;
 
-export interface UploadFileButtonProps {
-  studyId: Study["id"];
-  studyStorageMode: Study["storageMode"];
+type UploadTarget =
+  | {
+      studyId: Study["id"];
+      studyStorageMode: Study["storageMode"];
+      upload?: never;
+    }
+  | {
+      studyId?: never;
+      studyStorageMode?: never;
+      /**
+       * Uploads the file in place of the default study API call
+       * (e.g. the `mutateAsync` of a mutation hook that refreshes the affected queries).
+       */
+      upload: (params: { path: string; file: File }) => Promise<unknown>;
+    };
+
+export type UploadFileButtonProps = UploadTarget & {
   path: string | ((file: File) => string);
   children?: React.ReactNode;
   accept?: Accept;
   disabled?: boolean;
   onUploadSuccessful?: (file: File) => void;
   validate?: Validate;
-}
+};
 
 function UploadFileButton(props: UploadFileButtonProps) {
   const { t } = useTranslation();
   const {
     studyId,
     studyStorageMode,
+    upload,
     path,
     accept,
     disabled,
@@ -92,7 +107,9 @@ function UploadFileButton(props: UploadFileButtonProps) {
 
       const filePath = typeof path === "function" ? path(fileToUpload) : path;
 
-      if (studyStorageMode === "filesystem") {
+      if (upload) {
+        await upload({ path: filePath, file: fileToUpload });
+      } else if (studyStorageMode === "filesystem") {
         await uploadFile({
           studyId,
           path: filePath,

@@ -1,0 +1,62 @@
+/**
+ * Copyright (c) 2026, RTE (https://www.rte-france.com)
+ *
+ * See AUTHORS.txt
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This file is part of the Antares project.
+ */
+
+import { Box } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import ContentStatus from "./ContentStatus";
+import type { ViewerProps } from "./types";
+import ViewerHeader from "./ViewerHeader";
+
+function ImageViewer({ item, contentQueryOptions, actions, onDownload }: ViewerProps) {
+  const query = useQuery(contentQueryOptions);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!query.data) {
+      return;
+    }
+
+    const url = URL.createObjectURL(query.data);
+    setImageUrl(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [query.data]);
+
+  ////////////////////////////////////////////////////////////////
+  // JSX
+  ////////////////////////////////////////////////////////////////
+
+  return (
+    <>
+      <ViewerHeader name={item.name} onDownload={onDownload}>
+        {actions}
+      </ViewerHeader>
+      {imageUrl ? (
+        <Box
+          component="img"
+          src={imageUrl}
+          alt={item.name}
+          sx={{ objectFit: "contain", overflow: "auto", minHeight: 0 }}
+        />
+      ) : (
+        <ContentStatus query={query} />
+      )}
+    </>
+  );
+}
+
+export default ImageViewer;

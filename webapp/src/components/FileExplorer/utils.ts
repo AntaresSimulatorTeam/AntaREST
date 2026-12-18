@@ -36,10 +36,6 @@ export interface TreeItemInfo {
   data: TreeItemData;
 }
 
-export interface DataCompProps extends TreeItemInfo {
-  studyId: string;
-}
-
 ////////////////////////////////////////////////////////////////
 // Constants
 ////////////////////////////////////////////////////////////////
@@ -122,7 +118,7 @@ export function getTreeItemType(treeItem: TreeItemData): TreeItemType {
 }
 
 /**
- * Retrieves a tree item from the user resources tree based on the provided path segments.
+ * Retrieves a tree item from a files tree based on the provided path segments.
  *
  * @param pathSegments - The segments of the path to the desired tree item.
  * @param tree - The tree data to search within.
@@ -148,4 +144,37 @@ export function getTreeItem(
   const nextDirectory = tree.directories.find((dir) => dir.name === firstSegment);
 
   return nextDirectory ? getTreeItem(restSegments, nextDirectory) : undefined;
+}
+
+/**
+ * Gets the info of the tree item at the given path, falling back to the root folder
+ * when the path is empty or does not exist in the tree.
+ *
+ * @param tree - The files tree to search within.
+ * @param path - The path of the tree item, relative to the tree root.
+ * @param [rootName] - The name of the root folder.
+ * @returns The info of the tree item at the given path, or of the root folder.
+ */
+export function getTreeItemInfo(
+  tree: FilesTree,
+  path?: string,
+  rootName = ROOT_FOLDER_NAME,
+): TreeItemInfo {
+  const treeItem = path ? getTreeItem(path.split("/"), tree) : undefined;
+
+  if (path && treeItem !== undefined) {
+    return {
+      type: getTreeItemType(treeItem),
+      name: isTreeItemFolder(treeItem) ? treeItem.name : treeItem,
+      path,
+      data: treeItem,
+    };
+  }
+
+  return {
+    type: "folder",
+    name: rootName,
+    path: ROOT_FOLDER_PATH,
+    data: { ...tree, name: rootName },
+  };
 }
