@@ -62,15 +62,25 @@ Using the container entrypoint (`scripts/start.sh`):
 - **Multi-port mode** (`./scripts/start.sh --no-gunicorn`): starts `ANTARES_NB_WORKERS` independent single-worker
   processes listening on consecutive ports (`5000`, `5001`, ..., capped at `30`) for environments with an upstream load
   balancer.
+- **Writable `/logs` directory:** Both default Gunicorn configurations (`conf/gunicorn.py` and `conf/gunicorn-single.py`)
+  write access and error logs to `/logs/gunicorn.*.log`, and the container image does not create `/logs`. Mount a
+  writable `/logs` volume into the API container (or override the Gunicorn config to log to stdout/stderr).
 
-**Important:** In production, leave [`server.services`](./configuration.md#services) **empty**. Do not run embedded
-background services inside HTTP workers—use the dedicated Celery maintenance components instead.
+**Important:**
+
+- Leave [`server.services`](./configuration.md#services) **empty** in production. Do not run embedded background
+  services inside HTTP workers—use the dedicated Celery maintenance components instead.
+- `scripts/start.sh` and `conf/gunicorn.py` assign [`ANTAREST_WORKER_ID`](./configuration.md#antarest_worker_id) values
+  `1..N` **per container**, not globally across multiple API containers. When using a SLURM launcher, each worker stores
+  its job-tracking state in `<local_workspace>/workspace-<ANTAREST_WORKER_ID>`. Run a single multi-worker API container
+  per shared SLURM `local_workspace`—or, if running multiple API containers against the same `local_workspace`, use a
+  custom startup command that assigns stable, globally unique `ANTAREST_WORKER_ID` values across all containers.
 
 **Relevant configuration:**
 
 - [`ANTAREST_CONF`](./configuration.md#antarest_conf) *(env)*: path to the YAML configuration file (required).
 - [`ANTAREST_WORKER_ID`](./configuration.md#antarest_worker_id) *(env)*: unique worker integer ID (assigned
-  automatically by `scripts/start.sh` and `conf/gunicorn.py`).
+  automatically within a single container by `scripts/start.sh` and `conf/gunicorn.py`).
 - [`security`](./configuration.md#security): set `disabled: false`, a strong `jwt.key`, `login.admin.pwd`, and
   optionally [`external_auth`](./configuration.md#external_auth).
 - [`server`](./configuration.md#server): `worker_threadpool_size` and empty `services: []`.
@@ -91,7 +101,8 @@ tracking, and (when enabled) database-mode studies. PostgreSQL is required for m
 
 **Pre-start initialization (`scripts/pre-start.sh`):**
 
-Run **once** before starting new application instances during an initial deployment or upgrade:
+Stop all existing API server instances before running `scripts/pre-start.sh`, then run it **once** prior to starting
+the new instances:
 
 ```shell
 export ANTAREST_CONF=/path/to/application.yaml
@@ -102,14 +113,19 @@ This script performs two steps:
 
 1. Applies pending database schema migrations (`alembic upgrade head`). See [Database Management](./database.md) for
    details on migrations and rollbacks.
-2. Marks any background tasks interrupted by a previous shutdown as `FAILED`
-   (`python antarest/tools/admin.py fix-tasks-status -c "$ANTAREST_CONF"`).
+2. Marks **all** `RUNNING` and `PENDING` background tasks in the database as `FAILED`
+   (`python antarest/tools/admin.py fix-tasks-status -c "$ANTAREST_CONF"`). Because this updates every active task
+   unconditionally, running `scripts/pre-start.sh` during a rolling upgrade while older API instances are still serving
+   traffic would mark their in-progress tasks as failed. For zero-downtime / rolling upgrades, run only
+   `alembic upgrade head` instead of the full pre-start script.
 
 **Relevant configuration:**
 
 - [`db`](./configuration.md#db):
   - `url`: PostgreSQL connection URL used by the application at runtime.
-  - `admin_url`: optional elevated PostgreSQL URL used when running schema migrations.
+  - `admin_url`: PostgreSQL URL used for schema migrations and **required** by `scripts/pre-start.sh` (`admin.py` fails
+    if `admin_url` is unset). May be set to the same value as `url` if that database user already has sufficient
+    privileges.
   - Connection pooling: tune `pool_size`, `pool_max_overflow`, `pool_recycle`, `pool_pre_ping`, `pool_use_lifo`, and
     `db_connect_timeout` to fit your worker count and PostgreSQL connection limits. Keep `pool_use_null: false`.
 
@@ -128,8 +144,13 @@ Redis is **required** whenever running more than one API worker or using Celery 
 
 **Relevant configuration:**
 
-- [`redis`](./configuration.md#redis): `host`, `port`, and `password`.
-- [`celery`](./configuration.md#celery): optional overrides for `broker_url`, `result_backend`, and `result_expires`.
+- [`redis`](./configuration.md#redis): `host`, `port`, and `password`. Note that the automatically derived Celery Redis
+  URL does not percent-encode `redis.password`; if your password contains URL-reserved characters (such as `#`, `@`,
+  `:`, or `/`), configure `celery.broker_url` and `celery.result_backend` explicitly with a percent-encoded password.
+- [`celery`](./configuration.md#celery): optional section to customize `broker_url`, `result_backend`, and
+  `result_expires`. Whenever a `celery` section is present in YAML (even if only to change `result_expires`), you
+  **must** explicitly set both `broker_url` and `result_backend` as well—otherwise they remain empty instead of being
+  derived from `redis`.
 
 ---
 
@@ -220,20 +241,26 @@ permissions.
 
 ### 7. Simulation Launchers
 
-**Role:** Executes Antares Simulator studies. Production deployments typically submit jobs over SSH to one or more
-remote **SLURM** HPC clusters, though a **local** launcher can also be configured if Antares Simulator binaries are
-available on the server.
+**Role:** Executes Antares Simulator studies. Multi-worker production deployments must use one or more remote **SLURM**
+HPC launchers over SSH.
+
+> **Note:** The `local` launcher tracks running solver subprocesses in-memory per worker and is only supported in
+> single-worker deployments. In a multi-worker setup, cancelling a local job routed to a different worker marks the job
+> as failed without stopping the solver process.
 
 **Operational notes for SLURM:**
 
 - Mount the SSH private key (if using key authentication) and a persistent `local_workspace` directory on the API server
   for job staging and logs.
+- Ensure every API worker sharing a SLURM `local_workspace` has a unique
+  [`ANTAREST_WORKER_ID`](./configuration.md#antarest_worker_id) (see [Web API Server](#2-web-api-server)).
 - Ensure the Celery Worker can also reach the SLURM login node over SSH if you use periodic launcher load caching.
 
 **Relevant configuration:**
 
 - [`launcher`](./configuration.md#launcher): `default`, `launchers` list ([`slurm`](./configuration.md#slurm-type-slurm)
-  and/or [`local`](./configuration.md#local-type-local)), and cache refresh intervals.
+  for multi-worker production; [`local`](./configuration.md#local-type-local) for single-worker deployments only), and
+  cache refresh intervals.
 
 ---
 
@@ -248,7 +275,7 @@ the network.
 **How to run:**
 
 ```shell
-python antarest/worker/archive_worker_service.py \
+python -m antarest.worker.archive_worker_main \
   -c /path/to/application.yaml \
   -w <workspace_name> \
   -l <local_root_path>
@@ -294,15 +321,18 @@ at `/metrics/` and outputs ECS-formatted JSON logs for centralized log aggregati
    and `resources/deploy/config.prod.yaml` for a starting point) and verify:
    - `debug: false` and `desktop_mode: false`
    - `security.disabled: false` with a strong `jwt.key` and `login.admin.pwd`
+   - `db.url` and `db.admin_url` configured (required by `scripts/pre-start.sh`)
    - `server.services: []` (empty)
-   - `redis` configured
+   - `redis` configured (and explicit `celery.broker_url` / `celery.result_backend` if `redis.password` has
+     URL-reserved characters or if you define a `celery` section)
    - `root_path: "/api"` if served behind a reverse proxy under `/api/`
-4. **Initialize / migrate the database:** run `./scripts/pre-start.sh` once with `ANTAREST_CONF` set.
+4. **Initialize / migrate the database:** stop existing API server instances, then run `./scripts/pre-start.sh` once
+   with `ANTAREST_CONF` set (or run only `alembic upgrade head` during a rolling upgrade).
 5. **Start the backend services:**
-   - Web API server (`./scripts/start.sh` or `./scripts/start.sh --no-gunicorn`)
+   - Web API server (`./scripts/start.sh` or `./scripts/start.sh --no-gunicorn`) with a writable `/logs` mount
    - **One** Celery Beat scheduler (`./scripts/start.sh celery-beat`)
    - One or more Celery Workers (`./scripts/start.sh celery-worker`)
-   - Any optional Remote Archive Workers
+   - Any optional Remote Archive Workers (`python -m antarest.worker.archive_worker_main ...`)
 6. **Start the reverse proxy:** configure Nginx (or equivalent) to serve `webapp/dist` + `/config.json` and proxy
    `/api/` (HTTP + WebSockets) to the Web API server.
 7. **Verify the deployment:** confirm login works in the browser, WebSocket notifications connect, `/metrics/` responds
