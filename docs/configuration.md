@@ -64,7 +64,7 @@ service. The group names and their IDs are obtained from the LDAP directory.
 
 - **Type:** String
 - **Default value:** None
-- **Description:** External authentication URL. If you want to enable local authentication, leave it unset (`None`) or set it to `""`.
+- **Description:** External authentication URL. Leave unset or empty to use local authentication.
 
 ### **default_group_role**
 
@@ -287,8 +287,7 @@ default:
 - **Type:** Integer
 - **Default value:** 3600 (corresponds to 1 hour)
 - **Description:** Time in seconds between maintenance passes archiving inactive studies and old file outputs.
-  Cannot be configured together with `auto_archive_cron` (raises a validation error). In Celery mode,
-  `auto_archive_cron` takes precedence by default.
+  Cannot be set at the same time as `auto_archive_cron` (which is used by default for scheduled Celery tasks).
 
 ## **auto_archive_dry_run**
 
@@ -324,16 +323,15 @@ uncompressed in-study outputs. Outputs that remain zipped or are stored outside 
 
 - **Type:** Boolean
 - **Default value:** true
-- **Description:** Enables a startup filesystem lock preventing multiple watcher instances from starting within
-  `watcher_lock_delay` seconds of each other. If `false`, the watcher starts without acquiring the lock.
-  (The interval between workspace scans is controlled by `watcher_scan_sleeping_time`, not `watcher_lock_delay`.)
+- **Description:** Prevents multiple watcher instances from starting within `watcher_lock_delay` seconds of each other.
+  Set to `false` to disable this safeguard.
 
 ## **watcher_lock_delay**
 
 - **Type:** Integer
 - **Default value:** 10
-- **Description:** Minimum time in seconds since the last watcher lock timestamp before another watcher instance is
-  allowed to acquire the startup lock (only used when `watcher_lock` is `true`).
+- **Description:** Cooldown period (in seconds) before another watcher instance is allowed to start when
+  `watcher_lock` is `true`.
 
 ## **download_default_expiration_timeout_minutes**
 
@@ -373,7 +371,7 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 
 ### **default_storage_type**
 
-- **Type:** String (`OutputStorageType`), possible values: `IN_STUDY_FILE_TREE` or `OUT_OF_STUDY_FILE_TREE`
+- **Type:** String, possible values: `IN_STUDY_FILE_TREE` or `OUT_OF_STUDY_FILE_TREE`
 - **Default value:** `IN_STUDY_FILE_TREE`
 - **Description:** Storage type to use by default when importing simulation results from the HPC.
 
@@ -426,9 +424,8 @@ This section provides the launcher with specified options and defines the settin
 
 - **Type:** Boolean
 - **Default value:** true
-- **Description:** Enables detection of available CPUs for the solver. If `true`, CPU core limits are automatically
-  detected with default `max(1, multiprocessing.cpu_count() - 2)`. If `false`, `nb_cores` is used (defaulting to 22).
-  To maximize the solver's performance, it is recommended to keep this option enabled.
+- **Description:** Automatically detects the available CPUs on the host (defaulting to the host CPU count minus 2,
+  minimum 1). If `false`, `nb_cores` is used instead (defaulting to 22). Keeping this option enabled is recommended.
 
 #### **binaries**
 
@@ -540,9 +537,8 @@ port: 22
 
 - **Type:** Integer
 - **Default value:** 172800 (48 hours)
-- **Description:** Time limit for SLURM jobs (in seconds). Converted internally to `time_limit` (in hours, with
-  `min=1` and `default=max=default_time_limit / 3600`). If a job exceeds this time limit, SLURM kills the job and it
-  is considered failed.
+- **Description:** Default and maximum time limit for SLURM jobs (in seconds). If a job exceeds this limit, SLURM
+  terminates it and marks it as failed.
 
 #### **enable_nb_cores_detection**
 
@@ -751,10 +747,8 @@ tasks:
 
 - **Type:** List of Strings
 - **Default value:** []
-- **Description:** Services to enable when launching the application. Possible values (from the `Module` enum in
-  `antarest/service_creator.py`): `watcher`, `matrix_gc`, `auto_archiver`, `blob_gc`, `variable_view_gc`.
-  (`archive_worker` is also in `Module`, but is started via the `--module archive_worker` CLI option rather than
-  `server.services`.)
+- **Description:** Background services to run inside the application server. Possible values: `watcher`, `matrix_gc`,
+  `auto_archiver`, `blob_gc`, `variable_view_gc`.
 
 ```yaml
 #example for server settings
@@ -768,8 +762,8 @@ server:
 
 # redis
 
-This optional section (default `None`) configures the Redis backend, which is used for managing the event bus,
-in-memory caching, and as the default broker and result backend (DB `1`) for Celery maintenance tasks.
+This optional section configures the Redis backend, used for the event bus, caching, and Celery maintenance tasks.
+If omitted, Redis is disabled.
 
 ## **host**
 
