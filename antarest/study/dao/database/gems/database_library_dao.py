@@ -101,7 +101,7 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
             model_variables.setdefault(model_variables_row.model_id, []).append(
                 {
                     "id": model_variables_row.id,
-                    "type": model_variables_row.type,
+                    "variable_type": model_variables_row.variable_type,
                     "lower_bound": model_variables_row.lower_bound,
                     "upper_bound": model_variables_row.upper_bound,
                 }

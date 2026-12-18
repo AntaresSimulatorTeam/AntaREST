@@ -15,7 +15,7 @@ from typing import Self
 
 from pydantic import ConfigDict, Field, field_serializer, model_validator
 
-from antarest.core.serde import AntaresBaseModel
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 # GEMS supports UTC with time zone offsets, ex: 2025-01-01 00:00:00+01:00
 # On our side we do not and assume every given date as an offset of 0.
@@ -27,7 +27,7 @@ def get_calendar_datetime_format() -> str:
     return _DATETIME_FORMAT
 
 
-class _GemsCalendarData(AntaresBaseModel):
+class _GemsCalendarData(GemsBaseModel):
     """
     Data entry representing a row of the GEMS calendar.
     """
@@ -43,7 +43,7 @@ class _GemsCalendarData(AntaresBaseModel):
         return v.strftime(_DATETIME_FORMAT)
 
 
-class GemsCalendar(AntaresBaseModel):
+class GemsCalendar(GemsBaseModel):
     """
     Pydantic object representing a GEMS calendar.
     """
