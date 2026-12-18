@@ -25,7 +25,16 @@ type of data and the default values, and descriptions of those fields.
 - [Launcher](#launcher)
 - [Logging](#logging)
 - [Root Path](#root_path)
-- [Optional sections](#debug)
+- [API Prefix](#api_prefix)
+- [Desktop Mode](#desktop_mode)
+- [Debug](#debug)
+- [Cache](#cache)
+- [Tasks](#tasks)
+- [Server](#server)
+- [Redis](#redis)
+- [Celery](#celery)
+- [Metrics](#metrics)
+- [Environment Variables](#environment-variables)
 
 # security
 
@@ -208,12 +217,19 @@ The following section configuration parameters define the application paths and 
 - **Default value:** `./archives`
 - **Description:** The directory for archived (zipped) studies.
 
+## **archive_format**
+
+- **Type:** String, possible values: `.zip` or `.7z`
+- **Default value:** `.zip`
+- **Description:** Compression format used when archiving studies. Using `.7z` requires the `7z` command-line tool to be
+  installed on the server.
+
 ## **workspaces**
 
 - **Type:** Dictionary
 - **Default value:** {}
 - **Description:** Different workspaces where the application expects to find studies. Keys = Folder names, Values =
-  WorkspaceConfig object. Such an object has 4 fields:
+  workspace settings with 4 fields:
     - `groups`: List of groups corresponding to the workspace (default [])
     - `path`: Path of the workspace (default `Path()`)
     - `filter_in`: List of regex. If a folder does not contain a file whose name matches one of the regex, it's not
@@ -222,6 +238,8 @@ The following section configuration parameters define the application paths and 
       default [])
 
 > NOTE: If a directory is to be ignored by the watcher, place a file named `AW_NO_SCAN` inside.
+> Workspace paths must not overlap (one workspace cannot be located inside another). When `desktop_mode` is enabled,
+> only the `default` workspace may be configured.
 
 Examples:
 
@@ -287,7 +305,16 @@ default:
 - **Type:** Integer
 - **Default value:** 3600 (corresponds to 1 hour)
 - **Description:** Time in seconds between maintenance passes archiving inactive studies and old file outputs.
-  Cannot be set at the same time as `auto_archive_cron` (which is used by default for scheduled Celery tasks).
+  Cannot be set at the same time as a non-empty `auto_archive_cron`. In Celery mode, `auto_archive_cron` has a
+  non-empty default and remains active unless explicitly cleared with `auto_archive_cron: ""`.
+
+## **auto_archive_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 20-23,0-7 * * *"`
+- **Description:** Cron schedule for automatic archiving in Celery mode (by default, every hour between 20:00 and
+  07:00 UTC). Cannot be set to a non-empty value at the same time as `auto_archive_sleeping_time`. Set to `""` to
+  disable cron scheduling and use `auto_archive_sleeping_time` instead.
 
 ## **auto_archive_dry_run**
 
@@ -333,6 +360,19 @@ uncompressed in-study outputs. Outputs that remain zipped or are stored outside 
 - **Description:** Cooldown period (in seconds) before another watcher instance is allowed to start when
   `watcher_lock` is `true`.
 
+## **watcher_scan_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 900 (corresponds to 15 minutes)
+- **Description:** Time in seconds between workspace scans that discover studies on disk and synchronize them with the
+  database.
+
+## **watcher_scan_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, scans workspaces and logs discovered studies without updating the database (Celery mode).
+
 ## **download_default_expiration_timeout_minutes**
 
 - **Type:** Integer
@@ -366,6 +406,80 @@ It doesn't impact users as it's for internal usage only, matrices will be displa
 - **Type:** Boolean
 - **Default value:** false
 - **Description:** If `true`, blobs will never be removed. Else, the ones that are unused will.
+
+## **variable_view_gc_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 3600 (corresponds to 1 hour)
+- **Description:** Time in seconds between cleanup passes removing expired cached output variable views.
+
+## **variable_view_gc_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, reports expired output variable views without deleting them.
+
+## **variable_view_gc_retention_days**
+
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Number of days since last access before cached output variable views become eligible for deletion.
+
+## **tasks_gc_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 86400 (corresponds to 1 day)
+- **Description:** Time in seconds between cleanup passes purging old background task records (Celery mode).
+
+## **tasks_gc_dry_run**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** If `true`, reports old background tasks eligible for cleanup without deleting them (Celery mode).
+
+## **tasks_gc_retention_days**
+
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Number of days after creation before background task records are deleted (Celery mode).
+
+## **disk_usage_log_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 * * * *"`
+- **Description:** Cron schedule for logging workspace disk usage and updating disk usage metrics (by default, every
+  hour; Celery mode).
+
+## **disk_usage_log_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 300 (corresponds to 5 minutes)
+- **Description:** Fallback interval in seconds for workspace disk usage logging when `disk_usage_log_cron` is set to
+  `""` or invalid (Celery mode).
+
+## **disk_space_analyzer_cron**
+
+- **Type:** String (5-field cron expression)
+- **Default value:** `"0 1 * * *"`
+- **Description:** Cron schedule for computing per-study disk space usage for managed studies (by default, daily at
+  01:00 UTC; Celery mode).
+
+## **disk_space_analyzer_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 300 (corresponds to 5 minutes)
+- **Description:** Fallback interval in seconds for per-study disk space analysis when `disk_space_analyzer_cron` is set
+  to `""` or invalid (Celery mode).
+
+## **study**
+
+### **storage**
+
+#### **database_mode_enabled**
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Enables storing studies in the database in addition to file-based study storage.
 
 ## **output**
 
@@ -412,11 +526,28 @@ This section provides the launcher with specified options and defines the settin
 - **Description:** `id` of the default launcher configuration. Must match the `id` of one of the entries defined in
   `launchers` (when `launchers` is provided).
 
+## **launcher_cache_sleeping_time**
+
+- **Type:** Integer
+- **Default value:** 30
+- **Description:** Interval in seconds at which the Celery maintenance worker refreshes cached launcher load information.
+
+## **launcher_cache_validity_time**
+
+- **Type:** Duration (seconds, or ISO 8601 duration such as `PT10M`)
+- **Default value:** 600 (10 minutes)
+- **Description:** Maximum age of cached launcher load information before the application falls back to querying the
+  launcher directly.
+
 ## **launchers**
 
 - **Type:** List of launcher configurations (`type: local` or `type: slurm`)
 - **Default value:** None
-- **Description:** List of configured launchers. Each entry has a `type` of either `local` or `slurm` (see below).
+- **Description:** List of configured launchers. Every entry requires the following common fields, followed by the
+  fields specific to its `type` (`local` or `slurm`):
+    - `id` (String, required): Unique identifier for this launcher (referenced by `launcher.default` and API calls).
+    - `name` (String, required): Display name shown to users in the UI.
+    - `type` (String, required): Launcher backend type (`local` or `slurm`).
 
 ### **local** (`type: local`)
 
@@ -427,11 +558,60 @@ This section provides the launcher with specified options and defines the settin
 - **Description:** Automatically detects the available CPUs on the host (defaulting to the host CPU count minus 2,
   minimum 1). If `false`, `nb_cores` is used instead (defaulting to 22). Keeping this option enabled is recommended.
 
+#### **nb_cores**
+
+Used only when `enable_nb_cores_detection` is `false`. Values must satisfy `1 <= min <= default <= max`.
+These bounds configure the CPU selector in the UI launch dialog; they are not enforced server-side for direct API
+requests to the local launcher.
+
+##### **min**
+
+- **Type:** Integer
+- **Default value:** 1
+- **Description:** Minimum number of CPUs selectable in the launch dialog.
+
+##### **default**
+
+- **Type:** Integer
+- **Default value:** 22
+- **Description:** Default number of CPUs pre-selected in the launch dialog.
+
+##### **max**
+
+- **Type:** Integer
+- **Default value:** 24
+- **Description:** Maximum number of CPUs selectable in the launch dialog.
+
+#### **time_limit**
+
+Time limit bounds (in hours) displayed in the UI launch dialog. Values must satisfy `1 <= min <= default <= max`.
+The local launcher does **not** enforce a runtime time limit: local simulations run until completion or manual
+cancellation.
+
+##### **min**
+
+- **Type:** Integer
+- **Default value:** 1
+- **Description:** Minimum job time limit selectable in the launch dialog (in hours).
+
+##### **default**
+
+- **Type:** Integer
+- **Default value:** 48
+- **Description:** Default job time limit pre-selected in the launch dialog (in hours).
+
+##### **max**
+
+- **Type:** Integer
+- **Default value:** 48
+- **Description:** Maximum job time limit selectable in the launch dialog (in hours).
+
 #### **binaries**
 
 - **Type:** Dictionary
 - **Default value:** {}
-- **Description:** Binary paths for various versions of the launcher. Example:
+- **Description:** Binary paths for various Antares solver versions (supports both legacy format like `880` and dotted
+  format like `9.2`). Example:
 
 ```yaml
 700: /home/john/Antares/antares_web_data/antares-solver/antares-8.0-solver
@@ -675,6 +855,31 @@ logging:
 root_path: "/api"
 ```
 
+# api_prefix
+
+- **Type:** String
+- **Default value:** ""
+- **Description:** URL prefix under which the application serves all API routes (for example `"/api"`). Useful in
+  standalone deployments without a reverse proxy to expose the same URL paths as a proxied production setup.
+
+```yaml
+# example for api_prefix settings
+api_prefix: "/api"
+```
+
+# desktop_mode
+
+- **Type:** Boolean
+- **Default value:** false
+- **Description:** Enables desktop mode for local single-user installations. Restricts configured workspaces to
+  `default` only, exposes local filesystem drives (or `/` on Linux) for browsing, and adapts background workspace
+  scanning for desktop usage.
+
+```yaml
+# example for desktop_mode settings
+desktop_mode: false
+```
+
 ## `Extra optional configuration`
 
 # debug
@@ -790,6 +995,41 @@ redis:
   port: 9862
 ```
 
+# celery
+
+This optional section configures Celery for scheduled maintenance tasks (garbage collection, auto-archiving, workspace
+scanning, disk usage monitoring, and launcher load caching).
+
+If this section is omitted, `broker_url` and `result_backend` are automatically built from the `redis` section (using
+Redis database `1`). If you add a `celery` section to override any setting, specify `broker_url` and `result_backend`
+explicitly as well.
+
+## **broker_url**
+
+- **Type:** String
+- **Default value:** `""` (or automatically derived from `redis` when the `celery` section is omitted)
+- **Description:** Connection URL of the message broker used by Celery (for example `redis://localhost:6379/1`).
+
+## **result_backend**
+
+- **Type:** String
+- **Default value:** `""` (or automatically derived from `redis` when the `celery` section is omitted)
+- **Description:** Connection URL of the backend used to store Celery task results.
+
+## **result_expires**
+
+- **Type:** Integer
+- **Default value:** 86400 (corresponds to 24 hours)
+- **Description:** Time in seconds before stored Celery task results expire.
+
+```yaml
+# example for celery settings
+celery:
+  broker_url: "redis://localhost:6379/1"
+  result_backend: "redis://localhost:6379/1"
+  result_expires: 86400
+```
+
 # metrics
 
 This section may be used to enable and export application metrics.
@@ -813,3 +1053,23 @@ metrics:
   prometheus:
     multiprocess: true  # Enable prometheus multiprocess mode, to gather metrics from multiple workers.
 ```
+
+# Environment Variables
+
+In addition to the YAML configuration file, the following environment variables are used when running the application:
+
+## **ANTAREST_CONF**
+
+- **Description:** Path to the YAML configuration file. Required when running the production WSGI server (`gunicorn` /
+  `antarest.wsgi`), Celery maintenance workers and beat scheduler, or Alembic database migrations.
+
+## **ANTAREST_WORKER_ID**
+
+- **Default value:** `0`
+- **Description:** Integer identifier for each application worker process. Used to distinguish workers in logs,
+  metrics, and per-worker SLURM working directories.
+
+## **PROMETHEUS_MULTIPROC_DIR**
+
+- **Description:** Directory path used to aggregate Prometheus metrics across worker processes. Required when
+  `metrics.prometheus.multiprocess` is set to `true`.
