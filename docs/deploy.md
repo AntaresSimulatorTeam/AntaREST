@@ -1,70 +1,344 @@
-# Deployments
+# Production Deployment Guide
 
-This application can be used in two modes:
+This guide describes how to deploy Antares Web in a multi-worker production environment. For running Antares Web locally
+from source, see [Build from source](./installation.md).
 
-- a production dockerized environment
-- a local desktop application
+## Architecture Overview
 
-## Production server deployment
+A production deployment separates web serving, stateful services, scheduled maintenance, and simulation execution into
+distinct components:
 
-The production server deployment uses `docker` and `docker-compose` to run the following containers:
+```text
+                         +-----------------------------+
+  Users / API clients -->|  Reverse Proxy (e.g. Nginx) |
+                         |  - Serves static frontend   |
+                         |  - Proxies /api/ + WS       |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         |    Web API Server (xN)      |------+
+                         |  Gunicorn + Uvicorn workers |      |
+                         +---+----------+----------+---+      | SSH
+                             |          |          |          v
+                     +-------+    +-----+----+     |   +--------------+
+                     v            v          |     |   | SLURM / HPC  |
+              +------------+ +---------+     |     |   |   Cluster    |
+              | PostgreSQL | |  Redis  |     |     |   +--------------+
+              +------------+ +----+----+     |     |
+                     ^            ^          |     |
+                     |            |          |     |
+            +--------+------------+----+     |     |
+            |                          |     |     |
+  +---------+--------+     +-----------+--+  |     |
+  |  Celery Worker   |     | Celery Beat  |  |     |
+  | (maintenance     |     | (scheduler,  |  |     |
+  |  execution)      |     |  1 instance) |  |     |
+  +---------+--------+     +--------------+  |     |
+            |                                |     |
+            +----------------+---------------+     |
+                             v                     |
+                 +------------------------+        |
+                 |  Shared File Storage   |<-------+
+                 |  (workspaces, matrices,|
+                 |   blobs, archives...)  |
+                 +------------------------+
+```
 
-- antarest: the web application workers
-- antarest-watcher: the workspace scanner worker
-- antarest-matrix-gc: the matrices garbage collector worker 
-- redis: the cache that allows the multiple application server workers to synchronize
-- postgresql: the database
-- nginx: the web server front end (can be used to set up ssl)
+All backend components (API server, pre-start job, Celery Beat, Celery Worker) are built from the same container image
+(`Dockerfile`) and share the same YAML configuration file, pointed to by the
+[`ANTAREST_CONF`](./configuration.md#antarest_conf) environment variable.
 
-The following example shows how to deploy this simple base environment.
+---
 
-### Example deployment steps
+## Core Components
 
-Requirements:
+### 1. Reverse Proxy and Web Frontend
 
-- a linux host
-- docker
-- docker-compose
+**Role:** Terminates TLS, serves the static React frontend (`webapp/dist`), and forwards API HTTP and WebSocket
+requests to the Web API server.
 
-These steps should work on any linux system with docker and docker-compose installed.
+**Operational requirements:**
 
-1. First, the steps 1 and 3 of the [quick start build](./installation.md#quick-start) must have been done. So this guide will assume that you have previously cloned the [code repository](https://github.com/AntaresSimulatorTeam/AntaREST),
-   the frontend built and that your working directory is at the root of the project.
+- Serve the built frontend files from `webapp/dist` with SPA fallback to `/index.html`.
+- Serve a `/config.json` file telling the browser where to reach the API and WebSocket endpoints (see
+  `resources/deploy/web.config.json`):
+  ```json
+  {
+    "restEndpoint": "/api",
+    "wsEndpoint": "/api/ws"
+  }
+  ```
+- Proxy `/api/` to the API server with:
+  - WebSocket upgrade headers (`Upgrade` and `Connection`) for `/api/ws`.
+  - A large body size limit (for example `1G` in Nginx) to allow uploading study archives.
+  - An extended read timeout (for example `1200s`) for long-running imports, exports, and operations.
+- See `resources/deploy/nginx.conf` for a reference Nginx configuration.
 
-2. Then download and unzip AntaresSimulator binaries:
+**Relevant configuration:**
 
-   ```shell
-   wget https://github.com/AntaresSimulatorTeam/Antares_Simulator/releases/download/v8.8.17/antares-8.8.17-Ubuntu-22.04.tar.gz
-   tar xzf antares-8.8.17-Ubuntu-22.04.tar.gz
-   ```
+- [`root_path`](./configuration.md#root_path): set to `"/api"` when the reverse proxy exposes the API under `/api/` and
+  strips the prefix before forwarding.
+- [`api_prefix`](./configuration.md#api_prefix): leave empty (`""`) when the reverse proxy handles the `/api/` prefix.
 
-3. Build the docker image
+---
 
-   ```shell
-   docker build -t antarest:latest .
-   ```
+### 2. Web API Server
 
-4. Prepare the environment (This is important, in order to prevent docker containers to write files into your file system with root permissions.)  
+**Role:** Serves the REST API and WebSockets, handles user authentication and permissions, manages studies and
+variants, and submits simulation jobs to launchers.
 
-   a. Copy `docker-compose.override.yml.example` to `docker-compose.override.yml` and replace the UID and GUI values with your user's one.
+**How to run:**
 
-      You can get these values by running the following commands:
+Using the container entrypoint (`scripts/start.sh`):
 
-      - UID: `id -u`
-      - GID: `id -g`
+- **Default mode** (`./scripts/start.sh`): starts Gunicorn with Uvicorn workers bound to `0.0.0.0:5000`. Configure the
+  worker count with `GUNICORN_WORKERS` (defaults to `2 * CPU + 1`).
+- **Multi-port mode** (`./scripts/start.sh --no-gunicorn`): starts `ANTARES_NB_WORKERS` independent single-worker
+  processes listening on consecutive ports (`5000`, `5001`, ..., capped at `30`) for environments with an upstream load
+  balancer.
 
-   b. Create the directory `resources/deploy/db`
+**Important:** In production, leave [`server.services`](./configuration.md#services) **empty**. Do not run embedded
+background services inside HTTP workers—use the dedicated Celery maintenance components instead.
 
-5. Run the following command to spin up the application containers:  
+**Relevant configuration:**
 
-   ```shell
-   docker-compose up
-   ```
+- [`ANTAREST_CONF`](./configuration.md#antarest_conf) *(env)*: path to the YAML configuration file (required).
+- [`ANTAREST_WORKER_ID`](./configuration.md#antarest_worker_id) *(env)*: unique worker integer ID (assigned
+  automatically by `scripts/start.sh` and `conf/gunicorn.py`).
+- [`security`](./configuration.md#security): set `disabled: false`, a strong `jwt.key`, `login.admin.pwd`, and
+  optionally [`external_auth`](./configuration.md#external_auth).
+- [`server`](./configuration.md#server): `worker_threadpool_size` and empty `services: []`.
+- [`tasks`](./configuration.md#tasks): `max_workers` for in-process asynchronous API tasks (imports, exports, etc.).
+- [`debug`](./configuration.md#debug): **must be set to `false`** in production (defaults to `true`, which logs every
+  SQL query).
+- [`desktop_mode`](./configuration.md#desktop_mode): keep `false` in production.
+- [`logging`](./configuration.md#logging): set `level`, `logfile`, and optionally `json: true` for log aggregation.
+- [`cache`](./configuration.md#cache): local cache eviction check interval (`checker_delay`).
 
-6. You can then access the application at http://localhost
+---
 
-7. To stop the application you can juste hit "CTRL-C" to end the containers.
-   
-This is an example of a deployment.
-You'll have to edit your own `docker-compose.yml` file and 
-[`application.yaml` configuration](./configuration.md) to customize it to your needs.
+### 3. PostgreSQL Database and Pre-start Initialization
+
+**Role:** Stores all application state—users, groups, permissions, study and variant metadata, job history, task
+tracking, and (when enabled) database-mode studies. PostgreSQL is required for multi-worker production deployments
+(SQLite is only intended for local/desktop installations).
+
+**Pre-start initialization (`scripts/pre-start.sh`):**
+
+Run **once** before starting new application instances during an initial deployment or upgrade:
+
+```shell
+export ANTAREST_CONF=/path/to/application.yaml
+./scripts/pre-start.sh
+```
+
+This script performs two steps:
+
+1. Applies pending database schema migrations (`alembic upgrade head`). See [Database Management](./database.md) for
+   details on migrations and rollbacks.
+2. Marks any background tasks interrupted by a previous shutdown as `FAILED`
+   (`python antarest/tools/admin.py fix-tasks-status -c "$ANTAREST_CONF"`).
+
+**Relevant configuration:**
+
+- [`db`](./configuration.md#db):
+  - `url`: PostgreSQL connection URL used by the application at runtime.
+  - `admin_url`: optional elevated PostgreSQL URL used when running schema migrations.
+  - Connection pooling: tune `pool_size`, `pool_max_overflow`, `pool_recycle`, `pool_pre_ping`, `pool_use_lifo`, and
+    `db_connect_timeout` to fit your worker count and PostgreSQL connection limits. Keep `pool_use_null: false`.
+
+---
+
+### 4. Redis
+
+**Role:** Coordinates state across all API workers and powers scheduled maintenance:
+
+- **Event bus:** propagates real-time WebSocket notifications and remote worker task messages across all API workers.
+- **Shared cache:** keeps cached study metadata synchronized across workers.
+- **Celery broker and result backend:** queues periodic maintenance tasks and stores their results (uses Redis database
+  `1` by default when the `celery` section is omitted).
+
+Redis is **required** whenever running more than one API worker or using Celery maintenance tasks.
+
+**Relevant configuration:**
+
+- [`redis`](./configuration.md#redis): `host`, `port`, and `password`.
+- [`celery`](./configuration.md#celery): optional overrides for `broker_url`, `result_backend`, and `result_expires`.
+
+---
+
+### 5. Scheduled Maintenance (Celery Beat & Celery Worker)
+
+**Role:** Runs all recurring background maintenance tasks independently of the web API server:
+
+- **Workspace scanning:** discovers studies on disk in external workspaces and synchronizes them with the database.
+- **Garbage collection:** cleans up unused matrices, unused variant blobs, expired cached output variable views, and
+  old background task records.
+- **Auto-archiving:** archives inactive studies and old file outputs, and purges stale variant snapshots.
+- **Disk monitoring:** logs workspace disk usage (and updates Prometheus gauges) and computes per-study disk space
+  usage for managed studies.
+- **Launcher load caching:** periodically refreshes HPC/launcher load metrics so the UI does not query SLURM on every
+  request.
+
+Maintenance is split into two processes started via `scripts/start.sh`:
+
+| Component | Command | Scaling | Role & Notes |
+| --- | --- | --- | --- |
+| **Celery Beat** | `./scripts/start.sh celery-beat` | **Exactly 1 instance** | Schedules periodic tasks onto the `maintenance` queue. Running more than one Beat instance causes duplicate task scheduling. Set `CELERYBEAT_SCHEDULE` to a writable file path if the working directory is read-only. |
+| **Celery Worker** | `./scripts/start.sh celery-worker` | 1 or more instances | Executes tasks from the `maintenance` queue. Configure with `CELERY_CONCURRENCY` (default `1`) and `CELERY_POOL` (default `solo`). Must have access to PostgreSQL, Redis, shared file storage, and SLURM SSH credentials (for launcher load caching). |
+
+**Relevant configuration:**
+
+- [`ANTAREST_CONF`](./configuration.md#antarest_conf) *(env)*: required by both Celery Beat and Celery Worker.
+- [`celery`](./configuration.md#celery) and [`redis`](./configuration.md#redis): broker, result backend, and result
+  expiration.
+- Maintenance schedules, retention periods, and dry-run flags under [`storage`](./configuration.md#storage):
+  - **Workspace scan:** [`watcher_scan_sleeping_time`](./configuration.md#watcher_scan_sleeping_time),
+    [`watcher_scan_dry_run`](./configuration.md#watcher_scan_dry_run)
+  - **Matrix GC:** [`matrix_gc_sleeping_time`](./configuration.md#matrix_gc_sleeping_time),
+    [`matrix_gc_dry_run`](./configuration.md#matrix_gc_dry_run),
+    [`matrix_gc_retention_time`](./configuration.md#matrix_gc_retention_time)
+  - **Blob GC:** [`blob_gc_sleeping_time`](./configuration.md#blob_gc_sleeping_time),
+    [`blob_gc_dry_run`](./configuration.md#blob_gc_dry_run)
+  - **Variable view GC:** [`variable_view_gc_sleeping_time`](./configuration.md#variable_view_gc_sleeping_time),
+    [`variable_view_gc_dry_run`](./configuration.md#variable_view_gc_dry_run),
+    [`variable_view_gc_retention_days`](./configuration.md#variable_view_gc_retention_days)
+  - **Task history GC:** [`tasks_gc_sleeping_time`](./configuration.md#tasks_gc_sleeping_time),
+    [`tasks_gc_dry_run`](./configuration.md#tasks_gc_dry_run),
+    [`tasks_gc_retention_days`](./configuration.md#tasks_gc_retention_days)
+  - **Auto-archiving:** [`auto_archive_cron`](./configuration.md#auto_archive_cron),
+    [`auto_archive_sleeping_time`](./configuration.md#auto_archive_sleeping_time),
+    [`auto_archive_threshold_days`](./configuration.md#auto_archive_threshold_days),
+    [`auto_archive_dry_run`](./configuration.md#auto_archive_dry_run),
+    [`snapshot_retention_days`](./configuration.md#snapshot_retention_days)
+  - **Disk monitoring:** [`disk_usage_log_cron`](./configuration.md#disk_usage_log_cron),
+    [`disk_usage_log_sleeping_time`](./configuration.md#disk_usage_log_sleeping_time),
+    [`disk_space_analyzer_cron`](./configuration.md#disk_space_analyzer_cron),
+    [`disk_space_analyzer_sleeping_time`](./configuration.md#disk_space_analyzer_sleeping_time)
+- Launcher load caching under [`launcher`](./configuration.md#launcher):
+  [`launcher_cache_sleeping_time`](./configuration.md#launcher_cache_sleeping_time),
+  [`launcher_cache_validity_time`](./configuration.md#launcher_cache_validity_time).
+
+---
+
+### 6. Shared File Storage
+
+**Role:** Persists study directories, deduplicated matrices, variant user resources (blobs), archived studies,
+simulation outputs, and temporary files (imports, exports, downloads).
+
+All API server instances and Celery workers must mount these directories at the **same paths** with consistent read/write
+permissions.
+
+**Relevant configuration** (all under [`storage`](./configuration.md#storage)):
+
+- [`workspaces`](./configuration.md#workspaces): defines the `default` workspace (managed studies) and any additional
+  external workspaces (with optional group access and regex scan filters).
+- [`matrixstore`](./configuration.md#matrixstore) & [`matrixstore_format`](./configuration.md#matrixstore_format):
+  location and internal format (`tsv`, `parquet`, or `feather`) for shared matrices.
+- [`blobstore`](./configuration.md#blobstore): storage for variant user resources.
+- [`archive_dir`](./configuration.md#archive_dir) & [`archive_format`](./configuration.md#archive_format): location and
+  compression format (`.zip` or `.7z`; `.7z` requires `p7zip-full` / `7z`, which is included in the default
+  `Dockerfile`).
+- [`output`](./configuration.md#output): chooses whether imported simulation outputs are stored inside each study
+  directory (`IN_STUDY_FILE_TREE`) or in a shared output directory (`OUT_OF_STUDY_FILE_TREE` at
+  `out_of_study.storage_dir`).
+- [`tmp_dir`](./configuration.md#tmp_dir) &
+  [`download_default_expiration_timeout_minutes`](./configuration.md#download_default_expiration_timeout_minutes):
+  temporary staging and export download directory.
+- [`allow_deletion`](./configuration.md#allow_deletion): controls whether studies in non-default workspaces can be
+  deleted from the application.
+- [`study.storage.database_mode_enabled`](./configuration.md#study): enables storing studies in PostgreSQL alongside
+  file-based studies.
+
+---
+
+### 7. Simulation Launchers
+
+**Role:** Executes Antares Simulator studies. Production deployments typically submit jobs over SSH to one or more
+remote **SLURM** HPC clusters, though a **local** launcher can also be configured if Antares Simulator binaries are
+available on the server.
+
+**Operational notes for SLURM:**
+
+- Mount the SSH private key (if using key authentication) and a persistent `local_workspace` directory on the API server
+  for job staging and logs.
+- Ensure the Celery Worker can also reach the SLURM login node over SSH if you use periodic launcher load caching.
+
+**Relevant configuration:**
+
+- [`launcher`](./configuration.md#launcher): `default`, `launchers` list ([`slurm`](./configuration.md#slurm-type-slurm)
+  and/or [`local`](./configuration.md#local-type-local)), and cache refresh intervals.
+
+---
+
+## Optional Components
+
+### Remote Archive Workers
+
+**Role:** Dedicated worker processes deployed close to remote or slow network filesystems (such as Windows/SMB shares)
+so that unarchiving simulation outputs happens locally on the storage host rather than transferring large archives over
+the network.
+
+**How to run:**
+
+```shell
+python antarest/worker/archive_worker_service.py \
+  -c /path/to/application.yaml \
+  -w <workspace_name> \
+  -l <local_root_path>
+```
+
+**Relevant configuration:**
+
+- [`tasks.remote_workers`](./configuration.md#remote_workers): registers each remote worker and its queues (e.g.
+  `unarchive_<workspace_name>`).
+- [`redis`](./configuration.md#redis): used by the API server and remote workers to exchange task messages.
+
+### External Authentication
+
+**Role:** Delegates user authentication and group membership lookup to an external LDAP/directory web service instead
+of local accounts.
+
+**Relevant configuration:**
+
+- [`security.external_auth`](./configuration.md#external_auth): `url`, `default_group_role`, `add_ext_groups`, and
+  `group_mapping`.
+
+### Monitoring & Structured Logging
+
+**Role:** Exposes Prometheus metrics (HTTP requests, database pools/sessions, background tasks, workspace disk usage)
+at `/metrics/` and outputs ECS-formatted JSON logs for centralized log aggregation.
+
+**Relevant configuration:**
+
+- [`metrics`](./configuration.md#metrics): enable `prometheus` and set `multiprocess: true` when running multiple
+  Gunicorn workers.
+- [`PROMETHEUS_MULTIPROC_DIR`](./configuration.md#prometheus_multiproc_dir) *(env)*: required writable directory when
+  `metrics.prometheus.multiprocess` is `true` (cleared automatically at startup by `scripts/start.sh`).
+- [`logging`](./configuration.md#logging): set `json: true` for structured JSON logs.
+
+---
+
+## Deployment Checklist
+
+1. **Provision infrastructure:** PostgreSQL database, Redis instance, and shared persistent storage volumes.
+2. **Build or pull images:** build the backend image from `Dockerfile` and the frontend static assets (`webapp/dist`,
+   see [Build from source](./installation.md)).
+3. **Create the production configuration:** write your YAML configuration file (see [Configuration](./configuration.md)
+   and `resources/deploy/config.prod.yaml` for a starting point) and verify:
+   - `debug: false` and `desktop_mode: false`
+   - `security.disabled: false` with a strong `jwt.key` and `login.admin.pwd`
+   - `server.services: []` (empty)
+   - `redis` configured
+   - `root_path: "/api"` if served behind a reverse proxy under `/api/`
+4. **Initialize / migrate the database:** run `./scripts/pre-start.sh` once with `ANTAREST_CONF` set.
+5. **Start the backend services:**
+   - Web API server (`./scripts/start.sh` or `./scripts/start.sh --no-gunicorn`)
+   - **One** Celery Beat scheduler (`./scripts/start.sh celery-beat`)
+   - One or more Celery Workers (`./scripts/start.sh celery-worker`)
+   - Any optional Remote Archive Workers
+6. **Start the reverse proxy:** configure Nginx (or equivalent) to serve `webapp/dist` + `/config.json` and proxy
+   `/api/` (HTTP + WebSockets) to the Web API server.
+7. **Verify the deployment:** confirm login works in the browser, WebSocket notifications connect, `/metrics/` responds
+   (if enabled), and Celery Beat/Worker logs show periodic maintenance tasks running cleanly.
