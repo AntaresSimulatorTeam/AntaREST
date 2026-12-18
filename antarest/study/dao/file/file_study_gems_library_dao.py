@@ -17,6 +17,10 @@ from typing_extensions import override
 from antarest.core.exceptions import GemsLibraryAlreadyExists
 from antarest.study.business.model.gems.library import GemsLibrary
 from antarest.study.dao.api.gems_library_dao import GemsLibraryDao
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.library import (
+    parse_gems_library,
+    serialize_gems_library,
+)
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader, YAMLWriter
 
@@ -43,7 +47,7 @@ class FileStudyGemsLibraryDao(GemsLibraryDao, ABC):
 
         library_file = all_library_files[0]
         yaml_content = YAMLReader().read(library_file)["library"]
-        return GemsLibrary.model_validate(yaml_content)
+        return parse_gems_library(yaml_content)
 
     @override
     def save_library(self, library: GemsLibrary) -> None:
@@ -53,6 +57,6 @@ class FileStudyGemsLibraryDao(GemsLibraryDao, ABC):
         if library_folder_path.exists() and len(list(library_folder_path.iterdir())) > 0:
             raise GemsLibraryAlreadyExists(f"A library already exists for study {file_study.config.study_id}")
 
-        yaml_content = library.model_dump(mode="json", exclude_unset=True, by_alias=True, exclude_none=True)
+        yaml_content = serialize_gems_library(library, exclude_unset=True, exclude_none=True)
         library_folder_path.mkdir(exist_ok=True)
         YAMLWriter().write({"library": yaml_content}, library_folder_path / "library.yml")

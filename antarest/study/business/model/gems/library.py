@@ -16,32 +16,31 @@ from typing import Annotated, Any, TypeAlias
 from pydantic import BeforeValidator, ConfigDict, Field
 
 from antarest.core.model import GemsId
-from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 
-class _GemsPortTypeField(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsPortTypeField(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
 
 
-class _GemsAreaConnection(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsAreaConnection(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     injection_to_balance: str | None = None
     spillage_bound: str | None = None
     unsupplied_energy_bound: str | None = None
 
 
-class _GemsThermalCapacityConnection(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsThermalCapacityConnection(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     capacity_field: str
 
 
-class _GemsPortType(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsPortType(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
     description: str | None = None
@@ -50,22 +49,22 @@ class _GemsPortType(AntaresBaseModel):
     thermal_capacity_connection: _GemsThermalCapacityConnection | None = None
 
 
-class _GemsModelsProperties(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsModelsProperties(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
 
 
-class _GemsModelsParameters(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsModelsParameters(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     time_dependent: bool = True
     scenario_dependent: bool = True
 
 
-class _GemsModelsPorts(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsModelsPorts(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     type: str
@@ -77,14 +76,14 @@ class VariableType(StrEnum):
     BINARY = "binary"
 
 
-class _GemsModelConstraints(AntaresBaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+class _GemsModelConstraints(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
     id: GemsId
     expression: str
 
 
-class _GemsModelObjectiveContributions(AntaresBaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+class _GemsModelObjectiveContributions(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
     id: GemsId
     expression: str
 
@@ -106,17 +105,17 @@ def _validate_bound(value: str | float | None) -> str | float | None:
 VariablesBound: TypeAlias = Annotated[str | float | None, BeforeValidator(_validate_bound)]
 
 
-class _GemsModelVariables(AntaresBaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True, alias_generator=to_kebab_case)
+class _GemsModelVariables(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
-    type: VariableType = Field(alias="variable-type")
+    variable_type: VariableType
     lower_bound: VariablesBound = None
     upper_bound: VariablesBound = None
 
 
-class _GemsModels(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsModels(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
     description: str | None = None
@@ -135,8 +134,8 @@ class _GemsModels(AntaresBaseModel):
     port_field_definitions: Any | None = None
 
 
-class GemsLibrary(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsLibrary(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     description: str | None = None

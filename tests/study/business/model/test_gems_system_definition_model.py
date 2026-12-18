@@ -45,8 +45,8 @@ def test_parameter_value_raises_when_float_and_value_depends_on_time_or_scenario
                 "parameters": [
                     {
                         "id": "param1",
-                        "time-dependent": time_dependent,
-                        "scenario-dependent": scenario_dependent,
+                        "timeDependent": time_dependent,
+                        "scenarioDependent": scenario_dependent,
                         "value": value,
                     },
                 ],
@@ -67,8 +67,8 @@ def test_parameter_raises_when_value_is_a_string_and_value_does_not_depend_on_ti
                 "parameters": [
                     {
                         "id": "param1",
-                        "time-dependent": False,
-                        "scenario-dependent": False,
+                        "timeDependent": False,
+                        "scenarioDependent": False,
                         "value": "test",
                     },
                 ],
@@ -96,8 +96,8 @@ def test_parameter_value_should_not_raise_when_properly_filled(
             "parameters": [
                 {
                     "id": "param1",
-                    "time-dependent": time_dependent,
-                    "scenario-dependent": scenario_dependent,
+                    "timeDependent": time_dependent,
+                    "scenarioDependent": scenario_dependent,
                     "value": value,
                 },
             ],
@@ -113,19 +113,19 @@ def test_parameter_value_should_not_raise_when_properly_filled(
 
 
 def test_integer_strategy() -> None:
-    with pytest.raises(ValidationError, match="heuristic-id is required when id is 'heuristic'"):
-        GemsComponent.model_validate({"id": "id", "model": "model", "integer-strategy": {"id": "heuristic"}})
+    with pytest.raises(ValidationError, match="heuristicId is required when id is 'heuristic'"):
+        GemsComponent.model_validate({"id": "id", "model": "model", "integerStrategy": {"id": "heuristic"}})
 
-    with pytest.raises(ValidationError, match="heuristic-id is forbidden when id is not 'heuristic'"):
+    with pytest.raises(ValidationError, match="heuristicId is forbidden when id is not 'heuristic'"):
         GemsComponent.model_validate(
-            {"id": "id", "model": "model", "integer-strategy": {"id": "relaxed", "heuristic-id": "fast"}}
+            {"id": "id", "model": "model", "integerStrategy": {"id": "relaxed", "heuristicId": "fast"}}
         )
 
     # Wrong enum values
     with pytest.raises(ValidationError, match="Input should be 'exact', 'relaxed' or 'heuristic'"):
-        GemsComponent.model_validate({"id": "id", "model": "model", "integer-strategy": {"id": "wrong id"}})
+        GemsComponent.model_validate({"id": "id", "model": "model", "integerStrategy": {"id": "wrong id"}})
 
     with pytest.raises(ValidationError, match="Input should be 'fast' or 'accurate'"):
         GemsComponent.model_validate(
-            {"id": "id", "model": "model", "integer-strategy": {"id": "heuristic", "heuristic-id": "wrong id"}}
+            {"id": "id", "model": "model", "integerStrategy": {"id": "heuristic", "heuristicId": "wrong id"}}
         )

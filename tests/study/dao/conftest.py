@@ -61,6 +61,10 @@ from antarest.study.model import (
     STUDY_VERSION_10_3,
     Study,
 )
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.catalog import parse_gems_catalog
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.library import parse_gems_library
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.system import parse_gems_system
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.taxonomy import parse_gems_taxonomy
 from antarest.study.storage.rawstudy.model.filesystem.factory import StudyFactory
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from antarest.study.storage.variantstudy.model.command.create_area import CreateArea
@@ -75,7 +79,7 @@ DATA_SERIES_PATH = ASSETS_PATH / "gems" / "data-series"
 @pytest.fixture
 def gems_catalog() -> GemsCatalog:
     path = Path(__file__).parent / "assets/gems/catalogs/antares_legacy_area_catalog.yml"
-    return GemsCatalog.model_validate(YAMLReader().read(path)["catalog"])
+    return parse_gems_catalog(YAMLReader().read(path)["catalog"])
 
 
 @pytest.fixture
@@ -449,7 +453,7 @@ def check_8_1_gems_library_integrity(library: GemsLibrary) -> None:
     assert first_model.variables[0].id == "curtailment"
     assert first_model.variables[0].lower_bound == 0.0
     assert first_model.variables[0].upper_bound == "max_load"
-    assert first_model.variables[0].type.value == "continuous"
+    assert first_model.variables[0].variable_type.value == "continuous"
 
     second_model = library.models[1]
     assert second_model.id == "electrolyser"
@@ -474,7 +478,7 @@ def check_8_1_gems_library_integrity(library: GemsLibrary) -> None:
     assert second_model.variables[0].id == "power"
     assert second_model.variables[0].lower_bound == 0.0
     assert second_model.variables[0].upper_bound == "p_max"
-    assert second_model.variables[0].type.value == "continuous"
+    assert second_model.variables[0].variable_type.value == "continuous"
 
 
 def check_gems_system_integrity(system: GemsSystem, matrix_service: ISimpleMatrixService) -> None:
@@ -572,7 +576,7 @@ def check_gems_system_integrity(system: GemsSystem, matrix_service: ISimpleMatri
             {
                 "component": "electrolyser",
                 "port": "power_port",
-                "thermal-component": {"area": "west", "cluster-id": "gas_cluster"},
+                "thermalComponent": {"area": "west", "clusterId": "gas_cluster"},
             }
         )
     ]
@@ -588,7 +592,7 @@ def add_system_file_to_study_dao(dao: StudyDao) -> GemsSystem:
 
     gems_system_asset_path = ASSETS_PATH / "gems" / "system" / "system.yml"
     content = YAMLReader().read(gems_system_asset_path)["system"]
-    system = GemsSystem.model_validate(content)
+    system = parse_gems_system(content)
 
     # The system file references dependent parameters by data series id, matching the real-world
     # file-based `system.yml` convention. `save_components` reads the matrix from an actual file, so
@@ -609,14 +613,14 @@ def add_system_file_to_study_dao(dao: StudyDao) -> GemsSystem:
 def add_taxonomy_file_to_study_dao(dao: StudyDao) -> None:
     gems_taxonomy_asset_path = ASSETS_PATH / "gems" / "taxonomy" / "taxonomy.yml"
     content = YAMLReader().read(gems_taxonomy_asset_path)["taxonomy"]
-    dao.save_taxonomy(GemsTaxonomy.model_validate(content))
+    dao.save_taxonomy(parse_gems_taxonomy(content))
 
 
 def add_library_file_to_study_dao(dao: StudyDao) -> None:
     add_taxonomy_file_to_study_dao(dao)
     gems_library_asset_path = ASSETS_PATH / "gems" / "libraries" / "8_1_simulator_nr_tests.yml"
     content = YAMLReader().read(gems_library_asset_path)["library"]
-    library = GemsLibrary.model_validate(content)
+    library = parse_gems_library(content)
     dao.save_library(library)
 
 

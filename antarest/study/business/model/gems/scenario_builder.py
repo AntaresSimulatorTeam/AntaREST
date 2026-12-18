@@ -12,18 +12,17 @@
 from typing import Annotated, TypeAlias
 
 from pydantic import AfterValidator, ConfigDict, Field
-from pydantic.alias_generators import to_camel
 
 from antarest.core.model import GemsId
-from antarest.core.serde import AntaresBaseModel
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 Year: TypeAlias = Annotated[int, Field(ge=0)]
 
 
-class GemsScBuilderMapping(AntaresBaseModel):
+class GemsScBuilderMapping(GemsBaseModel):
     """Associate a zero-based scenario with a one-based data-series column."""
 
-    model_config = ConfigDict(extra="forbid", alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(extra="forbid")
 
     mc_scenario: Year
     time_series_index: Year
@@ -38,10 +37,10 @@ def _check_scenario_duplication(data: list[GemsScBuilderMapping]) -> list[GemsSc
 GemsScBuilderMappings: TypeAlias = Annotated[list[GemsScBuilderMapping], AfterValidator(_check_scenario_duplication)]
 
 
-class GemsScenarioBuilder(AntaresBaseModel):
+class GemsScenarioBuilder(GemsBaseModel):
     """Map each group's zero-based scenarios to zero-based data-series columns."""
 
-    model_config = ConfigDict(extra="forbid", alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(extra="forbid")
 
     scenario_groups: dict[GemsId, GemsScBuilderMappings] = Field(default_factory=dict)
 

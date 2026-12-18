@@ -17,6 +17,10 @@ from typing_extensions import override
 from antarest.core.exceptions import GemsTaxonomyAlreadyExists
 from antarest.study.business.model.gems.taxonomy import GemsTaxonomy
 from antarest.study.dao.api.gems_taxonomy_dao import GemsTaxonomyDao
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.taxonomy import (
+    parse_gems_taxonomy,
+    serialize_gems_taxonomy,
+)
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader, YAMLWriter
 
@@ -38,7 +42,7 @@ class FileStudyGemsTaxonomyDao(GemsTaxonomyDao, ABC):
             return None
 
         yaml_content = YAMLReader().read(taxonomy_file_path)["taxonomy"]
-        return GemsTaxonomy.model_validate(yaml_content)
+        return parse_gems_taxonomy(yaml_content)
 
     @override
     def save_taxonomy(self, taxonomy: GemsTaxonomy) -> None:
@@ -47,5 +51,5 @@ class FileStudyGemsTaxonomyDao(GemsTaxonomyDao, ABC):
         if taxonomy_file_path.exists():
             raise GemsTaxonomyAlreadyExists(f"A taxonomy already exists for study {file_study.config.study_id}")
 
-        yaml_content = taxonomy.model_dump(mode="json", exclude_unset=True, by_alias=True)
+        yaml_content = serialize_gems_taxonomy(taxonomy, exclude_unset=True)
         YAMLWriter().write({"taxonomy": yaml_content}, taxonomy_file_path)
