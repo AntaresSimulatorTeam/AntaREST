@@ -26,6 +26,7 @@ from antarest.core.exceptions import (
 from antarest.core.utils.polars import read_gems_tsv, write_tsv
 from antarest.study.business.model.gems.system import GemsComponent, GemsSystem
 from antarest.study.dao.api.gems_system_dao import GemsSystemDao
+from antarest.study.dao.file.file_study_gems_serialization import dump_gems_file, parse_gems_file
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader, YAMLWriter
 
@@ -94,7 +95,7 @@ class FileStudyGemsSystemDao(GemsSystemDao, ABC):
 
         yaml_content = YAMLReader().read(system_file_path)["system"]
         try:
-            system = GemsSystem.model_validate(yaml_content)
+            system = parse_gems_file(GemsSystem, yaml_content)
         except ValidationError as e:
             raise GemsSystemIncorrectlyFormatted(
                 f"The system file of study {file_study.config.study_id} is not supported: {e}"
@@ -156,7 +157,7 @@ class FileStudyGemsSystemDao(GemsSystemDao, ABC):
         system = system.model_copy(deep=True)
         self._write_data_series_from_matrix_store(system, file_study)
 
-        yaml_content = system.model_dump(mode="json", exclude_unset=True, by_alias=True, exclude_none=True)
+        yaml_content = dump_gems_file(system, exclude_unset=True, exclude_none=True)
         YAMLWriter().write({"system": yaml_content}, system_file_path)
 
     @override

@@ -21,7 +21,7 @@ def _library_content() -> dict[str, Any]:
     return {
         "id": "lib",
         "taxonomy": "my_taxonomy",
-        "models": [{"id": "model1", "taxonomy-category": "cat1"}],
+        "models": [{"id": "model1", "taxonomyCategory": "cat1"}],
     }
 
 
@@ -40,8 +40,8 @@ def test_taxonomy_is_required(value: Any) -> None:
 def test_taxonomy_category_is_required(value: Any) -> None:
     content = _library_content()
     if value == "__omitted__":
-        del content["models"][0]["taxonomy-category"]
+        del content["models"][0]["taxonomyCategory"]
     else:
-        content["models"][0]["taxonomy-category"] = value
-    with pytest.raises(ValidationError, match="taxonomy-category"):
+        content["models"][0]["taxonomyCategory"] = value
+    with pytest.raises(ValidationError, match="taxonomyCategory"):
         GemsLibrary.model_validate(content)
