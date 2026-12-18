@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 from typing_extensions import override
 
 from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
@@ -274,17 +275,22 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
 
     @override
     def save_model(self, library_id: str, model: GemsModel) -> None:
-        study_data_id = self._study_data_id
         session = self._db_session
+        self._delete_model(library_id, model)
+        self._insert_models(library_id, [model])
+        session.commit()
 
-        # Replaces the model and all its children, so that removed items do not linger
+    def _delete_model(self, library_id: str, model: GemsModel) -> None:
+        session = self._db_session
+        study_data_id = self._study_data_id
+
         for table, model_col in (
-            (GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE, "model_id"),
-            (GEMS_MODELS_CONSTRAINTS_TABLE, "model_id"),
-            (GEMS_MODELS_VARIABLES_TABLE, "model_id"),
-            (GEMS_MODELS_PARAMETERS_TABLE, "model_id"),
-            (GEMS_MODELS_PORTS_TABLE, "model_id"),
-            (GEMS_MODELS_TABLE, "id"),
+                (GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE, "model_id"),
+                (GEMS_MODELS_CONSTRAINTS_TABLE, "model_id"),
+                (GEMS_MODELS_VARIABLES_TABLE, "model_id"),
+                (GEMS_MODELS_PARAMETERS_TABLE, "model_id"),
+                (GEMS_MODELS_PORTS_TABLE, "model_id"),
+                (GEMS_MODELS_TABLE, "id"),
         ):
             session.execute(
                 delete(table).where(
@@ -293,5 +299,3 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
                     table.c[model_col] == model.id,
                 )
             )
-        self._insert_models(library_id, [model])
-        session.commit()
