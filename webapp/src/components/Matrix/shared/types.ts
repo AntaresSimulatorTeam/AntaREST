@@ -30,11 +30,12 @@ export type RowCountSource = "matrixIndex" | "dataLength";
 export type NonEmptyMatrix = NonEmptyArray<NonEmptyArray<number>>;
 
 /**
- * Packs together actual datetimes and some metadata
- * that can be useful for filtering/formatting
+ * Dates and formatting metadata for the matrix's built-in date column.
+ * A custom row header can supply its dates to the filters independently.
  */
 export interface DateTimes {
   values: Date[];
+  /** Only needed to format legacy week numbers. */
   first_week_size: number;
   level: TimeFrequencyType;
 }
@@ -80,6 +81,8 @@ export interface EnhancedGridColumn extends BaseGridColumn {
   id: string;
   title: string;
   width?: number;
+  /** Exclude this column from the grid while preserving its source position. */
+  hidden?: boolean;
   type: ColumnType;
   editable: boolean;
 }

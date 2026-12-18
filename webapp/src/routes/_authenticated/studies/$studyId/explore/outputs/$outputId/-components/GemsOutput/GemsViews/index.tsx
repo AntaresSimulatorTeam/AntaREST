@@ -16,6 +16,7 @@ import SimpleLoader from "@/components/loaders/SimpleLoader";
 import EmptyView from "@/components/page/EmptyView";
 import ErrorView from "@/components/page/ErrorView";
 import RefetchErrorAlert from "@/components/queries/RefetchErrorAlert";
+import { flexContentSx } from "@/components/styles";
 import { outputMutations } from "@/queries/outputs/mutations";
 import { outputQueries } from "@/queries/outputs/queries";
 import type { OutputParams } from "@/services/api/studies/outputs/types";
@@ -25,14 +26,16 @@ import GridOffIcon from "@mui/icons-material/GridOff";
 import { Box, Button, Stack } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { workspaceStyles } from "../../styles";
 import GemsResults from "../GemsResults";
 import useGemsViewsMaterializationTask from "./useGemsViewsMaterializationTask";
 
 interface Props extends OutputParams {
+  nbYears: number;
   active: boolean;
 }
 
-function GemsViews({ studyId, outputId, active }: Props) {
+function GemsViews({ studyId, outputId, nbYears, active }: Props) {
   const { t } = useTranslation();
   const metadata = useQuery({
     ...outputQueries.gemsViews({ studyId, outputId }),
@@ -69,7 +72,7 @@ function GemsViews({ studyId, outputId, active }: Props) {
 
   if (metadata.data?.status === "READY") {
     return (
-      <Stack direction="column" sx={{ height: 1 }}>
+      <Stack direction="column" sx={workspaceStyles.view}>
         <RefetchErrorAlert
           isRefetchError={metadata.isRefetchError}
           error={metadata.error}
@@ -79,8 +82,13 @@ function GemsViews({ studyId, outputId, active }: Props) {
             </Button>
           }
         />
-        <Box sx={{ flex: 1, minHeight: 0 }}>
-          <GemsResults views={metadata.data.views} />
+        <Box sx={flexContentSx}>
+          <GemsResults
+            studyId={studyId}
+            outputId={outputId}
+            nbYears={nbYears}
+            views={metadata.data.views}
+          />
         </Box>
       </Stack>
     );

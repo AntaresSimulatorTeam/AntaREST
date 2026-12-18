@@ -21,7 +21,7 @@ import type {
   EnhancedGridColumn,
   MatrixAggregates,
 } from "../../shared/types";
-import { formatGridNumber } from "../../shared/utils";
+import { formatGridNumber, getGridNumber } from "../../shared/utils";
 import type { CellContentGenerator } from "./types";
 
 function formatDate(dateTimes: DateTimes | undefined, row: number): string {
@@ -52,7 +52,7 @@ const cellContentGenerators: Record<ColumnType, CellContentGenerator> = {
     allowOverlay: false,
   }),
   [Column.Number]: (row, col, column, data) => {
-    const value = data?.[row]?.[col];
+    const value = getGridNumber(data?.[row]?.[col]);
 
     return {
       kind: GridCellKind.Number,
@@ -66,7 +66,7 @@ const cellContentGenerators: Record<ColumnType, CellContentGenerator> = {
     };
   },
   [Column.Aggregate]: (row, col, column, data, dateTime, aggregates) => {
-    const value = aggregates?.[column.id as keyof MatrixAggregates]?.[row];
+    const value = getGridNumber(aggregates?.[column.id as keyof MatrixAggregates]?.[row]);
 
     return {
       kind: GridCellKind.Number,
@@ -166,7 +166,7 @@ export function useGridCellContent(
       const gridCell = generator(row, adjustedCol, column, data, dateTime, aggregates, rowHeaders);
 
       // Display number values as percentages if enabled
-      if (showPercent && gridCell.kind === GridCellKind.Number) {
+      if (showPercent && gridCell.kind === GridCellKind.Number && gridCell.data !== undefined) {
         return {
           ...gridCell,
           displayData: `${gridCell.data}%`,

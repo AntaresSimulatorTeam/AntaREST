@@ -141,6 +141,18 @@ test("uses displayed source rows and columns for aggregate, ordinary, and row st
   expectStats({ Nb: "1", Total: "60" });
 });
 
+test("keeps missing values blank and excludes them from statistics while counting zeros", () => {
+  const matrix: NonEmptyMatrix = [[Number.NaN], [0], [8]];
+
+  render(<MatrixGrid data={matrix} rows={matrix.length} columns={columns.slice(0, 2)} readOnly />);
+
+  select(selectColumns(1));
+
+  expect(editorProps.getCellContent([1, 0])).toMatchObject({ data: undefined, displayData: "" });
+  expect(editorProps.getCellContent([1, 1])).toMatchObject({ data: 0, displayData: "0" });
+  expectStats({ Nb: "2", Total: "8", Avg: "4", Min: "0", Max: "8" });
+});
+
 test("preserves selection and recalculates statistics after edits, undo, and equivalent layouts", () => {
   const { rerender } = render(<Grid />);
   select(selectColumns(3));

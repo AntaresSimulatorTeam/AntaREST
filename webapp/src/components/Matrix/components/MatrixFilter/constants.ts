@@ -147,29 +147,26 @@ export const createDefaultRowFilter = (
  * Creates the default filter state for the matrix.
  * Initializes all filter components with safe defaults based on matrix dimensions.
  *
- * @param rowCount - The number of rows in the matrix
+ * @param rowsFilters - The initial row selection for this matrix
  * @param columnCount - The number of columns in the matrix
- * @param timeFrequency - The time frequency for temporal filtering
  * @returns The default filter state
  */
-export const getDefaultFilterState = (
-  rowCount: number,
-  columnCount: number,
-  timeFrequency?: TimeFrequencyType,
-): FilterState => ({
-  active: false,
-  columnsFilter: {
-    type: FILTER_TYPES.LIST,
-    range: {
-      min: 1,
-      max: Math.max(columnCount, 1),
+export function getDefaultFilterState(rowsFilters: RowFilter[], columnCount: number): FilterState {
+  return {
+    active: false,
+    columnsFilter: {
+      type: FILTER_TYPES.LIST,
+      range: {
+        min: 1,
+        max: Math.max(columnCount, 1),
+      },
+      list: [],
+      operator: FILTER_OPERATORS.EQUALS,
     },
-    list: [],
-    operator: FILTER_OPERATORS.EQUALS,
-  },
-  rowsFilters: [createDefaultRowFilter(rowCount, timeFrequency)],
-  operation: {
-    type: Operation.Eq,
-    value: 0,
-  },
-});
+    rowsFilters,
+    operation: {
+      type: Operation.Eq,
+      value: 0,
+    },
+  };
+}

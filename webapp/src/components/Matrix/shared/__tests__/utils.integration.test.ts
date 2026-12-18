@@ -16,8 +16,9 @@
 
 import type { MatrixIndex } from "@/types/types";
 import { describe, expect, test } from "vitest";
-import { TimeFrequency } from "../constants";
+import { TIME_FREQUENCY_CONFIG, TimeFrequency } from "../constants";
 import { generateDateTime } from "../utils";
+import { BASE_DATA } from "./fixtures";
 
 /**
  * Integration tests for date/time generation.
@@ -26,6 +27,21 @@ import { generateDateTime } from "../utils";
  */
 describe("DateTime Generation - Integration Tests", () => {
   describe("UTC behavior verification", () => {
+    // PR #2584: date separators must never be treated as timezone offsets.
+    test.each([
+      ["2018-01-01 00:00:00", "2018-01-01T00:00:00.000Z", "Mon 1 Jan 00:00"],
+      ["2018-01-01T00:00:00+01:00", "2017-12-31T23:00:00.000Z", "Sun 31 Dec 23:00"],
+    ])("keeps the UTC instant and first row label aligned for %s", (startDate, instant, label) => {
+      const { values } = generateDateTime({
+        ...BASE_DATA.dateConfig,
+        start_date: startDate,
+        level: TimeFrequency.Hourly,
+      });
+
+      expect(values[0].toISOString()).toBe(instant);
+      expect(TIME_FREQUENCY_CONFIG.hourly.format(values[0])).toBe(label);
+    });
+
     test("should not skip hours during spring DST transition (Europe)", () => {
       const config: MatrixIndex = {
         start_date: "2023-03-26T00:00:00.000Z", // Last Sunday of March - DST starts in Europe

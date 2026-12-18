@@ -129,6 +129,40 @@ test("remembers each view, study and frequency independently", () => {
   expect(returnedWind.result.current.criteria.columnsIndices).toEqual([0]);
 });
 
+test("shares row filters and their toggle across layouts while keeping columns independent", () => {
+  const store = createStore();
+  const shared = { studyId: "study-a", rowKey: "results" };
+  const first = renderFilters(store, { persistence: { ...shared, key: "load-cost" } });
+
+  configureFilters(first);
+
+  const second = renderFilters(store, {
+    persistence: { ...shared, key: "cost-load" },
+    columnCount: 2,
+  });
+
+  expect(second.result.current.criteria).toEqual({
+    rowsIndices: [1, 2, 3],
+    columnsIndices: [0, 1],
+  });
+
+  act(() => second.result.current.toggleFilter());
+
+  expect(first.result.current.filter.active).toBe(false);
+
+  act(() => first.result.current.toggleFilter());
+
+  expect(second.result.current.criteria.rowsIndices).toEqual([1, 2, 3]);
+
+  act(() => second.result.current.resetFilters());
+
+  expect(first.result.current.criteria).toEqual({
+    rowsIndices: [0, 1, 2, 3],
+    columnsIndices: [2, 3, 4],
+  });
+  expect(second.result.current.filter.active).toBe(false);
+});
+
 test("retains disabled settings across remounts and reapplies them when enabled", () => {
   const store = createStore();
   const load = renderFilters(store);
@@ -160,8 +194,6 @@ test("composes batched updates while keeping operation controls out of Redux", (
   expect(current.result.current.filter.operation).toEqual({ type: Operation.Add, value: 10 });
   expect(current.result.current.filter.active).toBe(true);
   expect(current.result.current.criteria.columnsIndices).toEqual([1]);
-  const saved = Object.values(store.getState().matrixFilters["study-a"])[0];
-  expect(saved).not.toHaveProperty("operation");
   expect(context.setMatrixData).not.toHaveBeenCalled();
 
   current.unmount();

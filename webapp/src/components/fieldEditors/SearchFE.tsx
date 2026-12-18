@@ -22,7 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
 
 interface SearchFEProps
-  extends Omit<TextFieldProps, "type" | "value" | "defaultValue" | "placeholder" | "slotProps"> {
+  extends Omit<TextFieldProps, "type" | "value" | "defaultValue" | "slotProps"> {
   value?: string;
   defaultValue?: string;
   onSearchValueChange?: (value: string) => void;
@@ -57,7 +57,7 @@ function SearchFE({ onSearchValueChange, onChange, className, sx, ...rest }: Sea
     <TextField
       {...rest}
       type="search"
-      placeholder={t("global.search")}
+      placeholder={rest.placeholder ?? t("global.search")}
       className={clsx("SearchFE", className)}
       sx={mergeSxProp(
         {
@@ -75,7 +75,7 @@ function SearchFE({ onSearchValueChange, onChange, className, sx, ...rest }: Sea
             <InputAdornment
               position="start"
               sx={{
-                // Allow to focus the input when clicking on the icon
+                // Allow clicking the search icon to focus the input.
                 pointerEvents: "none",
               }}
             >

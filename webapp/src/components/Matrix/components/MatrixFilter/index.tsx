@@ -12,9 +12,9 @@
  * This file is part of the Antares project.
  */
 
+import { hasFilterValues } from "@/redux/ducks/matrixFilters";
 import CloseIcon from "@mui/icons-material/Close";
 import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
-import FilterListIcon from "@mui/icons-material/FilterList";
 import { Box, Divider, Drawer, IconButton, Tooltip } from "@mui/material";
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,15 +23,17 @@ import ColumnFilter from "./ColumnFilter";
 import FilterControls from "./components/FilterControls";
 import { useFilteredData } from "./hooks/useFilteredData";
 import { useMatrixFilter } from "./hooks/useMatrixFilter";
+import MatrixFilterButton from "./MatrixFilterButton";
 import MultiRowFilter from "./MultiRowFilter";
 import Operations from "./Operations";
 import SelectionSummary from "./SelectionSummary";
-import { COMPONENT_DIMENSIONS, DESIGN_TOKENS, DRAWER_STYLES } from "./styles";
+import { COMPONENT_DIMENSIONS, DRAWER_STYLES } from "./styles";
 import type { MatrixFilterProps } from "./types";
 import { extractDatesInfo, getMatrixDimensions } from "./utils";
 
 function MatrixFilter({
-  dateTime,
+  sourceColumnIndices,
+  rowDates,
   isTimeSeries,
   timeFrequency,
   readOnly,
@@ -40,13 +42,17 @@ function MatrixFilter({
 }: MatrixFilterProps) {
   const { t } = useTranslation();
   const { currentState, setFilterPreview } = useMatrixContext();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Defer the drawer and its calendar until first use, then keep the controls mounted.
+  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>();
+  const hasOpenedDrawer = isDrawerOpen !== undefined;
 
   // Matrix dimensions
-  const { rowCount, columnCount } = useMemo(
+  const { rowCount, columnCount: dataColumnCount } = useMemo(
     () => getMatrixDimensions(currentState.data),
     [currentState.data],
   );
+  const columnCount = sourceColumnIndices?.length ?? dataColumnCount;
 
   // Filter state and operations
   const { filter, setFilter, setOperation, toggleFilter, resetFilters, applyOperation } =
@@ -57,12 +63,12 @@ function MatrixFilter({
       persistence,
     });
 
-  const datesInfo = useMemo(() => {
-    if (!dateTime || dateTime.values.length === 0) {
-      return [];
-    }
-    return extractDatesInfo(dateTime.values);
-  }, [dateTime]);
+  // Restored filters must already apply on the first render, even with the drawer closed.
+  const needsDates = hasOpenedDrawer || (filter.active && filter.rowsFilters.some(hasFilterValues));
+  const datesInfo = useMemo(
+    () => (needsDates && rowDates?.length ? extractDatesInfo(rowDates) : undefined),
+    [needsDates, rowDates],
+  );
 
   // Filtered data based on current filter settings
   const currentFilteredData = useFilteredData({
@@ -72,6 +78,7 @@ function MatrixFilter({
     timeFrequency,
     rowCount,
     columnCount,
+    sourceColumnIndices,
   });
 
   // Apply restored filters before displaying the newly mounted matrix.
@@ -98,13 +105,15 @@ function MatrixFilter({
     applyOperation(currentFilteredData);
   }, [applyOperation, currentFilteredData]);
 
-  // Expose toggle functionality via ref
+  // Expose the drawer toggle and filter state to toolbars outside the matrix.
+  // A restored filter can be active before the user opens the drawer.
   useImperativeHandle(
     ref,
     () => ({
+      active: filter.active,
       toggleFilter: handleDrawerToggle,
     }),
-    [handleDrawerToggle],
+    [filter.active, handleDrawerToggle],
   );
 
   ////////////////////////////////////////////////////////////////
@@ -113,50 +122,25 @@ function MatrixFilter({
 
   return (
     <>
-      <Tooltip title={t("matrix.filter.filterData")}>
-        <IconButton
-          onClick={handleDrawerToggle}
-          color={filter.active ? "primary" : "default"}
-          aria-label={t("matrix.filter.filterData")}
-        >
-          <FilterListIcon />
-        </IconButton>
-      </Tooltip>
+      <MatrixFilterButton active={filter.active} onClick={handleDrawerToggle} size="medium" />
 
       <Drawer
         anchor="right"
-        open={isDrawerOpen}
+        open={!!isDrawerOpen}
         onClose={handleDrawerToggle}
-        keepMounted // Makes the opening/closing smoother
+        keepMounted={hasOpenedDrawer} // Makes subsequent openings smoother
         // hideBackdrop={true} removes the backdrop DOM element entirely,
         // eliminating the click target that triggers onClose.
         // Using transparent backdrop preserves the invisible click target
         // for pointer events while removing the visual overlay.
-        slotProps={{
-          backdrop: {
-            sx: {
-              backgroundColor: "transparent",
-            },
-          },
-        }}
-        PaperProps={{
-          sx: DRAWER_STYLES.paper,
-        }}
+        slotProps={{ backdrop: { sx: DRAWER_STYLES.backdrop } }}
+        PaperProps={{ sx: DRAWER_STYLES.paper }}
         transitionDuration={COMPONENT_DIMENSIONS.drawer.transitionDuration}
-        sx={{
-          zIndex: (theme) => DESIGN_TOKENS.zIndex.drawer(theme),
-        }}
+        sx={DRAWER_STYLES.root}
       >
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            mb: DESIGN_TOKENS.spacing.sm,
-            flexShrink: 0,
-          }}
-        >
+        <Box sx={DRAWER_STYLES.header}>
           <FilterControls isFilterActive={filter.active} onToggleFilter={handleFilterToggle} />
-          <Box sx={{ display: "flex", gap: DESIGN_TOKENS.spacing.sm }}>
+          <Box sx={DRAWER_STYLES.actions}>
             <Tooltip title={t("matrix.filter.resetFilters")}>
               <IconButton onClick={resetFilters} size="small">
                 <FilterAltOffIcon fontSize="small" />
@@ -170,14 +154,19 @@ function MatrixFilter({
           </Box>
         </Box>
 
-        <Box sx={{ mb: DESIGN_TOKENS.spacing.sm }}>
+        <Box sx={DRAWER_STYLES.summary}>
           <SelectionSummary filteredData={currentFilteredData} />
         </Box>
 
-        <Divider sx={{ mb: DESIGN_TOKENS.spacing.sm, flexShrink: 0 }} />
+        <Divider sx={DRAWER_STYLES.divider} />
 
         <Box sx={DRAWER_STYLES.scrollableContent}>
-          <ColumnFilter filter={filter} setFilter={setFilter} columnCount={columnCount} />
+          <ColumnFilter
+            key={persistence?.key}
+            filter={filter}
+            setFilter={setFilter}
+            columnCount={columnCount}
+          />
 
           <MultiRowFilter
             filter={filter}

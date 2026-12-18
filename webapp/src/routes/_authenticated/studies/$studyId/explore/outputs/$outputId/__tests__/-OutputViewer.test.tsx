@@ -12,7 +12,7 @@
  * This file is part of the Antares project.
  */
 
-import "../../../../-shared/__tests__/setup";
+import "../../-shared/__tests__/setup";
 
 import studySyntheses from "@/redux/ducks/studySyntheses";
 import { getOutputs } from "@/services/api/studies/outputs";
@@ -27,8 +27,8 @@ import { Provider } from "react-redux";
 import {
   createOutputTestRouter,
   preloadOutputViewer,
-} from "../../../../-shared/__tests__/createOutputTestRouter";
-import { output } from "../../../../-shared/__tests__/fixtures";
+} from "../../-shared/__tests__/createOutputTestRouter";
+import { output } from "../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/studies/outputs", () => ({ getOutputs: vi.fn() }));
 vi.mock("@/services/api/studies/outputs/gemsViews", () => ({
@@ -45,7 +45,7 @@ vi.mock("@/services/api/study", () => ({
     districts: {},
   }),
 }));
-vi.mock("../../OutputMatrixViewer", () => ({
+vi.mock("../-components/OutputMatrixViewer", () => ({
   default: ({ item }: { item: { id: string } }) => <p>Matrix for {item.id}</p>,
 }));
 
@@ -90,15 +90,16 @@ test("keeps the legacy area search when switching to link results", async () => 
   const user = userEvent.setup();
 
   expect(await screen.findByText("Matrix for north")).toBeVisible();
-  expect(screen.queryByRole("link", { name: "study.outputs.gems.openFiles" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "global.files" })).toBeNull();
 
-  await user.type(screen.getByPlaceholderText("global.search"), "North{Enter}");
+  await user.type(screen.getByPlaceholderText("study.outputs.searchAreas"), "North{Enter}");
   await user.click(screen.getByDisplayValue("study.areas"));
 
   expect(screen.queryByRole("option", { name: "study.synthesis" })).toBeNull();
 
   await user.click(screen.getByRole("option", { name: "study.links" }));
 
+  expect(screen.getByPlaceholderText("study.outputs.searchLinks")).toBeVisible();
   expect(screen.getByText("North / South")).toBeVisible();
   expect(screen.queryByText("South / West")).toBeNull();
   expect(screen.getByText("Matrix for north%south")).toBeVisible();

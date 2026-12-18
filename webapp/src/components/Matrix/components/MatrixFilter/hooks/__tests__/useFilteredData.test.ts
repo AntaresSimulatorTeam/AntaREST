@@ -48,6 +48,34 @@ describe("useFilteredData", () => {
     expect(result.current).toBe(criteria);
   });
 
+  test.each([false, true])(
+    "reuses row indices across column changes when the filter is active=%s",
+    (active) => {
+      const filter: FilterState = {
+        ...defaultFilter,
+        active,
+        rowsFilters: [
+          {
+            id: "hours",
+            indexingType: TIME_INDEXING.HOUR_YEAR,
+            type: FILTER_TYPES.LIST,
+            list: [2],
+          },
+        ],
+      };
+      const { result, rerender } = renderHook(
+        (columnCount) => useFilteredData({ filter, isTimeSeries: false, rowCount: 4, columnCount }),
+        { initialProps: 4 },
+      );
+      const { rowsIndices } = result.current;
+
+      rerender(2);
+
+      expect(result.current.columnsIndices).toEqual([0, 1]);
+      expect(result.current.rowsIndices).toBe(rowsIndices);
+    },
+  );
+
   test("updates criteria when row filters, column filters, dimensions, or active state change", () => {
     const filter: FilterState = {
       ...defaultFilter,

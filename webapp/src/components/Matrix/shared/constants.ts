@@ -25,7 +25,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { DateIncrementFunction, FormatFunction, TimeFrequencyType } from "./types";
-import { getLocale } from "./utils";
+import { formatWeekNumber, getLocale } from "./utils";
 
 ////////////////////////////////////////////////////////////////
 // Enums
@@ -63,9 +63,13 @@ export const TimeFrequency = {
   Hourly: "hourly",
 } as const;
 
-////////////////////////////////////////////////////////////////
-// Constants
-////////////////////////////////////////////////////////////////
+// Match baseFontStyle, headerFontStyle and fontFamily in Matrix/styles.ts.
+export const CELL_FONT = "13px Inter, sans-serif";
+export const HEADER_FONT = "bold 11px Inter, sans-serif";
+/** Two 8 px horizontal paddings and a 4 px safety margin. */
+export const CELL_CONTENT_PADDING = 20;
+/** Glide's default minimum width for auto-sized columns. */
+export const MIN_AUTO_COL_WIDTH = 50;
 
 /**
  * Configuration object for different time frequencies
@@ -74,13 +78,7 @@ export const TimeFrequency = {
  * The WEEKLY frequency is of particular interest as it implements custom week starts
  * and handles ISO week numbering.
  */
-export const TIME_FREQUENCY_CONFIG: Record<
-  TimeFrequencyType,
-  {
-    increment: DateIncrementFunction;
-    format: FormatFunction;
-  }
-> = {
+export const TIME_FREQUENCY_CONFIG = {
   [TimeFrequency.Annual]: {
     increment: addYears,
     format: () => i18n.t("global.time.annual"),
@@ -100,7 +98,7 @@ export const TIME_FREQUENCY_CONFIG: Record<
         firstWeekContainsDate: firstWeekSize as FirstWeekContainsDate,
       });
 
-      return `${i18n.t("global.time.weekShort")} ${weekNumber.toString().padStart(2, "0")}`;
+      return formatWeekNumber(weekNumber);
     },
   },
   [TimeFrequency.Daily]: {
@@ -111,4 +109,4 @@ export const TIME_FREQUENCY_CONFIG: Record<
     increment: addHours,
     format: (date: Date) => format(date, "EEE d MMM HH:mm", { locale: getLocale() }),
   },
-};
+} satisfies Record<TimeFrequencyType, { increment: DateIncrementFunction; format: FormatFunction }>;

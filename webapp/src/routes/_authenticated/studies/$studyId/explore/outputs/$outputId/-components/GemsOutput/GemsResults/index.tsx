@@ -12,52 +12,38 @@
  * This file is part of the Antares project.
  */
 
-import CustomScrollbar from "@/components/CustomScrollbar";
-import SelectFE from "@/components/fieldEditors/SelectFE";
 import EmptyView from "@/components/page/EmptyView";
 import type { GemsViews } from "@/services/api/studies/outputs/gemsViews/types";
+import type { OutputParams } from "@/services/api/studies/outputs/types";
 import GridOffIcon from "@mui/icons-material/GridOff";
-import { Box, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import OutputCategorySelect from "../../OutputCategorySelect";
 import OutputResultsLayout from "../../OutputResultsLayout";
-import { outputSelectSlots } from "../../outputSelectStyles";
+import OutputToolbar from "../../OutputToolbar";
+import { EMPTY_RESULT_MESSAGES, ResultStatus } from "./constants";
 import GemsResultMatrix from "./GemsResultMatrix";
+import GemsResultSelectors from "./GemsResultSelectors";
 import useResultSelection from "./useResultSelection";
 
-interface Props {
+interface Props extends OutputParams {
+  nbYears: number;
   views: GemsViews;
 }
 
-function GemsResults({ views }: Props) {
+function GemsResults({ studyId, outputId, views, nbYears }: Props) {
   const { t } = useTranslation();
-  const { selection, options, select } = useResultSelection(views);
-  const { category, view, location, aggregation } = selection;
-
-  if (views.length === 0) {
-    return <EmptyView title={t("study.outputs.gems.noViews")} icon={GridOffIcon} />;
-  }
-
-  function renderResult() {
-    if (category === undefined || view === undefined) {
-      return <EmptyView title={t("study.outputs.gems.noCategoryViews")} />;
-    }
-
-    // Locations are read from files for each aggregation pattern, so a view without patterns has neither.
-    if (aggregation === undefined) {
-      return <EmptyView title={t("study.outputs.gems.noAggregations")} />;
-    }
-
-    if (location === undefined) {
-      return <EmptyView title={t("study.outputs.gems.noLocations")} />;
-    }
-
-    return <GemsResultMatrix locationId={location} />;
-  }
+  const { selection, options, result, select } = useResultSelection(views, nbYears);
+  const { category, view, location } = selection;
 
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
+
+  if (result.status === ResultStatus.NoViews) {
+    return <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} icon={GridOffIcon} />;
+  }
+
+  const selectors = { selection, options, select, nbYears };
 
   return (
     <OutputResultsLayout
@@ -72,36 +58,20 @@ function GemsResults({ views }: Props) {
         )
       }
       navigationLabel={t("study.outputs.gems.locations")}
+      searchPlaceholder={t("study.outputs.gems.searchLocations")}
       listKey={JSON.stringify([category, view])}
       list={options.locations.map((id) => ({ id, label: id }))}
       value={location}
       onSelect={(location) => select({ location })}
     >
-      <CustomScrollbar style={{ flexShrink: 0 }}>
-        <Stack spacing={1} sx={{ pt: 1, width: "max-content" }}>
-          <SelectFE
-            label={t("study.outputs.gems.view")}
-            options={options.viewIds}
-            value={view ?? ""}
-            disabled={view === undefined}
-            onChange={({ target }) => select({ view: target.value })}
-            size="extra-small"
-            slotProps={outputSelectSlots}
-            sx={{ minWidth: 128, maxWidth: "min(360px, 75vw)" }}
-          />
-          <SelectFE
-            label={t("study.outputs.gems.aggregation")}
-            options={options.aggregations}
-            value={aggregation ?? ""}
-            disabled={aggregation === undefined}
-            onChange={({ target }) => select({ aggregation: target.value })}
-            size="extra-small"
-            slotProps={outputSelectSlots}
-            sx={{ minWidth: 150, maxWidth: "min(360px, 75vw)" }}
-          />
-        </Stack>
-      </CustomScrollbar>
-      <Box sx={{ flex: 1, minHeight: 0 }}>{renderResult()}</Box>
+      {result.status === ResultStatus.Ready ? (
+        <GemsResultMatrix params={{ studyId, outputId, ...result.params }} selectors={selectors} />
+      ) : (
+        <>
+          <OutputToolbar selectors={<GemsResultSelectors {...selectors} />} />
+          <EmptyView title={t(EMPTY_RESULT_MESSAGES[result.status])} />
+        </>
+      )}
     </OutputResultsLayout>
   );
 }
