@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 from antarest.core.exceptions import GemsTaxonomyAlreadyExists
-from antarest.study.business.model.gems.taxonomy import GemsTaxonomy
 from antarest.study.dao.api.study_dao import StudyDao
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.taxonomy import parse_gems_taxonomy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from tests.study.dao.conftest import check_gems_taxonomy_integrity
 
@@ -32,7 +32,7 @@ def test_nominal_cases(dao_10_2: StudyDao) -> None:
     # Saves a taxonomy
     gems_taxonomy_asset_path = ASSETS_PATH / "gems" / "taxonomy" / "taxonomy.yml"
     content = YAMLReader().read(gems_taxonomy_asset_path)["taxonomy"]
-    taxonomy = GemsTaxonomy.model_validate(content)
+    taxonomy = parse_gems_taxonomy(content)
     dao.save_taxonomy(taxonomy)
 
     # Ensures we cannot replace a taxonomy once it already exists in a study

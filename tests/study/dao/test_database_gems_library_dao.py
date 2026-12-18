@@ -15,8 +15,9 @@ import pytest
 
 from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
 from antarest.study.business.model.gems.library import GemsLibrary
-from antarest.study.business.model.gems.taxonomy import GemsTaxonomy
 from antarest.study.dao.api.study_dao import StudyDao
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.library import parse_gems_library
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.taxonomy import parse_gems_taxonomy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from tests.study.dao.conftest import add_taxonomy_file_to_study_dao, check_8_1_gems_library_integrity
 
@@ -34,7 +35,7 @@ def test_nominal_cases(dao_10_2: StudyDao) -> None:
     add_taxonomy_file_to_study_dao(dao)
     gems_library_asset_path = ASSETS_PATH / "gems" / "libraries" / "8_1_simulator_nr_tests.yml"
     content = YAMLReader().read(gems_library_asset_path)["library"]
-    library = GemsLibrary.model_validate(content)
+    library = parse_gems_library(content)
     dao.save_library(library)
 
     # Ensures we cannot replace a library once it already exists in a study
@@ -55,7 +56,7 @@ def test_taxonomy_foreign_keys(dao_10_2: StudyDao) -> None:
     # First save a taxonomy
     gems_taxonomy_asset_path = ASSETS_PATH / "gems" / "taxonomy" / "taxonomy.yml"
     content = YAMLReader().read(gems_taxonomy_asset_path)["taxonomy"]
-    taxonomy = GemsTaxonomy.model_validate(content)
+    taxonomy = parse_gems_taxonomy(content)
     dao.save_taxonomy(taxonomy)
 
     # Create a Library that references a fake taxonomy -> Should fail
@@ -67,7 +68,7 @@ def test_taxonomy_foreign_keys(dao_10_2: StudyDao) -> None:
 
     # Create a Library whose model references a fake category -> Should fail
     library = GemsLibrary.model_validate(
-        {"id": "library", "taxonomy": taxonomy.id, "models": [{"id": "model1", "taxonomy-category": "fake category"}]}
+        {"id": "library", "taxonomy": taxonomy.id, "models": [{"id": "model1", "taxonomyCategory": "fake category"}]}
     )
     with pytest.raises(
         GemsTaxonomyCategoryNotFound,
