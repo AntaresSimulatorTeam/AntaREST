@@ -27,6 +27,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useImperativeHandle } from "react";
 import DialogProvider from "@/components/dialogs/DialogProvider";
+import type { JSONEditorProps } from "@/components/JSONEditor";
 import FileExplorer, { type FileExplorerProps } from "..";
 
 vi.mock("@/components/JSONEditor", () => ({
@@ -36,13 +37,7 @@ vi.mock("@/components/JSONEditor", () => ({
     onSaveSuccessful,
     onStateChange,
     apiRef,
-  }: {
-    json: unknown;
-    onSave?: (json: unknown) => Promise<unknown>;
-    onSaveSuccessful?: (json: unknown) => void;
-    onStateChange?: (state: { isDirty: boolean; isSaving: boolean }) => void;
-    apiRef?: React.Ref<{ save: VoidFunction }>;
-  }) {
+  }: Pick<JSONEditorProps, "json" | "onSave" | "onSaveSuccessful" | "onStateChange" | "apiRef">) {
     useImperativeHandle(apiRef, () => ({
       save: () => onSave?.(json).then(() => onSaveSuccessful?.(json)),
     }));
@@ -62,13 +57,13 @@ const tree: FilesTree = {
 
 let jsonContent = '{"a":1}';
 
-const getFileContent = vi.fn((path: string) => {
+function getFileContent(path: string) {
   const content = path === "config.json" ? jsonContent : "Hello";
   // jsdom's Blob does not implement `text()`
   return Promise.resolve(
     Object.assign(new Blob([content]), { text: () => Promise.resolve(content) }),
   );
-});
+}
 
 type EditionProps = Pick<FileExplorerProps, "onSaveFile" | "onDelete" | "renderActions">;
 
@@ -123,7 +118,6 @@ function renderExplorer(href: string, props: EditionProps = {}) {
 
 describe("FileExplorer", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     jsonContent = '{"a":1}';
   });
 
@@ -131,9 +125,7 @@ describe("FileExplorer", () => {
     test("should navigate to a folder item from the folder view", async () => {
       const { router, user } = renderExplorer("/");
 
-      // The root folder lists its items next to the tree: click the one of the list
-      const docsItems = await screen.findAllByText("docs");
-      await user.click(docsItems[1]);
+      await user.click(await screen.findByRole("link", { name: "docs" }));
 
       expect(await screen.findByText("readme.txt")).toBeVisible();
       expect(router.state.location.search).toEqual({ path: "docs" });
@@ -213,39 +205,6 @@ describe("FileExplorer", () => {
       expect(await screen.findByRole("button", { name: '{"a":2}' })).toBeVisible();
       await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
       expect(screen.getByRole("button", { name: "global.save" })).toBeDisabled();
-    });
-
-    test("should save an edited text file", async () => {
-      const onSaveFile = vi.fn<NonNullable<FileExplorerProps["onSaveFile"]>>(() =>
-        Promise.resolve(),
-      );
-      const { user } = renderExplorer("/?path=docs%2Freadme.txt", { onSaveFile });
-
-      const editor = await screen.findByRole("textbox", { name: "readme.txt" });
-      const saveButton = screen.getByRole("button", { name: "global.save" });
-
-      expect(editor).toHaveValue("Hello");
-      expect(saveButton).toBeDisabled();
-
-      await user.type(editor, " world");
-      await user.click(saveButton);
-
-      expect(onSaveFile).toHaveBeenCalledWith(
-        expect.objectContaining({ path: "docs/readme.txt" }),
-        expect.any(File),
-      );
-
-      const [, file] = onSaveFile.mock.calls[0];
-
-      expect(file.name).toBe("readme.txt");
-      // jsdom's Blob does not implement `text()`
-      const content = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.readAsText(file);
-      });
-
-      expect(content).toBe("Hello world");
     });
 
     test("should delete a folder item after confirmation", async () => {

@@ -14,20 +14,19 @@
 
 import { useMemo } from "react";
 import ContentStatus from "../ContentStatus";
-import type { ViewerProps } from "../types";
-import useFileText from "../useFileText";
+import type { FileContentQueryOptions } from "../../types";
+import useFileText from "./useFileText";
 
 type JsonContent = { value: unknown } | { error: Error };
 
 /**
  * Reads and parses the content of a JSON file.
  *
- * @param props - The viewer props.
- * @param props.contentQueryOptions - The query options that read the file.
+ * @param options - The query options that read the original bytes of the file.
  * @returns The rendered loading or error state while the JSON is not available, or the JSON.
  */
-function useJsonContent({ contentQueryOptions }: Pick<ViewerProps, "contentQueryOptions">) {
-  const { query, text } = useFileText(contentQueryOptions);
+function useJsonContent(options: FileContentQueryOptions) {
+  const { query, text } = useFileText(options);
 
   const json = useMemo((): JsonContent | undefined => {
     if (text === undefined) {

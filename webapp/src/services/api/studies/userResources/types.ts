@@ -22,13 +22,8 @@ export interface UserResourcesParams {
   studyId: Study["id"];
 }
 
-export interface GetUserResourceTreeParams extends UserResourcesParams {
-  signal?: AbortSignal;
-}
-
 export interface GetUserResourceContentParams extends UserResourcesParams {
   path: string;
-  signal?: AbortSignal;
 }
 
 export interface DeleteUserResourceParams extends UserResourcesParams {

@@ -15,7 +15,7 @@
 import FileExplorer from "@/components/FileExplorer";
 import { userResourceQueries } from "@/queries/userResources/queries";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import useStudy from "../../-hooks/useStudy";
 import UserResourceActions from "./-components/UserResourceActions";
 import useCreateOrReplaceUserResourceFile from "./-hooks/useCreateOrReplaceUserResourceFile";
@@ -54,11 +54,13 @@ function UserResources() {
       splitId="user-resources"
       treeQuery={treeQuery}
       selectedPath={path}
-      getItemLinkOptions={(itemPath) => ({
-        to: "/studies/$studyId/explore/user-resources",
-        params: { studyId: study.id },
-        search: { path: itemPath || undefined },
-      })}
+      getItemLinkOptions={(itemPath) =>
+        linkOptions({
+          to: "/studies/$studyId/explore/user-resources",
+          params: { studyId: study.id },
+          search: { path: itemPath || undefined },
+        })
+      }
       getFileContentQueryOptions={(itemPath) =>
         userResourceQueries.fileContent({ studyId: study.id, path: itemPath })
       }

@@ -24,22 +24,25 @@ import { useTranslation } from "react-i18next";
 import { useUpdateEffect } from "react-use";
 import type { FileExplorerHandlers } from "../../types";
 import SaveButton from "../SaveButton";
+import useJsonContent from "../hooks/useJsonContent";
 import type { ViewerProps } from "../types";
 import ViewerHeader from "../ViewerHeader";
 import { editorSx } from "./styles";
-import useJsonContent from "./useJsonContent";
 
-function EditableJsonViewer(
-  props: ViewerProps & Required<Pick<FileExplorerHandlers, "onSaveFile">>,
-) {
-  const { item, actions, onSaveFile, onDownload } = props;
+function EditableJsonViewer({
+  item,
+  contentQueryOptions,
+  actions,
+  onSaveFile,
+  onDownload,
+}: ViewerProps & Required<Pick<FileExplorerHandlers, "onSaveFile">>) {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
   const jsonApiRef = useRef<JSONApi>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const content = useJsonContent(props);
-  const json = "value" in content ? content.value : undefined;
+  const content = useJsonContent(contentQueryOptions);
+  const json = content.value;
 
   // A new content (e.g. after a save or an upload) remounts the editor,
   // which does not report its initial clean state

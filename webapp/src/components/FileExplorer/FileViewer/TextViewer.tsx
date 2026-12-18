@@ -16,13 +16,12 @@ import EmptyView from "@/components/page/EmptyView";
 import GridOffIcon from "@mui/icons-material/GridOff";
 import { Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import ContentStatus from "../ContentStatus";
-import type { ViewerProps } from "../types";
-import useFileText from "../useFileText";
-import ViewerHeader from "../ViewerHeader";
-import { textContentSx } from "./styles";
+import ContentStatus from "./ContentStatus";
+import useFileText from "./hooks/useFileText";
+import type { ViewerProps } from "./types";
+import ViewerHeader from "./ViewerHeader";
 
-function ReadOnlyTextViewer({ item, contentQueryOptions, actions, onDownload }: ViewerProps) {
+function TextViewer({ item, contentQueryOptions, actions, onDownload }: ViewerProps) {
   const { t } = useTranslation();
   const { query, text } = useFileText(contentQueryOptions);
 
@@ -40,7 +39,23 @@ function ReadOnlyTextViewer({ item, contentQueryOptions, actions, onDownload }: 
     }
 
     return (
-      <Typography component="pre" variant="body2" sx={textContentSx}>
+      <Typography
+        component="pre"
+        variant="body2"
+        sx={{
+          p: 2,
+          minHeight: 0,
+          overflow: "auto",
+          flex: 1,
+          borderRadius: 1,
+          bgcolor: "background.paper",
+          color: "text.primary",
+          fontFamily: "monospace",
+          fontSize: "body2.fontSize",
+          lineHeight: 1.5,
+          whiteSpace: "pre",
+        }}
+      >
         <code>{text}</code>
       </Typography>
     );
@@ -56,4 +71,4 @@ function ReadOnlyTextViewer({ item, contentQueryOptions, actions, onDownload }: 
   );
 }
 
-export default ReadOnlyTextViewer;
+export default TextViewer;

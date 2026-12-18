@@ -61,6 +61,8 @@ type ShowConfirmParams<TData> = TData extends undefined ? void : { data: TData }
  * - `no`: A function that resolves the promise with `false`.
  * - `cancel`: A function that resolves the promise with `null`.
  * - `data`: The data passed to the `showConfirm` function.
+ *
+ * @deprecated Use the `confirm` function of `useDialog` instead, which renders the dialog itself.
  */
 function useConfirm<TData = undefined>() {
   const [isPending, setIsPending] = useState(false);

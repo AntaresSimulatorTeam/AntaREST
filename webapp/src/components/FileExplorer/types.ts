@@ -42,7 +42,7 @@ export interface FileExplorerHandlers {
   getFileContentQueryOptions: (path: string) => FileContentQueryOptions;
   /**
    * Saves a file. Called when clicking on Save.
-   * If set, files whose viewer supports editing (e.g. text, JSON) become editable,
+   * If set, files whose viewer supports editing (e.g. JSON) become editable,
    * and leaving with unsaved changes asks for confirmation.
    */
   onSaveFile?: (item: TreeItemInfo, file: File) => Promise<unknown>;

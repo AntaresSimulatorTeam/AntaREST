@@ -15,7 +15,7 @@
 import RouterTreeItem from "@/components/router/RouterTreeItem";
 import HomeIcon from "@mui/icons-material/Home";
 import { Box, Tooltip } from "@mui/material";
-import type { ToOptions } from "@tanstack/react-router";
+import type { FileExplorerHandlers } from "./types";
 import {
   getTreeItemIcon,
   getTreeItemType,
@@ -27,7 +27,7 @@ import {
 interface Props {
   path: string;
   item: TreeItemData;
-  getItemLinkOptions: (path: string) => ToOptions;
+  getItemLinkOptions: FileExplorerHandlers["getItemLinkOptions"];
   disabled?: boolean;
 }
 

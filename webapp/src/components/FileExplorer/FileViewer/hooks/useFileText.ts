@@ -14,7 +14,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { FileContentQueryOptions } from "../types";
+import type { FileContentQueryOptions } from "../../types";
 
 /**
  * Reads the content of a file as text.

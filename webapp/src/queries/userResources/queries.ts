@@ -12,9 +12,9 @@
  * This file is part of the Antares project.
  */
 
+import type { Study } from "@/services/api/studies/types";
 import { getUserResourceContent, getUserResourcesTree } from "@/services/api/studies/userResources";
 import type { GetUserResourceContentParams } from "@/services/api/studies/userResources/types";
-import type { Study } from "@/services/api/studies/types";
 import { queryOptions } from "@tanstack/react-query";
 import { userResourceKeys } from "./keys";
 
@@ -22,12 +22,12 @@ export const userResourceQueries = {
   fileTree: (studyId: Study["id"]) =>
     queryOptions({
       queryKey: userResourceKeys.fileTree(studyId),
-      queryFn: ({ signal }) => getUserResourcesTree({ studyId, signal }),
+      queryFn: ({ signal }) => getUserResourcesTree({ studyId }, signal),
     }),
-  fileContent: (resource: GetUserResourceContentParams) =>
+  fileContent: (params: GetUserResourceContentParams) =>
     queryOptions({
-      queryKey: userResourceKeys.fileContent(resource),
-      queryFn: ({ signal }) => getUserResourceContent({ ...resource, signal }),
+      queryKey: userResourceKeys.fileContent(params),
+      queryFn: ({ signal }) => getUserResourceContent(params, signal),
       // No background refetch while the file is displayed: it would replace the content
       // under the editor and discard unsaved changes. Mutations invalidate it explicitly.
       staleTime: Infinity,

@@ -15,9 +15,9 @@
 import type { FilesTree } from "@/services/api/files/types";
 import { getParentPaths } from "@/utils/pathUtils";
 import { SimpleTreeView } from "@mui/x-tree-view";
-import type { ToOptions } from "@tanstack/react-router";
 import { useState } from "react";
 import FileTreeItem from "./FileTreeItem";
+import type { FileExplorerHandlers } from "./types";
 import { ROOT_FOLDER_NAME, ROOT_FOLDER_PATH } from "./utils";
 
 interface Props {
@@ -28,7 +28,7 @@ interface Props {
    */
   selectedPath: string | null;
   /** Builds the link options of an item, so that selecting it updates the URL. */
-  getItemLinkOptions: (path: string) => ToOptions;
+  getItemLinkOptions: FileExplorerHandlers["getItemLinkOptions"];
   rootLabel?: string;
   disabled?: boolean;
 }

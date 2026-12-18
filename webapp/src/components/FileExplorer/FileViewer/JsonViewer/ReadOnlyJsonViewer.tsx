@@ -13,14 +13,13 @@
  */
 
 import JSONEditor from "@/components/JSONEditor";
+import useJsonContent from "../hooks/useJsonContent";
 import type { ViewerProps } from "../types";
 import ViewerHeader from "../ViewerHeader";
 import { editorSx } from "./styles";
-import useJsonContent from "./useJsonContent";
 
-function ReadOnlyJsonViewer(props: ViewerProps) {
-  const { item, actions, onDownload } = props;
-  const content = useJsonContent(props);
+function ReadOnlyJsonViewer({ item, contentQueryOptions, actions, onDownload }: ViewerProps) {
+  const content = useJsonContent(contentQueryOptions);
 
   return (
     <>

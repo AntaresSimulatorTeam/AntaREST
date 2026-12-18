@@ -16,7 +16,7 @@ import { uploadFile } from "@/services/api/studies/raw";
 import { createOrReplaceUserResource } from "@/services/api/studies/userResources";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import UploadFileButton from "../UploadFileButton";
+import UploadFileButton from "..";
 
 vi.mock("@/services/api/studies/raw");
 vi.mock("@/services/api/studies/userResources");

@@ -13,7 +13,6 @@
  */
 
 import FormDialog from "@/components/dialogs/FormDialog";
-import { getTreeItem, isTreeItemFolder } from "@/components/FileExplorer/utils";
 import CheckBoxFE from "@/components/fieldEditors/CheckBoxFE";
 import Fieldset from "@/components/Fieldset";
 import type { SubmitHandlerPlus } from "@/components/Form/types";
@@ -23,7 +22,7 @@ import type { StudyMetadata } from "@/types/types";
 import CreateNewFolderIcon from "@mui/icons-material/CreateNewFolder";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import useCreateUserResourceFolder from "../-hooks/useCreateUserResourceFolder";
+import useCreateUserResourceFolder from "../../-hooks/useCreateUserResourceFolder";
 
 interface Props {
   open: boolean;
@@ -57,20 +56,25 @@ function CreateFolderDialog({ open, onCancel, studyId, currentPath, currentFolde
       return t("form.field.path.invalid");
     }
 
-    // Check each level, since a file cannot contain a folder
-    for (let i = 1; i <= segments.length; i++) {
-      const item = getTreeItem(segments.slice(0, i), currentFolder);
+    let parent = currentFolder;
 
-      if (item !== undefined && !isTreeItemFolder(item)) {
+    // Walk down the existing folders, since a file cannot contain a folder
+    for (const segment of segments) {
+      if (parent.files.includes(segment)) {
         return t("study.fileExplorer.folder.new.error.fileExists");
       }
 
-      if (item !== undefined && i === segments.length) {
-        return t("study.fileExplorer.folder.new.error.folderExists");
+      const directory = parent.directories.find(({ name }) => name === segment);
+
+      // The rest of the path does not exist yet
+      if (!directory) {
+        return true;
       }
+
+      parent = directory;
     }
 
-    return true;
+    return t("study.fileExplorer.folder.new.error.folderExists");
   };
 
   ////////////////////////////////////////////////////////////////

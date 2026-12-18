@@ -12,10 +12,9 @@
  * This file is part of the Antares project.
  */
 
-import ConfirmationDialog from "@/components/dialogs/ConfirmationDialog";
 import EmptyView from "@/components/page/EmptyView";
 import RouterListItemButton from "@/components/router/RouterListItemButton";
-import useConfirm from "@/hooks/useConfirm";
+import useDialog from "@/hooks/useDialog";
 import useEnqueueErrorSnackbar from "@/hooks/useEnqueueErrorSnackbar";
 import { toError } from "@/utils/fnUtils";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -40,7 +39,7 @@ import ViewerHeader from "./ViewerHeader";
 
 function FolderViewer({ item, actions, getItemLinkOptions, onDelete }: ViewerProps) {
   const { t } = useTranslation();
-  const deleteAction = useConfirm<TreeItemInfo>();
+  const { confirm } = useDialog();
   const enqueueErrorSnackbar = useEnqueueErrorSnackbar();
   const [menuData, setMenuData] = useState<{ anchorEl: HTMLElement; item: TreeItemInfo } | null>(
     null,
@@ -76,11 +75,25 @@ function FolderViewer({ item, actions, getItemLinkOptions, onDelete }: ViewerPro
       return;
     }
 
-    const isConfirmed = await deleteAction.showConfirm({ data: menuData.item });
+    const { item: child } = menuData;
+    const isFolder = child.type === "folder";
+
+    const isConfirmed = await confirm({
+      title: isFolder
+        ? t("study.fileExplorer.folder.deleteConfirm.title")
+        : t("study.fileExplorer.file.deleteConfirm.title"),
+      titleIcon: isFolder ? FolderDeleteIcon : DeleteIcon,
+      content: isFolder
+        ? t("study.fileExplorer.folder.deleteConfirm.message", { folderName: child.name })
+        : t("study.fileExplorer.file.deleteConfirm.message", { fileName: child.name }),
+      confirmButtonText: t("global.delete"),
+      cancelButtonText: t("global.cancel"),
+      maxWidth: "xs",
+    });
 
     if (isConfirmed) {
       try {
-        await onDelete(menuData.item);
+        await onDelete(child);
       } catch (err) {
         enqueueErrorSnackbar(t("global.error.delete"), toError(err));
       }
@@ -90,8 +103,6 @@ function FolderViewer({ item, actions, getItemLinkOptions, onDelete }: ViewerPro
   ////////////////////////////////////////////////////////////////
   // JSX
   ////////////////////////////////////////////////////////////////
-
-  const isDeletingFolder = deleteAction.data?.type === "folder";
 
   return (
     <>
@@ -162,42 +173,16 @@ function FolderViewer({ item, actions, getItemLinkOptions, onDelete }: ViewerPro
         )}
       </List>
       {onDelete && (
-        <>
-          {/* Items menu */}
-          <Menu anchorEl={menuData?.anchorEl} open={!!menuData} onClose={handleMenuClose}>
-            <MenuItem onClick={handleDeleteClick} dense>
-              <ListItemIcon>
-                <DeleteIcon color="error" />
-              </ListItemIcon>
-              <ListItemText slotProps={{ primary: { color: "error" } }}>
-                {t("global.delete")}
-              </ListItemText>
-            </MenuItem>
-          </Menu>
-          {/* Confirm file/folder deletion */}
-          <ConfirmationDialog
-            title={
-              isDeletingFolder
-                ? t("study.fileExplorer.folder.deleteConfirm.title")
-                : t("study.fileExplorer.file.deleteConfirm.title")
-            }
-            titleIcon={isDeletingFolder ? FolderDeleteIcon : DeleteIcon}
-            confirmButtonText={t("global.delete")}
-            cancelButtonText={t("global.cancel")}
-            maxWidth="xs"
-            open={deleteAction.isPending}
-            onConfirm={deleteAction.yes}
-            onCancel={deleteAction.no}
-          >
-            {isDeletingFolder
-              ? t("study.fileExplorer.folder.deleteConfirm.message", {
-                  folderName: deleteAction.data?.name,
-                })
-              : t("study.fileExplorer.file.deleteConfirm.message", {
-                  fileName: deleteAction.data?.name,
-                })}
-          </ConfirmationDialog>
-        </>
+        <Menu anchorEl={menuData?.anchorEl} open={!!menuData} onClose={handleMenuClose}>
+          <MenuItem onClick={handleDeleteClick} dense>
+            <ListItemIcon>
+              <DeleteIcon color="error" />
+            </ListItemIcon>
+            <ListItemText slotProps={{ primary: { color: "error" } }}>
+              {t("global.delete")}
+            </ListItemText>
+          </MenuItem>
+        </Menu>
       )}
     </>
   );
