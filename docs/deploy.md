@@ -8,42 +8,7 @@ from source, see [Build from source](./installation.md).
 A production deployment separates web serving, stateful services, scheduled maintenance, and simulation execution into
 distinct components:
 
-```text
-                         +-----------------------------+
-  Users / API clients -->|  Reverse Proxy (e.g. Nginx) |
-                         |  - Serves static frontend   |
-                         |  - Proxies /api/ + WS       |
-                         +--------------+--------------+
-                                        |
-                                        v
-                         +-----------------------------+
-                         |    Web API Server (xN)      |------+
-                         |  Gunicorn + Uvicorn workers |      |
-                         +---+----------+----------+---+      | SSH
-                             |          |          |          v
-                     +-------+    +-----+----+     |   +--------------+
-                     v            v          |     |   | SLURM / HPC  |
-              +------------+ +---------+     |     |   |   Cluster    |
-              | PostgreSQL | |  Redis  |     |     |   +--------------+
-              +------------+ +----+----+     |     |
-                     ^            ^          |     |
-                     |            |          |     |
-            +--------+------------+----+     |     |
-            |                          |     |     |
-  +---------+--------+     +-----------+--+  |     |
-  |  Celery Worker   |     | Celery Beat  |  |     |
-  | (maintenance     |     | (scheduler,  |  |     |
-  |  execution)      |     |  1 instance) |  |     |
-  +---------+--------+     +--------------+  |     |
-            |                                |     |
-            +----------------+---------------+     |
-                             v                     |
-                 +------------------------+        |
-                 |  Shared File Storage   |<-------+
-                 |  (workspaces, matrices,|
-                 |   blobs, archives...)  |
-                 +------------------------+
-```
+![Production deployment architecture](./assets/media/img/production_deployment.svg)
 
 All backend components (API server, pre-start job, Celery Beat, Celery Worker) are built from the same container image
 (`Dockerfile`) and share the same YAML configuration file, pointed to by the
