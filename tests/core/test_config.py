@@ -89,7 +89,6 @@ class TestConfig:
                         "default_json_db_name": "slurm_default_db_name",
                         "slurm_script_path": "slurm_script_path",
                         "partition": "slurm_partition",
-                        "max_cores": 250,
                         "enable_nb_cores_detection": True,
                     },
                 ],
@@ -242,7 +241,6 @@ class TestConfig:
         assert slurm_launcher.default_json_db_name == "slurm_default_db_name"
         assert slurm_launcher.slurm_script_path == "slurm_script_path"
         assert slurm_launcher.partition == "slurm_partition"
-        assert slurm_launcher.max_cores == 250
         assert slurm_launcher.enable_nb_cores_detection is True
 
     def check_db_config(self, db_config: DbConfig) -> None:
