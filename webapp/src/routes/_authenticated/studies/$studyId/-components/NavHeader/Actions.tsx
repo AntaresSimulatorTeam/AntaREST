@@ -84,17 +84,21 @@ function Actions() {
         </Tooltip>
         <Divider flexItem orientation="vertical" />
         {study.type === "variantstudy" && (
-          <IconButton color="primary" onClick={() => setOpenDialog("commands")}>
-            <HistoryOutlinedIcon />
-          </IconButton>
+          <Tooltip title={t("variants.commands")}>
+            <IconButton color="primary" onClick={() => setOpenDialog("commands")}>
+              <HistoryOutlinedIcon />
+            </IconButton>
+          </Tooltip>
         )}
-        <Button
-          variant="outlined"
-          onClick={(event) => setAnchorEl(event.currentTarget)}
-          sx={{ px: 0 }}
-        >
-          <MoreVertIcon />
-        </Button>
+        <Tooltip title={t("studies.moreActions")}>
+          <Button
+            variant="outlined"
+            onClick={(event) => setAnchorEl(event.currentTarget)}
+            sx={{ px: 0 }}
+          >
+            <MoreVertIcon />
+          </Button>
+        </Tooltip>
       </Stack>
       <StudyActionsMenu
         open={!!anchorEl}

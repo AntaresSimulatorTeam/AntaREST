@@ -31,6 +31,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
@@ -121,12 +122,16 @@ function TokenList({
               </Box>
             ) : (
               <>
-                <IconButton onClick={() => setTokenToDisplayInfo(token)}>
-                  <InfoIcon />
-                </IconButton>
-                <IconButton edge="end" onClick={() => handleDeleteToken(token)}>
-                  <DeleteIcon />
-                </IconButton>
+                <Tooltip title={t("global.view")}>
+                  <IconButton onClick={() => setTokenToDisplayInfo(token)}>
+                    <InfoIcon />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={t("global.delete")}>
+                  <IconButton edge="end" onClick={() => handleDeleteToken(token)}>
+                    <DeleteIcon />
+                  </IconButton>
+                </Tooltip>
               </>
             )
           }

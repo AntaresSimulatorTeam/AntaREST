@@ -16,9 +16,20 @@ import path from "node:path";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react-swc";
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 
 //! Keep '0.0.0.0', because 'localhost' may not working on Mac
-const SERVER_URL = "http://0.0.0.0:8080";
+const SERVER_URL = process.env.VITE_BACKEND_URL || "http://0.0.0.0:8080";
+const SERVER_PORT = Number(process.env.VITE_PORT) || 3000;
+
+const apiProxy = {
+  // API, WebSocket and Swagger URLs
+  "^/(v1|health|kill|version|ws|openapi.json|redoc)": {
+    target: SERVER_URL,
+    changeOrigin: true, // Recommended for avoiding CORS issues
+    ws: true, // WebSocket support for hot module replacement
+  },
+};
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -58,22 +69,21 @@ export default defineConfig(({ mode }) => {
       react({ devTarget: "es2022" }),
     ],
     server: {
-      port: 3000,
+      port: SERVER_PORT,
       strictPort: true,
-      proxy: {
-        // API, WebSocket and Swagger URLs
-        "^/(v1|health|kill|version|ws|openapi.json|redoc)": {
-          target: SERVER_URL,
-          changeOrigin: true, // Recommended for avoiding CORS issues
-          ws: true, // WebSocket support for hot module replacement
-        },
-      },
+      proxy: apiProxy,
+    },
+    preview: {
+      port: SERVER_PORT,
+      strictPort: true,
+      proxy: apiProxy,
     },
     test: {
       globals: true, // Use the APIs globally,
       environment: "jsdom",
       css: true,
       setupFiles: "./src/tests/setup.ts",
+      exclude: [...configDefaults.exclude, "e2e/**"], // Playwright specs
     },
   };
 });

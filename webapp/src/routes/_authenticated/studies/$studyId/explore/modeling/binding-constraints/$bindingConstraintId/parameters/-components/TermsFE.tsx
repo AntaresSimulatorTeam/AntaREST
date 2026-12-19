@@ -44,6 +44,7 @@ import {
   Paper,
   Skeleton,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { Fragment, useRef } from "react";
@@ -140,9 +141,18 @@ function TermsFE() {
             <Fragment key={term.id}>
               <ListItem
                 secondaryAction={
-                  <IconButton edge="end" disabled={isDisabled} onClick={() => remove(index)}>
-                    <RemoveCircleIcon />
-                  </IconButton>
+                  <Tooltip title={t("global.delete")}>
+                    <span>
+                      <IconButton
+                        aria-label={t("global.delete")}
+                        edge="end"
+                        disabled={isDisabled}
+                        onClick={() => remove(index)}
+                      >
+                        <RemoveCircleIcon />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
                 }
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>
@@ -178,16 +188,21 @@ function TermsFE() {
                             input: {
                               endAdornment: (
                                 <InputAdornment position="end">
-                                  <IconButton
-                                    edge="end"
-                                    onClick={() => {
-                                      const { offset, ...newTerm } = term;
-                                      update(index, newTerm);
-                                    }}
-                                    disabled={isDisabled}
-                                  >
-                                    <RemoveCircleOutlineIcon />
-                                  </IconButton>
+                                  <Tooltip title={t("global.delete")}>
+                                    <span>
+                                      <IconButton
+                                        aria-label={t("global.delete")}
+                                        edge="end"
+                                        onClick={() => {
+                                          const { offset, ...newTerm } = term;
+                                          update(index, newTerm);
+                                        }}
+                                        disabled={isDisabled}
+                                      >
+                                        <RemoveCircleOutlineIcon />
+                                      </IconButton>
+                                    </span>
+                                  </Tooltip>
                                 </InputAdornment>
                               ),
                             },

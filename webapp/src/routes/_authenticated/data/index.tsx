@@ -189,36 +189,24 @@ function Data() {
                         {`Matrices - ${dataList.find((item) => item.id === selectedItem)?.name}`}
                       </Typography>
                       <Box>
-                        <IconButton>
-                          <Tooltip title={t("global.edit") as string}>
-                            <EditIcon
-                              onClick={() => {
-                                onUpdateClick(selectedItem);
-                              }}
-                            />
-                          </Tooltip>
-                        </IconButton>
-                        <IconButton
-                          onClick={() => {
-                            onDownloadDataset(selectedItem);
-                          }}
-                        >
-                          <Tooltip title={t("global.download") as string}>
+                        <Tooltip title={t("global.edit")}>
+                          <IconButton onClick={() => onUpdateClick(selectedItem)}>
+                            <EditIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t("global.download")}>
+                          <IconButton onClick={() => onDownloadDataset(selectedItem)}>
                             <DownloadIcon />
-                          </Tooltip>
-                        </IconButton>
-                        <IconButton
-                          onClick={() => {
-                            handleDelete(selectedItem);
-                          }}
-                          sx={{
-                            color: "error.light",
-                          }}
-                        >
-                          <Tooltip title={t("global.delete") as string}>
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t("global.delete")}>
+                          <IconButton
+                            onClick={() => handleDelete(selectedItem)}
+                            sx={{ color: "error.light" }}
+                          >
                             <DeleteIcon />
-                          </Tooltip>
-                        </IconButton>
+                          </IconButton>
+                        </Tooltip>
                       </Box>
                     </Box>
                   ) : (

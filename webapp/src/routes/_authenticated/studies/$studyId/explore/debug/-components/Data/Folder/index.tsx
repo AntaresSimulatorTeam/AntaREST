@@ -36,6 +36,7 @@ import {
   ListSubheader,
   Menu,
   MenuItem,
+  Tooltip,
 } from "@mui/material";
 import { useParams } from "@tanstack/react-router";
 import { Fragment, useContext, useState } from "react";
@@ -171,19 +172,21 @@ function Folder({ filename, filePath, treeData, canEdit, studyId }: DataCompProp
                 <ListItem
                   secondaryAction={
                     canEditFile(study, path) && (
-                      <IconButton
-                        edge="end"
-                        onClick={(event) => {
-                          setMenuData({
-                            anchorEl: event.currentTarget,
-                            filePath: path,
-                            isFolder: type === "folder",
-                            filename,
-                          });
-                        }}
-                      >
-                        <MoreVertIcon />
-                      </IconButton>
+                      <Tooltip title={t("global.actions")}>
+                        <IconButton
+                          edge="end"
+                          onClick={(event) => {
+                            setMenuData({
+                              anchorEl: event.currentTarget,
+                              filePath: path,
+                              isFolder: type === "folder",
+                              filename,
+                            });
+                          }}
+                        >
+                          <MoreVertIcon />
+                        </IconButton>
+                      </Tooltip>
                     )
                   }
                   disablePadding

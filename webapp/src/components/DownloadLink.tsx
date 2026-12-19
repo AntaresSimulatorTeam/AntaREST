@@ -45,9 +45,11 @@ function DownloadLink(props: Props) {
   ////////////////////////////////////////////////////////////////
 
   return (
-    <IconButton style={{ cursor: "pointer" }} onClick={handleClick}>
-      <Tooltip title={title}>{children}</Tooltip>
-    </IconButton>
+    <Tooltip title={title}>
+      <IconButton style={{ cursor: "pointer" }} onClick={handleClick}>
+        {children}
+      </IconButton>
+    </Tooltip>
   );
 }
 
