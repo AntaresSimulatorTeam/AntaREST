@@ -40,6 +40,7 @@ dependencies = [
     "paramiko~=5.1.0",
     "plyer~=2.1.0",
     "polars~=1.44.2",
+    "psutil~=7.2.2",
     "psycopg2-binary~=2.9.9",
     "pyarrow~=26.0.1",
     "prometheus-client==0.26.0",
@@ -51,6 +52,7 @@ dependencies = [
     "typing_extensions~=4.16.0",
     "xlsxwriter~=3.3.1",
     "ecs-logging~=2.3.0",
+    "pyqt6>=6.11.0",
 ]
 
 [dependency-groups]
@@ -72,6 +74,7 @@ dev = [
     "types-psycopg2~=2.9.9",
     "types-redis~=4.6.0",
     "types-PyYAML~=6.0.12",
+    "types-psutil>=7.2.2.20261217",
 ]
 test = [
     "pytest~=9.2.0",
