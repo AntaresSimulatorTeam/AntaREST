@@ -24,17 +24,32 @@ function ImageViewer({ item, contentQueryOptions, actions, onDownload }: ViewerP
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!query.data) {
+    const data = query.data;
+
+    if (!data) {
       return;
     }
 
     // The server sends files as `application/octet-stream`. Browsers detect most image
     // formats from the bytes, except SVG, which needs its MIME type to be displayed.
-    const blob = item.name.toLowerCase().endsWith(".svg")
-      ? new Blob([query.data], { type: "image/svg+xml" })
-      : query.data;
+    // Display SVG files with a data URL, not a blob URL: a data URL has an opaque origin,
+    // so a scripted SVG opened in a new tab cannot access the app.
+    if (item.name.toLowerCase().endsWith(".svg")) {
+      // Prevent race condition when the file changes before the text is read
+      let active = true;
 
-    const url = URL.createObjectURL(blob);
+      data.text().then((text) => {
+        if (active) {
+          setImageUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`);
+        }
+      });
+
+      return () => {
+        active = false;
+      };
+    }
+
+    const url = URL.createObjectURL(data);
 
     setImageUrl(url);
 

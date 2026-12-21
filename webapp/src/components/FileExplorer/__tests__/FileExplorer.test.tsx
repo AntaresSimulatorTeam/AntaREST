@@ -56,19 +56,22 @@ const tree: FilesTree = {
 };
 
 let jsonContent = '{"a":1}';
+const svgContent = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1" /></svg>';
 const pngBlob = new Blob(["png"]);
 
-function getFileContent(path: string) {
-  if (path === "photo.png") {
-    return Promise.resolve(pngBlob);
-  }
-
-  const content = path === "config.json" ? jsonContent : "Hello";
-
+function createTextBlob(content: string) {
   // jsdom's Blob does not implement `text()`
-  return Promise.resolve(
-    Object.assign(new Blob([content]), { text: () => Promise.resolve(content) }),
-  );
+  return Object.assign(new Blob([content]), { text: () => Promise.resolve(content) });
+}
+
+function getFileContent(path: string) {
+  const contentByPath: Record<string, Blob> = {
+    "config.json": createTextBlob(jsonContent),
+    "chart.svg": createTextBlob(svgContent),
+    "photo.png": pngBlob,
+  };
+
+  return Promise.resolve(contentByPath[path] ?? createTextBlob("Hello"));
 }
 
 type EditionProps = Pick<FileExplorerProps, "onSaveFile" | "onDelete" | "renderActions">;
@@ -170,16 +173,16 @@ describe("FileExplorer", () => {
       return createObjectURLMock;
     }
 
-    test("should give SVG files their MIME type, required by browsers to display them", async () => {
-      const createObjectURLMock = mockObjectURL();
+    test("should display SVG files with a data URL, which cannot access the app", async () => {
       renderExplorer("/?path=chart.svg");
 
-      expect(await screen.findByRole("img", { name: "chart.svg" })).toBeVisible();
-      expect(createObjectURLMock.mock.calls[0][0].type).toBe("image/svg+xml");
+      expect(await screen.findByRole("img", { name: "chart.svg" })).toHaveAttribute(
+        "src",
+        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
+      );
     });
 
-    // Other formats are detected from the bytes, and the SVG type would break their display
-    test("should not change the type of non-SVG images", async () => {
+    test("should display other images with the Blob read from the server", async () => {
       const createObjectURLMock = mockObjectURL();
       renderExplorer("/?path=photo.png");
 

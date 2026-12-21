@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
 
 function OutputViewer() {
   const params = Route.useParams();
-  const { studyId, outputId } = params;
+  const { studyId } = params;
   const output = useOutput(params);
 
   const showFiles = !!useMatch({
