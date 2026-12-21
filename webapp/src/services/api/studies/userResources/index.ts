@@ -20,7 +20,7 @@ import type {
   CreateOrReplaceUserResourceParams,
   DeleteUserResourceParams,
   GetUserResourceContentParams,
-  GetUserResourceTreeParams,
+  UserResourcesParams,
 } from "./types";
 
 /**
@@ -28,13 +28,15 @@ import type {
  *
  * @param params - Parameters.
  * @param params.studyId - The ID of the study.
+ * @param signal - Optional signal to cancel the request.
  * @returns The tree of user resources for the specified study.
  * @throws If the response does not match the file-tree schema.
  */
-export async function getUserResourcesTree({
-  studyId,
-}: GetUserResourceTreeParams): Promise<FilesTree> {
-  const { data } = await client.get(`/v1/studies/${studyId}/user-resources`);
+export async function getUserResourcesTree(
+  { studyId }: UserResourcesParams,
+  signal?: AbortSignal,
+): Promise<FilesTree> {
+  const { data } = await client.get(`/v1/studies/${studyId}/user-resources`, { signal });
 
   return filesTreeSchema.parse(data);
 }
@@ -46,11 +48,15 @@ export async function getUserResourcesTree({
  * @param params - Parameters.
  * @param params.studyId - The ID of the study.
  * @param params.path - The path of the user resource.
+ * @param signal - Optional signal to cancel the request.
  * @returns The content of the user resource.
  * @throws If the request fails or the response is not a Blob.
  */
-export function getUserResourceContent({ studyId, path }: GetUserResourceContentParams) {
-  return getFileContent(`/v1/studies/${studyId}/user-resources/content`, path);
+export function getUserResourceContent(
+  { studyId, path }: GetUserResourceContentParams,
+  signal?: AbortSignal,
+) {
+  return getFileContent(`/v1/studies/${studyId}/user-resources/content`, path, signal);
 }
 
 /**

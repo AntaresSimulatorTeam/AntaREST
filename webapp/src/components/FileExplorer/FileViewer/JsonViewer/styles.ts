@@ -14,15 +14,7 @@
 
 import type { SxProps, Theme } from "@mui/material";
 
-export const textContentSx: SxProps<Theme> = ({ vars }) => ({
-  p: 2,
-  minHeight: 0,
+export const editorSx: SxProps<Theme> = {
+  flex: 1, // To show actions menu of items on small JSON
   overflow: "auto",
-  flex: 1,
-  borderRadius: 1,
-  bgcolor: vars.palette.background.paper,
-  color: vars.palette.text.primary,
-  fontFamily: "monospace",
-  lineHeight: 1.5,
-  whiteSpace: "pre",
-});
+};

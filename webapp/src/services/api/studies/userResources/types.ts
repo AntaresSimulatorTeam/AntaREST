@@ -18,22 +18,20 @@ import type { userResourceTypeSchema } from "./schemas";
 
 type UserResourceType = z.infer<typeof userResourceTypeSchema>;
 
-export interface GetUserResourceTreeParams {
+export interface UserResourcesParams {
   studyId: Study["id"];
 }
 
-export interface GetUserResourceContentParams {
-  studyId: Study["id"];
+export interface GetUserResourceContentParams extends UserResourcesParams {
   path: string;
 }
 
-export interface DeleteUserResourceParams {
-  studyId: Study["id"];
+export interface DeleteUserResourceParams extends UserResourcesParams {
   path: string;
 }
 
-interface CreateOrReplaceUserResourceBaseParams<T extends UserResourceType> {
-  studyId: Study["id"];
+interface CreateOrReplaceUserResourceBaseParams<T extends UserResourceType>
+  extends UserResourcesParams {
   path: string;
   resourceType: T;
 }

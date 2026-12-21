@@ -84,7 +84,7 @@ function TabsView({
       p: 2,
       position: "relative",
       overflow: "auto",
-      ":has(> :first-child:is(.TabsView, .SplitView, .ViewWrapper))": {
+      ":has(> :first-child:is(.TabsView, .SplitView, .ViewWrapper, .FileExplorer))": {
         p: 0,
       },
     },
