@@ -33,7 +33,7 @@ def test_library_without_taxonomy_file(
         {
             "id": "test_library",
             "taxonomy": "antares_legacy_taxonomy",
-            "models": [{"id": "model1", "taxonomy-category": "consumption"}],
+            "models": [{"id": "model1", "taxonomyCategory": "consumption"}],
         }
     )
     filestudy_dao_v10_2.save_library(library)

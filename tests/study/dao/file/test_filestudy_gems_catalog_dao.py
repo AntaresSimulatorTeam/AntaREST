@@ -24,6 +24,7 @@ from antarest.study.dao.api.study_dao import ReadOnlyAdapter, StudyDao
 from antarest.study.dao.file.file_study_dao import FileStudyTreeDao
 from antarest.study.dao.study_conversion.study_converter import StudyConverter
 from antarest.study.model import STUDY_VERSION_10_2
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.catalog import parse_gems_catalog
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from tests.study.dao.conftest import assert_catalogs_equal, prepare_catalog_taxonomy
 
@@ -106,7 +107,7 @@ def test_conversion_roundtrip(
     StudyConverter(db_dao, file_dao, STUDY_VERSION_10_2, matrix_service)._convert_gems()
     assert_catalogs_equal(file_dao.get_catalogs(), expected)
     if with_catalogs:
-        exported = GemsCatalog.model_validate(
+        exported = parse_gems_catalog(
             YAMLReader().read(study_path / f"input/catalogs/{gems_catalog.id}.yaml")["catalog"]
         )
         assert_catalogs_equal([exported], [gems_catalog])

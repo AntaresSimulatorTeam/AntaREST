@@ -22,6 +22,7 @@ from antarest.study.business.model.gems.system import split_library_and_model_id
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.dao.study_conversion.study_converter import StudyConverter
 from antarest.study.model import STUDY_VERSION_10_2
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.optim_config import parse_gems_optim_config
 from antarest.study.storage.rawstudy.model.filesystem.factory import StudyFactory
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader
 from antarest.study.storage.variantstudy.model.command_context import CommandContext
@@ -33,7 +34,7 @@ EXAMPLES = ["frontal", "sequential", "parallel", "benders"]
 
 
 def _load_example(name: str) -> GemsOptimConfig:
-    return GemsOptimConfig.model_validate(YAMLReader().read(ASSETS_PATH / f"{name}.yml"))
+    return parse_gems_optim_config(YAMLReader().read(ASSETS_PATH / f"{name}.yml"))
 
 
 def _build_library(config: GemsOptimConfig) -> GemsLibrary:
@@ -57,10 +58,10 @@ def _build_library(config: GemsOptimConfig) -> GemsLibrary:
         models.append(
             {
                 "id": split_library_and_model_id(model.id)[1],
-                "taxonomy-category": "consumption",
-                "variables": [{"id": v, "variable-type": "continuous"} for v in variables],
+                "taxonomyCategory": "consumption",
+                "variables": [{"id": v, "variableType": "continuous"} for v in variables],
                 "constraints": [{"id": c, "expression": "x = 0"} for c in constraints],
-                "objective-contributions": [{"id": o, "expression": "x"} for o in contributions],
+                "objectiveContributions": [{"id": o, "expression": "x"} for o in contributions],
             }
         )
     return GemsLibrary.model_validate(
@@ -128,7 +129,7 @@ def test_db_foreign_keys(dao_10_2: StudyDao) -> None:
     _save_library(dao, config)
 
     # Fake constraint inside "out-of-bounds-processing" -> Should raise
-    fake_constraint_oob = {"out-of-bounds-processing": {"constraints": [{"id": "unknown", "mode": "drop"}]}}
+    fake_constraint_oob = {"outOfBoundsProcessing": {"constraints": [{"id": "unknown", "mode": "drop"}]}}
 
     # Fake variable inside "model-decomposition" -> Should raise
     fake_variable = {"model_decomposition": {"variables": [{"id": "unknown", "location": "master"}]}}
@@ -151,31 +152,29 @@ def test_db_foreign_keys(dao_10_2: StudyDao) -> None:
 @pytest.mark.parametrize(
     "content",
     [
-        {"time-scope": {"first-time-step": 10, "last-time-step": 5}},  # first > last
-        {"time-scope": {"first-time-step": -1, "last-time-step": 5}},  # first < 0
-        {"scenario-scope": {"include": [-1]}},  # negative scenario
-        {"scenario-scope": {"include": ["5-2"]}},  # invalid range as 5 > 2
-        {"scenario-scope": {"include": ["abc"]}},  # invalid typing: should be 5, "5" or "0-9"
-        {"solver-options": {"parameters": "THREADS 1 MAXTIME"}},  # Missing a value after MAXTIME
+        {"timeScope": {"firstTimeStep": 10, "lastTimeStep": 5}},  # first > last
+        {"timeScope": {"firstTimeStep": -1, "lastTimeStep": 5}},  # first < 0
+        {"scenarioScope": {"include": [-1]}},  # negative scenario
+        {"scenarioScope": {"include": ["5-2"]}},  # invalid range as 5 > 2
+        {"scenarioScope": {"include": ["abc"]}},  # invalid typing: should be 5, "5" or "0-9"
+        {"solverOptions": {"parameters": "THREADS 1 MAXTIME"}},  # Missing a value after MAXTIME
         {"resolution": {"mode": "unknown"}},  # invalid mode
-        {"resolution": {"mode": "sequential-subproblems"}},  # missing block-length
-        {"resolution": {"mode": "parallel-subproblems"}},  # missing block-length
+        {"resolution": {"mode": "sequential-subproblems"}},  # missing blockLength
+        {"resolution": {"mode": "parallel-subproblems"}},  # missing blockLength
         {
-            "resolution": {"mode": "parallel-subproblems", "block-length": 168, "block-overlap": 0}
-        },  # block-overlap must be lower than block-length
+            "resolution": {"mode": "parallel-subproblems", "blockLength": 168, "blockOverlap": 0}
+        },  # blockOverlap must be lower than blockLength
+        {"resolution": {"mode": "frontal", "carryOverLength": 0}},  # carryOverLength not compatible with frontal mode
         {
-            "resolution": {"mode": "frontal", "carry-over-length": 0}
-        },  # carry-over-length not compatible with frontal mode
-        {
-            "resolution": {"mode": "sequential-subproblems", "block-length": 10, "block-overlap": 10}
-        },  # block-overlap must be strictly lower than block-length
+            "resolution": {"mode": "sequential-subproblems", "blockLength": 10, "blockOverlap": 10}
+        },  # blockOverlap must be strictly lower than blockLength
         {"models": [{"id": "no_library_prefix"}]},  # id must be written as "library_id.model_id"
         {"models": [{"id": "lib.model"}, {"id": "lib.model"}]},  # duplicate model id
         {
-            "models": [{"id": "lib.model", "out-of-bounds-processing": {"constraints": [{"id": "c", "mode": "x"}]}}]
+            "models": [{"id": "lib.model", "outOfBoundsProcessing": {"constraints": [{"id": "c", "mode": "x"}]}}]
         },  # mode must be "cyclic" or "drop"
         {
-            "models": [{"id": "lib.model", "model-decomposition": {"variables": [{"id": "v", "location": "x"}]}}]
+            "models": [{"id": "lib.model", "modelDecomposition": {"variables": [{"id": "v", "location": "x"}]}}]
         },  # location is not a valid enum
         {
             "models": [
@@ -186,7 +185,7 @@ def test_db_foreign_keys(dao_10_2: StudyDao) -> None:
                             "id": "accurate",
                             "inputs": [],
                             "outputs": [
-                                {"heuristic-element": "e", "id": "v", "type": "parameter"}
+                                {"heuristicElement": "e", "id": "v", "type": "parameter"}
                             ],  # heuristic-element is not a valid enum
                         }
                     ],

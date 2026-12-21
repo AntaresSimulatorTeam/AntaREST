@@ -18,6 +18,10 @@ from typing_extensions import override
 from antarest.core.exceptions import GemsCatalogAlreadyExists
 from antarest.study.business.model.gems.catalog import GemsCatalog
 from antarest.study.dao.api.gems_catalog_dao import GemsCatalogDao
+from antarest.study.storage.rawstudy.model.filesystem.config.gems.catalog import (
+    parse_gems_catalog,
+    serialize_gems_catalog,
+)
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.rawstudy.model.filesystem.yaml_file_node import YAMLReader, YAMLWriter
 
@@ -40,7 +44,7 @@ class FileStudyGemsCatalogDao(GemsCatalogDao, ABC):
 
         catalogs: dict[str, GemsCatalog] = {}
         for path in sorted(folder.iterdir()):
-            catalog = GemsCatalog.model_validate(YAMLReader().read(path)["catalog"])
+            catalog = parse_gems_catalog(YAMLReader().read(path)["catalog"])
             if catalog.id in catalogs:
                 raise GemsCatalogAlreadyExists(
                     f"Catalog '{catalog.id}' already exists for study {study.config.study_id}"
@@ -70,5 +74,5 @@ class FileStudyGemsCatalogDao(GemsCatalogDao, ABC):
 
         folder.mkdir(parents=True, exist_ok=True)
         for catalog in catalogs:
-            content = catalog.model_dump(mode="json", exclude_unset=True, by_alias=True)
+            content = serialize_gems_catalog(catalog, exclude_unset=True)
             YAMLWriter().write({"catalog": content}, folder / f"{catalog.id}.yaml")

@@ -16,8 +16,7 @@ from enum import StrEnum
 from pydantic import ConfigDict, Field, field_validator
 
 from antarest.core.model import GemsId
-from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 
 class GemsAggregationOperator(StrEnum):
@@ -25,35 +24,35 @@ class GemsAggregationOperator(StrEnum):
     AVG = "avg"
 
 
-class _GemsCatalogLocation(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsCatalogLocation(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     taxonomy_category: str
 
 
-class _GemsCatalogTerm(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsCatalogTerm(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     taxonomy_category: str
     output_id: str
     location_port: str | None = None
 
 
-class _GemsCatalogBreakdown(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsCatalogBreakdown(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     key: str
 
 
-class _GemsCatalogFilter(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class _GemsCatalogFilter(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     key: str
     value: str
 
 
-class _GemsCatalogMetric(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsCatalogMetric(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     terms: list[_GemsCatalogTerm] = Field(default_factory=list)
@@ -63,8 +62,8 @@ class _GemsCatalogMetric(AntaresBaseModel):
     filter: _GemsCatalogFilter | None = None
 
 
-class GemsCatalog(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class GemsCatalog(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: GemsId
     taxonomy: str

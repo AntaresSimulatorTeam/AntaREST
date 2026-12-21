@@ -14,12 +14,11 @@ from typing import Any
 
 from pydantic import ConfigDict, Field
 
-from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
+from antarest.study.business.model.gems.base import GemsBaseModel
 
 
-class _GemsCategories(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid", alias_generator=to_kebab_case)
+class _GemsCategories(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     parent_category: str | None = None
@@ -34,8 +33,8 @@ class _GemsCategories(AntaresBaseModel):
     binding_constraints: Any | None = None
 
 
-class GemsTaxonomy(AntaresBaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+class GemsTaxonomy(GemsBaseModel):
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     description: str | None = None
