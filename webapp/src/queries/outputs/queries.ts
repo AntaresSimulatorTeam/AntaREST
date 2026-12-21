@@ -44,17 +44,18 @@ export const outputQueries = {
       // Even a 500 can mean an invalid GEMS file. Show the error immediately and let the user retry.
       retry: false,
     }),
-  rawFiles: (output: OutputParams) =>
+  fileTree: (output: OutputParams) =>
     queryOptions({
-      queryKey: outputKeys.rawFiles(output),
+      queryKey: outputKeys.fileTree(output),
       queryFn: ({ signal }) => getOutputFilesTree(output, signal),
+      // The files of a output never change
+      staleTime: "static",
     }),
-  rawFileContent: (file: OutputFileParams) =>
+  fileContent: (file: OutputFileParams) =>
     queryOptions({
-      queryKey: outputKeys.rawFileContent(file),
+      queryKey: outputKeys.fileContent(file),
       queryFn: ({ signal }) => getOutputFileContent(file, signal),
-      // Keep the original bytes for as long as the file is open.
-      staleTime: Infinity,
-      gcTime: 0,
+      // The files of a output never change
+      staleTime: "static",
     }),
 };

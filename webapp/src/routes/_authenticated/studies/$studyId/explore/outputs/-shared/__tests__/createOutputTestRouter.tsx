@@ -12,12 +12,14 @@
  * This file is part of the Antares project.
  */
 
+import DialogProvider from "@/components/dialogs/DialogProvider";
 import { mockHTMLCanvasElement } from "@/tests/mocks/mockHTMLCanvasElement";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
 } from "@tanstack/react-router";
 import { Route as filesRoute } from "../../$outputId/files";
 import { Route as outputRoute } from "../../$outputId/route";
@@ -28,7 +30,14 @@ export async function preloadOutputViewer() {
 }
 
 export function createOutputTestRouter(href: string, component = outputRoute.options.component) {
-  const root = createRootRoute();
+  // Provided by the app root route
+  const root = createRootRoute({
+    component: () => (
+      <DialogProvider>
+        <Outlet />
+      </DialogProvider>
+    ),
+  });
   const authenticated = createRoute({ getParentRoute: () => root, id: "_authenticated" });
   const output = createRoute({
     getParentRoute: () => authenticated,
@@ -39,6 +48,7 @@ export function createOutputTestRouter(href: string, component = outputRoute.opt
   const files = createRoute({
     getParentRoute: () => output,
     path: "files/",
+    validateSearch: filesRoute.options.validateSearch,
     component: filesRoute.options.component,
   });
   const routeTree = root.addChildren([

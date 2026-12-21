@@ -84,3 +84,29 @@ export type ExcludeNullFromProps<T> = { [K in keyof T]: Exclude<T[K], null> };
  * type Type3 = BooleanToStringOrIdentity<"baz">; // "baz"
  */
 export type BooleanToStringOrIdentity<T> = T extends true ? "true" : T extends false ? "false" : T;
+
+/**
+ * Require either all or none of the specified properties in T.
+ *
+ * @template T - The object type.
+ * @template K - Keys that must be all defined or all omitted. Defaults to all keys of T.
+ *
+ * @example All keys (K defaults to keyof T)
+ * type Params = { studyId: string; outputId: string };
+ * type OptionalParams = RequireAllOrNone<Params>;
+ *
+ * const a: OptionalParams = { studyId: "1", outputId: "2" }; // OK
+ * const b: OptionalParams = {}; // OK
+ * const c: OptionalParams = { studyId: "1" }; // Error
+ *
+ * @example Only some keys (other keys are unchanged)
+ * type Query = { search: string; studyId: string; outputId: string };
+ * type OptionalQuery = RequireAllOrNone<Query, "studyId" | "outputId">;
+ *
+ * const d: OptionalQuery = { search: "x", studyId: "1", outputId: "2" }; // OK
+ * const e: OptionalQuery = { search: "x" }; // OK
+ * const f: OptionalQuery = { search: "x", outputId: "2" }; // Error
+ * const g: OptionalQuery = { studyId: "1", outputId: "2" }; // Error: `search` is required
+ */
+export type RequireAllOrNone<T, K extends keyof T = keyof T> = Omit<T, K> &
+  (Required<Pick<T, K>> | Partial<Record<K, never>>);
