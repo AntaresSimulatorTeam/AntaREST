@@ -48,7 +48,6 @@ export function createOutputTestRouter(href: string, component = outputRoute.opt
   const files = createRoute({
     getParentRoute: () => output,
     path: "files/",
-    validateSearch: filesRoute.options.validateSearch,
     component: filesRoute.options.component,
   });
   const routeTree = root.addChildren([

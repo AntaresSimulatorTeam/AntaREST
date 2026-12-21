@@ -865,7 +865,6 @@
   "study.outputs.gems.searchMetrics": "Search metrics",
   "study.outputs.gems.searchMetricsHint": "Search metrics by name or unit. Press Enter to add another term.",
   "study.outputs.gems.noMatchingMetrics": "No metrics match your filters",
-  "study.outputs.gems.filesUnavailable": "File browsing is not available yet.",
   "study.outputs.gems.mcYear": "MC year",
   "study.outputs.gems.invalidMatrix": "The results matrix has an unexpected format.",
   "study.outputs.gems.noCategoryViews": "This result category contains no views.",
