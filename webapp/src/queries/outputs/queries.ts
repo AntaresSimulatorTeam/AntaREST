@@ -20,6 +20,7 @@ import type { OutputFileParams } from "@/services/api/studies/outputs/rawFiles/t
 import type { OutputParams } from "@/services/api/studies/outputs/types";
 import type { Study } from "@/services/api/studies/types";
 import { queryOptions } from "@tanstack/react-query";
+import { minutesToMilliseconds } from "date-fns";
 import { DEFAULT_STALE_TIME_MS } from "../queryClient";
 import { queryListOptions } from "../utils";
 import { outputKeys } from "./keys";
@@ -48,14 +49,16 @@ export const outputQueries = {
     queryOptions({
       queryKey: outputKeys.fileTree(output),
       queryFn: ({ signal }) => getOutputFilesTree(output, signal),
-      // The files of a output never change
+      // The files of an output never change
       staleTime: "static",
     }),
   fileContent: (file: OutputFileParams) =>
     queryOptions({
       queryKey: outputKeys.fileContent(file),
       queryFn: ({ signal }) => getOutputFileContent(file, signal),
-      // The files of a output never change
+      // The files of an output never change
       staleTime: "static",
+      // Keep recently viewed files briefly to allow quick switching, then free the (possibly large) bytes
+      gcTime: minutesToMilliseconds(1),
     }),
 };

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
 function OutputViewer() {
   const params = Route.useParams();
   const { studyId, outputId } = params;
-  const output = useOutput({ studyId, outputId });
+  const output = useOutput(params);
 
   const showFiles = !!useMatch({
     from: "/_authenticated/studies/$studyId/explore/outputs/$outputId/files/",
@@ -46,23 +46,12 @@ function OutputViewer() {
 
   if (output.outputType === "GEMS_VIEWS") {
     return (
-      <GemsOutput
-        key={`${studyId}/${output.id}`}
-        studyId={studyId}
-        output={output}
-        showFiles={showFiles}
-      />
+      <GemsOutput key={buildKey(params)} studyId={studyId} output={output} showFiles={showFiles} />
     );
   }
 
   if (showFiles) {
-    return (
-      <Navigate
-        to="/studies/$studyId/explore/outputs/$outputId"
-        params={{ studyId, outputId }}
-        replace
-      />
-    );
+    return <Navigate to="/studies/$studyId/explore/outputs/$outputId" params={params} replace />;
   }
 
   return (

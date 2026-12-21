@@ -28,13 +28,20 @@ function ImageViewer({ item, contentQueryOptions, actions, onDownload }: ViewerP
       return;
     }
 
-    const url = URL.createObjectURL(query.data);
+    // The server sends files as `application/octet-stream`. Browsers detect most image
+    // formats from the bytes, except SVG, which needs its MIME type to be displayed.
+    const blob = item.name.toLowerCase().endsWith(".svg")
+      ? new Blob([query.data], { type: "image/svg+xml" })
+      : query.data;
+
+    const url = URL.createObjectURL(blob);
+
     setImageUrl(url);
 
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [query.data]);
+  }, [query.data, item.name]);
 
   ////////////////////////////////////////////////////////////////
   // JSX

@@ -12,6 +12,8 @@
  * This file is part of the Antares project.
  */
 
+import DialogProvider from "@/components/dialogs/DialogProvider";
+import type { JSONEditorProps } from "@/components/JSONEditor";
 import type { FilesTree } from "@/services/api/files/types";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
 import { queryOptions, useQuery } from "@tanstack/react-query";
@@ -26,8 +28,6 @@ import {
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useImperativeHandle } from "react";
-import DialogProvider from "@/components/dialogs/DialogProvider";
-import type { JSONEditorProps } from "@/components/JSONEditor";
 import FileExplorer, { type FileExplorerProps } from "..";
 
 vi.mock("@/components/JSONEditor", () => ({
@@ -51,14 +51,20 @@ vi.mock("@/components/JSONEditor", () => ({
 }));
 
 const tree: FilesTree = {
-  files: ["config.json"],
+  files: ["config.json", "chart.svg", "photo.png"],
   directories: [{ name: "docs", files: ["readme.txt"], directories: [] }],
 };
 
 let jsonContent = '{"a":1}';
+const pngBlob = new Blob(["png"]);
 
 function getFileContent(path: string) {
+  if (path === "photo.png") {
+    return Promise.resolve(pngBlob);
+  }
+
   const content = path === "config.json" ? jsonContent : "Hello";
+
   // jsdom's Blob does not implement `text()`
   return Promise.resolve(
     Object.assign(new Blob([content]), { text: () => Promise.resolve(content) }),
@@ -146,6 +152,40 @@ describe("FileExplorer", () => {
       expect(await screen.findByText("Hello")).toBeVisible();
       expect(screen.queryByRole("textbox", { name: "readme.txt" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "global.save" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("images", () => {
+    const { createObjectURL, revokeObjectURL } = URL;
+
+    // After all tests, as the rendered images still revoke their URL on unmount
+    afterAll(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+    });
+
+    // jsdom does not implement object URLs: keep the Blob given to the image
+    function mockObjectURL() {
+      const createObjectURLMock = vi.fn((_blob: Blob) => "blob:image");
+      Object.assign(URL, { createObjectURL: createObjectURLMock, revokeObjectURL: vi.fn() });
+      return createObjectURLMock;
+    }
+
+    test("should give SVG files their MIME type, required by browsers to display them", async () => {
+      const createObjectURLMock = mockObjectURL();
+      renderExplorer("/?path=chart.svg");
+
+      expect(await screen.findByRole("img", { name: "chart.svg" })).toBeVisible();
+      expect(createObjectURLMock.mock.calls[0][0].type).toBe("image/svg+xml");
+    });
+
+    // Other formats are detected from the bytes, and the SVG type would break their display
+    test("should not change the type of non-SVG images", async () => {
+      const createObjectURLMock = mockObjectURL();
+      renderExplorer("/?path=photo.png");
+
+      expect(await screen.findByRole("img", { name: "photo.png" })).toBeVisible();
+      // The Blob read from the server is used as is
+      expect(createObjectURLMock.mock.calls[0][0]).toBe(pngBlob);
     });
   });
 
