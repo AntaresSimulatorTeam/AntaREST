@@ -27,6 +27,7 @@ from prometheus_client import (
     Histogram,
     make_asgi_app,
     multiprocess,
+    start_http_server,
 )
 from sqlalchemy import Engine, Pool, PoolProxiedConnection
 from sqlalchemy.event import listens_for
@@ -35,7 +36,7 @@ from sqlalchemy.pool import ConnectionPoolEntry
 from starlette.requests import Request
 from typing_extensions import override
 
-from antarest.core.config import Config
+from antarest.core.config import Config, PrometheusConfig
 from antarest.core.exceptions import ConfigurationError
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.tasks.service import TaskServiceListener
@@ -262,6 +263,18 @@ def _add_metrics_middleware(registry: CollectorRegistry, application: FastAPI) -
         return response
 
 
+def _get_global_registry(prometheus_config: PrometheusConfig) -> CollectorRegistry:
+    if prometheus_config.multiprocess:
+        if _PROMETHEUS_MULTIPROCESS_ENV_VAR not in os.environ:
+            raise ConfigurationError(
+                f"Environment variable {_PROMETHEUS_MULTIPROCESS_ENV_VAR} must be defined for use of prometheus in a multiprocess environment"
+            )
+        global_registry = CollectorRegistry(auto_describe=True)
+        multiprocess.MultiProcessCollector(global_registry)  # type: ignore
+        return global_registry
+    return prometheus_client.REGISTRY
+
+
 def add_metrics(application: FastAPI, config: Config) -> None:
     """
     If configured, adds "/metrics" endpoint to report metrics to prometheus.
@@ -271,15 +284,7 @@ def add_metrics(application: FastAPI, config: Config) -> None:
     if not prometheus_config:
         return
 
-    if prometheus_config.multiprocess:
-        if _PROMETHEUS_MULTIPROCESS_ENV_VAR not in os.environ:
-            raise ConfigurationError(
-                f"Environment variable {_PROMETHEUS_MULTIPROCESS_ENV_VAR} must be defined for use of prometheus in a multiprocess environment"
-            )
-        global_registry = CollectorRegistry(auto_describe=True)
-        multiprocess.MultiProcessCollector(global_registry)  # type: ignore
-    else:
-        global_registry = prometheus_client.REGISTRY
+    global_registry = _get_global_registry(prometheus_config)
 
     metrics_app = make_asgi_app(registry=global_registry)
     application.mount("/metrics", metrics_app)
@@ -328,6 +333,13 @@ def _add_process_metrics(registry: CollectorRegistry) -> None:
     threading.Thread(
         target=_update_process_thread_loop, args=(process, cpu_percent_gauge, memory_percent_gauge), daemon=True
     ).start()
+
+
+def start_worker_metrics_server(config: Config) -> None:
+    prometheus_config = config.metrics.prometheus
+    if not prometheus_config:
+        return
+    start_http_server(config.celery.metrics_port, registry=_get_global_registry(prometheus_config))
 
 
 def _task_labels(task_type: TaskType, status: TaskStatus | None = None) -> list[str]:

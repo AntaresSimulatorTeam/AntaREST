@@ -543,6 +543,7 @@ class CeleryConfig(ConfigBaseModel):
         broker_url: URL of the message broker (built from RedisConfig)
         result_backend: URL of the result backend (built from RedisConfig)
         result_expires: Time in seconds before task results expire
+        metrics_port: port on which the celery worker exposes its metrics
     """
 
     # Redis database number for Celery (broker + results)
@@ -551,6 +552,7 @@ class CeleryConfig(ConfigBaseModel):
     broker_url: str = ""
     result_backend: str = ""
     result_expires: int = 86400  # 24 hours
+    metrics_port: int = 9100
 
     @staticmethod
     def _build_redis_url(redis_config: RedisConfig, db: int) -> str:
