@@ -12,7 +12,8 @@
  * This file is part of the Antares project.
  */
 
-import DataGrid, { type DataGridHandle } from "@/components/DataGrid";
+import DataGrid from "@/components/DataGrid";
+import type { DataGridHandle } from "@/components/DataGrid/types";
 import {
   GridCellKind,
   type EditableGridCell,

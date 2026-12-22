@@ -22,7 +22,6 @@ import {
   type CellClickedEventArgs,
   type DataEditorProps,
   type EditListItem,
-  type GridColumn,
   type GridSelection,
   type Item,
   type LoadingCell,
@@ -32,71 +31,27 @@ import {
 } from "@glideapps/glide-data-grid";
 import "@glideapps/glide-data-grid/dist/index.css";
 import { produce } from "immer";
+import type { DataGridSearchProps } from "node_modules/@glideapps/glide-data-grid/dist/dts/internal/data-grid-search/data-grid-search";
 import * as R from "ramda";
 import { useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useUpdateEffect } from "react-use";
 import DataGridSkeleton from "../DataGridSkeleton";
 import { darkTheme, lightTheme, readOnlyDarkTheme, readOnlyLightTheme } from "./themes";
-
-interface StringRowMarkerOptions {
-  kind: "string" | "clickable-string";
-  getTitle?: (rowIndex: number) => string;
-  width?: number;
-}
-
-export type RowMarkers =
-  | NonNullable<DataEditorProps["rowMarkers"]>
-  | StringRowMarkerOptions["kind"]
-  | StringRowMarkerOptions;
-
-type RowMarkersOptions = Exclude<RowMarkers, string>;
-
-export interface DataGridHandle {
-  /**
-   * Grows the given columns to the new widths (never shrinks them).
-   *
-   * Lets callers (e.g. a paste handler) grow columns without resetting `columns`
-   * from props, which would discard the user's manual resizes.
-   *
-   * @param updates - New widths, keyed by column id.
-   */
-  resizeColumns: (updates: Map<string, number>) => void;
-}
-
-export interface DataGridProps extends Omit<DataEditorProps, "rowMarkers" | "theme"> {
-  ref?: React.Ref<DataGridHandle>;
-  /** Omit or pass undefined for internal selection state; keep the control mode stable while mounted. */
-  gridSelection?: GridSelection;
-  /**
-   * Emitted whenever the grid selection changes.
-   *
-   * Unlike Glide's `DataEditor`, specifying this function does NOT make the selection
-   * controlled: the selection is controlled only if `gridSelection` is provided.
-   * Without it, the selection is managed internally and this callback only notifies changes.
-   *
-   * @param newSelection - The new selection.
-   */
-  onGridSelectionChange?: DataEditorProps["onGridSelectionChange"];
-  rowMarkers?: RowMarkers;
-  enableColumnResize?: boolean;
-  readOnly?: boolean;
-  isLoading?: boolean;
-}
-
-function isStringRowMarkerOptions(
-  rowMarkerOptions: RowMarkersOptions,
-): rowMarkerOptions is StringRowMarkerOptions {
-  return rowMarkerOptions.kind === "string" || rowMarkerOptions.kind === "clickable-string";
-}
-
-function buildStringRowMarkerColumn(width?: number): GridColumn {
-  return { id: "", title: "", width };
-}
+import type { DataGridProps, StringRowMarkerOptions } from "./types";
+import {
+  buildStringRowMarkerColumn,
+  isRowMarkersWithCheckbox,
+  isStringRowMarkerOptions,
+  toGlideRowMarkers,
+  toRowMarkerOptions,
+} from "./utils";
 
 function DataGrid({
   rowMarkers = { kind: "none" },
   getCellContent,
   columns: columnsFromProps,
+  rowSelectionMode: rowSelectionModeFromProps,
+  verticalBorder: verticalBorderFromProps,
   onCellEdited,
   onCellsEdited,
   onCellClicked,
@@ -116,11 +71,10 @@ function DataGrid({
   rows,
   ref,
   rowSelect = "multi",
-  rowSelectionMode,
   ...rest
 }: DataGridProps) {
-  const rowMarkersOptions: RowMarkersOptions =
-    typeof rowMarkers === "string" ? { kind: rowMarkers } : rowMarkers;
+  const { isDarkMode } = useThemeColorScheme();
+  const rowMarkersOptions = toRowMarkerOptions(rowMarkers);
   const isStringRowMarkers = isStringRowMarkerOptions(rowMarkersOptions);
   const adjustedFreezeColumns = isStringRowMarkers ? (freezeColumns || 0) + 1 : freezeColumns;
   const [columns, setColumns] = useState(initColumns);
@@ -132,6 +86,8 @@ function DataGrid({
   // Last row clicked without Shift: starting point of Shift+click range selections
   const rowSelectionAnchorRef = useRef<number | null>(null);
   const canEdit = !readOnly && !isLoading;
+  const rowSelectionMode =
+    rowSelectionModeFromProps ?? (isRowMarkersWithCheckbox(rowMarkers) ? "multi" : undefined);
 
   useImperativeHandle(ref, () => ({
     resizeColumns(updates: Map<string, number>) {
@@ -160,8 +116,6 @@ function DataGrid({
     },
   }));
 
-  const { isDarkMode } = useThemeColorScheme();
-
   const theme = useMemo(() => {
     const baseTheme = isDarkMode ? darkTheme : lightTheme;
 
@@ -188,11 +142,11 @@ function DataGrid({
     if (isStringRowMarkers) {
       setColumns(
         produce((draft) => {
-          draft[0] = buildStringRowMarkerColumn(rowMarkersOptions.width);
+          draft[0] = buildStringRowMarkerColumn(isDarkMode, rowMarkersOptions.width);
         }),
       );
     }
-  }, [isStringRowMarkers, rowMarkersOptions.width]);
+  }, [isStringRowMarkers, isDarkMode, rowMarkersOptions.width]);
 
   // Clear the selected rows and cells when rows are added or removed: a new row isn't always
   // added at the end (e.g. "123" is listed before named rows), so the selected indexes
@@ -216,7 +170,7 @@ function DataGrid({
 
   function initColumns() {
     return isStringRowMarkers
-      ? [buildStringRowMarkerColumn(rowMarkersOptions.width), ...columnsFromProps]
+      ? [buildStringRowMarkerColumn(isDarkMode, rowMarkersOptions.width), ...columnsFromProps]
       : columnsFromProps;
   }
 
@@ -233,17 +187,17 @@ function DataGrid({
     onTrue: (options: StringRowMarkerOptions) => R1,
     onFalse: (colIndex: number) => R2,
   ) => {
-    let adjustedColIndex = colIndex;
-
-    if (isStringRowMarkers) {
-      if (colIndex === 0) {
-        return onTrue(rowMarkersOptions);
-      }
-
-      adjustedColIndex = colIndex - 1;
+    // Negative index: Glide's own marker column (e.g. the checkbox column with
+    // "string-checkbox-visible"), already reported as -1 by Glide, so it's passed through unchanged
+    if (!isStringRowMarkers || colIndex < 0) {
+      return onFalse(colIndex);
     }
 
-    return onFalse(adjustedColIndex);
+    if (colIndex === 0) {
+      return onTrue(rowMarkersOptions);
+    }
+
+    return onFalse(colIndex - 1);
   };
 
   const ifNotStringMarkerColumn = (colIndex: number, fn: (colIndex: number) => void) => {
@@ -269,9 +223,6 @@ function DataGrid({
             displayData: title,
             allowOverlay: false,
             readonly: true,
-            themeOverride: {
-              bgCell: isDarkMode ? darkTheme.bgHeader : "#efeff1",
-            },
           } satisfies TextCell;
         },
         (adjustedColIndex) => {
@@ -299,7 +250,25 @@ function DataGrid({
       );
     },
     // TODO: add `rowMarkersOptions` (used in `ifElseStringRowMarkers`) once it's memoized
-    [getCellContent, isStringRowMarkers, isDarkMode, isLoading, readOnly],
+    [getCellContent, isStringRowMarkers, isLoading, readOnly],
+  );
+
+  const getVerticalBorder = useCallback<DataGridSearchProps["verticalBorder"]>(
+    (col: number): boolean => {
+      return ifElseStringMarkerColumn(
+        col,
+        // Row name column: no separator with the checkbox column on its left
+        ({ kind }) => kind !== "string-checkbox-visible",
+        // Columns
+        (adjustedColIndex) => {
+          return typeof verticalBorderFromProps === "boolean"
+            ? verticalBorderFromProps
+            : (verticalBorderFromProps?.(adjustedColIndex) ?? true);
+        },
+      );
+    },
+    // TODO: add `rowMarkersOptions` (used in `ifElseStringMarkerColumn`) once it's memoized
+    [isStringRowMarkers, rowMarkersOptions.kind, verticalBorderFromProps],
   );
 
   ////////////////////////////////////////////////////////////////
@@ -402,8 +371,14 @@ function DataGrid({
         return;
       }
 
-      // Marker column header clicked
+      // Row name column header clicked
       if (newSelection.columns.hasIndex(0)) {
+        // With "string-checkbox-visible", rows are selected with Glide's checkboxes only
+        // (its header checkbox already selects all rows)
+        if (rowMarkersOptions.kind === "string-checkbox-visible") {
+          return;
+        }
+
         // Selecting all rows is only allowed in multi row selection
         if (rowSelect !== "multi") {
           return;
@@ -458,7 +433,10 @@ function DataGrid({
     }
 
     // Only handle clicks on a "clickable-string" row marker of a data row, when row selection is enabled
-    // (`row === rows` is the trailing row used to append rows, handled by Glide)
+    // (`row === rows` is the trailing row used to append rows, handled by Glide).
+    // With "string-checkbox-visible", rows are selected with Glide's checkboxes only: Glide keeps its
+    // own range selection anchor in an internal ref, so handling clicks on the row names too would
+    // create a second anchor that can't be kept in sync with it (e.g. for Shift + click ranges)
     if (
       rowMarkersOptions.kind !== "clickable-string" ||
       col !== 0 ||
@@ -540,7 +518,8 @@ function DataGrid({
       theme={theme}
       rows={rows}
       columns={columns}
-      rowMarkers={isStringRowMarkers ? "none" : rowMarkersOptions}
+      rowMarkers={toGlideRowMarkers(rowMarkersOptions, isDarkMode)}
+      verticalBorder={getVerticalBorder}
       getCellContent={getCellContentWrapper}
       onCellEdited={handleCellEdited}
       onCellsEdited={handleCellsEdited}
