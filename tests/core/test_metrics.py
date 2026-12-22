@@ -23,12 +23,15 @@ from sqlalchemy.orm import sessionmaker
 from starlette.exceptions import HTTPException
 from starlette.testclient import TestClient
 
+from antarest.core.config import PrometheusConfig
+from antarest.core.exceptions import ConfigurationError
 from antarest.core.metrics import (
     WORKER_ID,
     TasksMetricsRecorder,
     _add_db_connection_metrics,
     _add_db_session_metrics,
     _add_metrics_middleware,
+    _get_global_registry,
     _update_process_thread,
 )
 from antarest.core.tasks.model import TaskStatus, TaskType
@@ -453,3 +456,16 @@ def test_process_metrics() -> None:
 
     assert _get_value(registry, "worker_cpu_percent", {"worker_id": WORKER_ID}) is not None
     assert _get_value(registry, "worker_memory_percent", {"worker_id": WORKER_ID}) is not None
+
+
+def test_get_global_registry() -> None:
+    prometheus_config = PrometheusConfig()
+    assert _get_global_registry(prometheus_config) is prometheus_client.REGISTRY
+
+
+def test_get_global_registry_multiprocess_without_env_var(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PROMETHEUS_MULTIPROC_DIR", raising=False)
+    prometheus_config = PrometheusConfig(multiprocess=True)
+
+    with pytest.raises(ConfigurationError):
+        _get_global_registry(prometheus_config)

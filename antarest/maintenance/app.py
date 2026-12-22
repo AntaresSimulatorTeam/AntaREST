@@ -31,10 +31,12 @@ from typing import Any
 
 import celery
 from celery import Celery
-from celery.signals import setup_logging, task_failure, worker_init
+from celery.signals import setup_logging, task_failure, worker_init, worker_process_shutdown
+from prometheus_client import multiprocess
 
 from antarest.core.config import CeleryConfig
 from antarest.core.logging.utils import configure_logger
+from antarest.core.metrics import start_worker_metrics_server
 from antarest.maintenance.config import get_config, load_config
 from antarest.maintenance.context import MaintenanceContext
 from antarest.maintenance.tasks.common import MaintenanceContextNotFoundError
@@ -150,6 +152,7 @@ def _init_worker(**_: Any) -> None:
         logger.critical("Failed to initialize MaintenanceContext, aborting worker startup", exc_info=True)
         raise SystemExit(1)
     logger.info("Worker ready")
+    start_worker_metrics_server(get_config())
 
 
 @task_failure.connect
@@ -160,6 +163,13 @@ def _log_critical_task_failure(sender: Any, task_id: str, exception: Exception, 
             f"CRITICAL: Auto-archive task [{task_id}] failed permanently after all retries. Exception: {exception}. ",
             exc_info=exception,
         )
+
+
+@worker_process_shutdown.connect
+def _cleanup_worker_process_metrics(pid: int, **_: Any) -> None:
+    prometheus_config = get_config().metrics.prometheus
+    if prometheus_config and prometheus_config.multiprocess:
+        multiprocess.mark_process_dead(pid)  # type: ignore[no-untyped-call]
 
 
 class MaintenanceTask(celery.Task):  # type: ignore[type-arg]
