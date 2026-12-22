@@ -19,7 +19,7 @@ import polars as pl
 from typing_extensions import override
 
 from antarest.core.config import Config
-from antarest.output.filestudy.aggregation import AggregatorManager
+from antarest.output.filestudy.aggregation import aggregate_output_data
 from antarest.output.filestudy.download import build_matrix_aggregation_result
 from antarest.output.filestudy.matrixfiles import get_start_column, parse_output_file_as_pandas_dataframe
 from antarest.output.filestudy.model import QueryFileType, find_mode_dir
@@ -114,7 +114,7 @@ class FileLegacyOutputStorage(ILegacyOutputStorage):
         mc_years: Sequence[int] | None = None,
     ) -> Iterator[pl.DataFrame]:
         study_outputs = self._outputs_provider.get_outputs(study_id)
-        aggregator_manager = AggregatorManager(
+        return aggregate_output_data(
             get_output_path(study_outputs.outputs_path, output_id),
             query_file,
             frequency,
@@ -122,7 +122,6 @@ class FileLegacyOutputStorage(ILegacyOutputStorage):
             columns_names,
             mc_years,
         )
-        return aggregator_manager.aggregate_output_data()
 
     @override
     def get_variables_list(self, study_id: str, output_id: str) -> OutputVariablesList:
