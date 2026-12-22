@@ -414,6 +414,7 @@ class SimulationMetricsRecorder:
     """
 
     def __init__(self, registry: CollectorRegistry) -> None:
+        self._running_jobs: set[str] = set()
         self.simulations_running = Gauge(
             "simulations_running",
             "Numbers of running simulations",
@@ -429,14 +430,20 @@ class SimulationMetricsRecorder:
             registry=registry,
         )
 
-    def on_simulation_start(self) -> None:
+    def on_simulation_start(self, job_id: str) -> None:
+        self._running_jobs.add(job_id)
         self.simulations_running.labels(WORKER_ID).inc()
         self.simulations_events.labels(WORKER_ID, "launch").inc()
 
-    def on_simulation_end(self, status: JobStatus) -> None:
-        self.simulations_running.labels(WORKER_ID).dec()
+    def on_simulation_end(self, job_id: str, status: JobStatus) -> None:
+        self._remove_running_job(job_id)
         self.simulations_events.labels(WORKER_ID, status).inc()
 
-    def on_simulation_cancel(self) -> None:
-        self.simulations_running.labels(WORKER_ID).dec()
+    def on_simulation_cancel(self, job_id: str) -> None:
+        self._remove_running_job(job_id)
         self.simulations_events.labels(WORKER_ID, "cancel").inc()
+
+    def _remove_running_job(self, job_id: str) -> None:
+        if job_id in self._running_jobs:
+            self._running_jobs.remove(job_id)
+            self.simulations_running.labels(WORKER_ID).dec()

@@ -461,10 +461,10 @@ def test_simulation_metrics_recorder() -> None:
     registry = CollectorRegistry()
     recorder = SimulationMetricsRecorder(registry)
 
-    recorder.on_simulation_start()
+    recorder.on_simulation_start("job_id")
     assert _get_value(registry, "simulations_running") == 1
     assert _get_value(registry, "simulations_events", {"event_type": "launch"}) == 1
 
-    recorder.on_simulation_end(JobStatus.SUCCESS)
+    recorder.on_simulation_end("job_id", JobStatus.SUCCESS)
     assert _get_value(registry, "simulations_running") == 0
     assert _get_value(registry, "simulations_events", {"event_type": "success"}) == 1

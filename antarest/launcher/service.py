@@ -134,6 +134,7 @@ class LauncherService:
         self.file_transfer_manager = file_transfer_manager
         self.task_service = task_service
         self.simulation_metrics_recorder = simulation_metrics_recorder
+        self._cancelling_jobs: set[str] = set()
         self.launchers = factory_launcher.build_launcher(
             config,
             LauncherCallbacks(
@@ -188,8 +189,12 @@ class LauncherService:
                 job_result.output_id = output_id
                 final_status = status in [JobStatus.SUCCESS, JobStatus.FAILED]
                 if final_status:
-                    if self.simulation_metrics_recorder and previous_status in [JobStatus.RUNNING, JobStatus.PENDING]:
-                        self.simulation_metrics_recorder.on_simulation_end(status)
+                    if (
+                        self.simulation_metrics_recorder
+                        and previous_status in [JobStatus.RUNNING, JobStatus.PENDING]
+                        and job_uuid not in self._cancelling_jobs
+                    ):
+                        self.simulation_metrics_recorder.on_simulation_end(job_uuid, status)
                     job_result.completion_date = current_time()
                 self.job_result_repository.save(job_result)
                 self.event_bus.push(
@@ -293,7 +298,7 @@ class LauncherService:
         )
         self.job_result_repository.save(job_status)
         if self.simulation_metrics_recorder:
-            self.simulation_metrics_recorder.on_simulation_start()
+            self.simulation_metrics_recorder.on_simulation_start(job_uuid)
         # Read the admin-set runtime config here (request context, DB session valid) and pass it down:
         # the launch itself runs in a detached thread where the DB session is not available.
         runtime_config = self.launcher_runtime_config_repository.get(launcher)
@@ -328,14 +333,14 @@ class LauncherService:
         if launcher is None:
             raise ValueError(f"Job {job_id} has no launcher")
         self._assert_launcher_is_initialized(launcher)
-        previous_status = job_result.job_status
         is_in_progress = job_result.job_status in [JobStatus.PENDING, JobStatus.RUNNING]
-        if is_in_progress:
-            job_result.job_status = JobStatus.FAILED
-            self.job_result_repository.save(job_result)
-        self.launchers[launcher].kill_job(job_id=job_id)
-        if self.simulation_metrics_recorder and previous_status in [JobStatus.PENDING, JobStatus.RUNNING]:
-            self.simulation_metrics_recorder.on_simulation_cancel()
+        self._cancelling_jobs.add(job_id)
+        try:
+            self.launchers[launcher].kill_job(job_id=job_id)
+        finally:
+            self._cancelling_jobs.discard(job_id)
+        if self.simulation_metrics_recorder and is_in_progress:
+            self.simulation_metrics_recorder.on_simulation_cancel(job_id)
         owner_id = 0
         if user := get_current_user():
             owner_id = user.impersonator if user.type == "bots" else user.id
