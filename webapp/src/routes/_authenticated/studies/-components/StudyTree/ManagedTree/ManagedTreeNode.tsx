@@ -18,9 +18,10 @@ import FavoriteDirectoryToggle from "@/routes/-shared/components/studies/Favorit
 import CreateNewFolderIcon from "@mui/icons-material/CreateNewFolder";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
-import { IconButton, Stack, Typography } from "@mui/material";
+import { IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import * as R from "ramda";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { actionButtonStyles, nodeActionsContainerStyles } from "../styles";
 import EditableTreeItem from "./EditableTreeItem";
 import { treeItemStyles, treeNodeIcons } from "./styles";
@@ -43,6 +44,7 @@ function ManagedTreeNode({
   isDeleting,
   isDeletePending,
 }: ManagedTreeNodeProps) {
+  const { t } = useTranslation();
   const { children, path, name, id } = node;
   const isRootNode = name === TREE_ROOT_NAME;
   const sortedChildren = useMemo(
@@ -129,15 +131,21 @@ function ManagedTreeNode({
               slotProps={{ icon: { fontSize: "extra-small" } }}
               sx={actionButtonStyles}
             />
-            <IconButton size="small" onClick={handleAddSubDirectory} sx={actionButtonStyles}>
-              <CreateNewFolderIcon fontSize="extra-small" />
-            </IconButton>
-            <IconButton size="small" onClick={handleStartUpdate} sx={actionButtonStyles}>
-              <EditIcon fontSize="extra-small" />
-            </IconButton>
-            <IconButton size="small" onClick={handleDelete} sx={actionButtonStyles}>
-              <DeleteIcon fontSize="extra-small" color="error" />
-            </IconButton>
+            <Tooltip title={t("studies.tree.addSubDirectory")}>
+              <IconButton size="small" onClick={handleAddSubDirectory} sx={actionButtonStyles}>
+                <CreateNewFolderIcon fontSize="extra-small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={t("studies.tree.renameDirectory")}>
+              <IconButton size="small" onClick={handleStartUpdate} sx={actionButtonStyles}>
+                <EditIcon fontSize="extra-small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={t("studies.tree.deleteDirectory.title")}>
+              <IconButton size="small" onClick={handleDelete} sx={actionButtonStyles}>
+                <DeleteIcon fontSize="extra-small" color="error" />
+              </IconButton>
+            </Tooltip>
           </Stack>
         </Stack>
       }

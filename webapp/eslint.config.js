@@ -25,11 +25,19 @@ import reactRefreshPlugin from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const E2E_FILES = ["playwright.config.ts", "e2e/**/*.ts"];
+
 export default [
   // Must be defined here to be applied to all configurations.
   // cf. https://github.com/eslint/eslint/discussions/18304
   {
-    ignores: ["dist/*", "license-header.js", "**/routeTree.gen.ts"],
+    ignores: [
+      "dist/*",
+      "license-header.js",
+      "**/routeTree.gen.ts",
+      "playwright-report/**",
+      "test-results/**",
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -46,7 +54,7 @@ export default [
   jsdocPlugin.configs["flat/recommended-typescript"],
   ...queryPlugin.configs["flat/recommended"],
   ...routerPlugin.configs["flat/recommended"],
-  vitestPlugin.configs.recommended,
+  { ...vitestPlugin.configs.recommended, ignores: E2E_FILES },
   prettierPluginRecommended, // Must be the last one
   {
     languageOptions: {
@@ -183,6 +191,18 @@ export default [
       "require-await": "warn", // TODO: switch to "error" when the quantity of warning will be low
       "vitest/consistent-test-it": ["error", { fn: "test" }],
       "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "assert*"] }],
+    },
+  },
+  {
+    files: E2E_FILES,
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      "vitest/consistent-test-it": "off",
+      "vitest/expect-expect": "off",
+      // Playwright fixtures call `use()`, which is not a React hook
+      "react-hooks/rules-of-hooks": "off",
     },
   },
 ];

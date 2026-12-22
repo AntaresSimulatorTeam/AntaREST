@@ -18,7 +18,16 @@ import SwitchFE from "@/components/fieldEditors/SwitchFE";
 import type { Link } from "@/services/api/studies/links/types";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SaveIcon from "@mui/icons-material/Save";
-import { Box, Button, ButtonGroup, Divider, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Divider,
+  IconButton,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -26,7 +35,6 @@ import {
   Fields,
   HoverButton,
   SelectFields,
-  StyledDeleteIcon,
   StyledVisibilityIcon,
   Title,
 } from "../../-shared/components/styles";
@@ -110,7 +118,11 @@ function CandidateForm(props: PropType) {
               <SaveIcon sx={{ m: 0.2, width: "16px", height: "16px" }} />
               <Typography sx={{ m: 0.2, fontSize: "12px" }}>{t("global.save")}</Typography>
             </Button>
-            <StyledDeleteIcon onClick={() => setOpenConfirmationModal(true)} />
+            <Tooltip title={t("global.delete")}>
+              <IconButton color="error" onClick={() => setOpenConfirmationModal(true)}>
+                <DeleteIcon />
+              </IconButton>
+            </Tooltip>
           </Box>
         </Box>
         <Divider sx={{ mt: 1, mb: 2 }} />

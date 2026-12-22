@@ -39,11 +39,11 @@ let config: Config = {
 };
 
 if (import.meta.env.DEV) {
+  const backendUrl: string = import.meta.env.VITE_BACKEND_URL || "http://localhost:8080";
   config = {
     ...config,
-    baseUrl: "http://localhost:3000",
-    wsUrl: "ws://localhost:8080",
-    downloadHostUrl: "http://localhost:8080",
+    wsUrl: backendUrl.replace(/^http/, "ws"),
+    downloadHostUrl: backendUrl,
   };
 }
 
