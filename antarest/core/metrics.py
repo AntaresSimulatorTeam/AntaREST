@@ -12,11 +12,13 @@
 
 import logging
 import os
+import threading
 import time
 from http import HTTPStatus
 from typing import Any
 
 import prometheus_client
+import psutil
 from fastapi import FastAPI
 from prometheus_client import (
     CollectorRegistry,
@@ -283,6 +285,49 @@ def add_metrics(application: FastAPI, config: Config) -> None:
     application.mount("/metrics", metrics_app)
 
     _add_metrics_middleware(prometheus_client.REGISTRY, application)
+    _add_process_metrics(prometheus_client.REGISTRY)
+
+
+def _update_process_thread(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
+    try:
+        current_cpu_percent = process.cpu_percent()
+        current_ram_percent = process.memory_percent()
+        cpu_percent_gauge.labels(WORKER_ID).set(current_cpu_percent)
+        memory_percent_gauge.labels(WORKER_ID).set(current_ram_percent)
+    except psutil.Error:
+        logger.warning("Unable to update process metrics", exc_info=True)
+
+
+def _update_process_thread_loop(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
+    process.cpu_percent()  # first call always return 0.0
+    while True:
+        time.sleep(5)
+        _update_process_thread(process, cpu_percent_gauge, memory_percent_gauge)
+
+
+def _add_process_metrics(registry: CollectorRegistry) -> None:
+    cpu_percent_gauge = Gauge(
+        "worker_cpu_percent",
+        "CPU usage of the worker process (100% = one core)",
+        ["worker_id"],
+        multiprocess_mode="liveall",
+        registry=registry,
+    )
+    cpu_percent_gauge.labels(WORKER_ID).set(0)
+
+    memory_percent_gauge = Gauge(
+        "worker_memory_percent",
+        "Memory usage of the worker process (% of total memory)",
+        ["worker_id"],
+        multiprocess_mode="liveall",
+        registry=registry,
+    )
+    memory_percent_gauge.labels(WORKER_ID).set(0)
+
+    process = psutil.Process()
+    threading.Thread(
+        target=_update_process_thread_loop, args=(process, cpu_percent_gauge, memory_percent_gauge), daemon=True
+    ).start()
 
 
 def _task_labels(task_type: TaskType, status: TaskStatus | None = None) -> list[str]:
