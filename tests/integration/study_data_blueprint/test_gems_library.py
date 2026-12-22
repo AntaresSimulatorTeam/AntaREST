@@ -56,7 +56,7 @@ def test_create_and_edit_model(study_service: StudyService, admin_client: TestCl
         "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "database"}
     ).json()
     base_url = f"/v1/studies/{study_id}/libraries/andromede-v1-models-weo-hybrid/models"
-    new_model = {"id": "my_model", "taxonomy-category": "default", "parameters": [{"id": "p1"}]}
+    new_model = {"id": "my_model", "taxonomyCategory": "default", "parameters": [{"id": "p1"}]}
 
     # No library yet
     assert client.post(base_url, json=new_model).status_code == 404
@@ -67,8 +67,8 @@ def test_create_and_edit_model(study_service: StudyService, admin_client: TestCl
         dao = study_service.get_study_interface(study)._get_dao()  # type: ignore[attr-defined]
         add_library_file_to_study_dao(dao)
 
-    category = client.get(f"{base_url}/dsr").json()["taxonomy-category"]
-    new_model["taxonomy-category"] = category
+    category = client.get(f"{base_url}/dsr").json()["taxonomyCategory"]
+    new_model["taxonomyCategory"] = category
 
     # Creation
     res = client.post(base_url, json=new_model)

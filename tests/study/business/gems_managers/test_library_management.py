@@ -38,9 +38,9 @@ def test_get_model() -> None:
             "models": [
                 {
                     "id": "model1",
-                    "taxonomy-category": "cat",
+                    "taxonomyCategory": "cat",
                     "parameters": [{"id": "p1"}],
-                    "variables": [{"id": "v1", "variable-type": "continuous"}],
+                    "variables": [{"id": "v1", "variableType": "continuous"}],
                 }
             ],
         }
@@ -65,14 +65,14 @@ def test_get_model() -> None:
 
 def _library() -> GemsLibrary:
     return GemsLibrary.model_validate(
-        {"id": "lib", "taxonomy": "tax", "models": [{"id": "model1", "taxonomy-category": "cat"}]}
+        {"id": "lib", "taxonomy": "tax", "models": [{"id": "model1", "taxonomyCategory": "cat"}]}
     )
 
 
 def test_create_model(command_context: CommandContext) -> None:
     manager = GemsLibraryManager(command_context)
     study = _study(_library())
-    new_model = GemsModel.model_validate({"id": "model2", "taxonomy-category": "cat"})
+    new_model = GemsModel.model_validate({"id": "model2", "taxonomyCategory": "cat"})
 
     manager.create_model(study, "lib", new_model)
     [command] = study.add_commands.call_args.args[0]
@@ -83,7 +83,7 @@ def test_create_model(command_context: CommandContext) -> None:
     # Errors
     study = _study(_library())
     with pytest.raises(GemsModelAlreadyExists):
-        manager.create_model(study, "lib", GemsModel.model_validate({"id": "model1", "taxonomy-category": "cat"}))
+        manager.create_model(study, "lib", GemsModel.model_validate({"id": "model1", "taxonomyCategory": "cat"}))
     with pytest.raises(GemsLibraryNotFound):
         manager.create_model(study, "other", new_model)
     study.add_commands.assert_not_called()
@@ -92,7 +92,7 @@ def test_create_model(command_context: CommandContext) -> None:
 def test_edit_model(command_context: CommandContext) -> None:
     manager = GemsLibraryManager(command_context)
     study = _study(_library())
-    edited = GemsModel.model_validate({"id": "model1", "description": "new", "taxonomy-category": "cat"})
+    edited = GemsModel.model_validate({"id": "model1", "description": "new", "taxonomyCategory": "cat"})
 
     result = manager.edit_model(study, "lib", edited)
     [command] = study.add_commands.call_args.args[0]
@@ -104,7 +104,7 @@ def test_edit_model(command_context: CommandContext) -> None:
     # Errors
     study = _study(_library())
     with pytest.raises(GemsModelNotFound):
-        manager.edit_model(study, "lib", GemsModel.model_validate({"id": "unknown", "taxonomy-category": "cat"}))
+        manager.edit_model(study, "lib", GemsModel.model_validate({"id": "unknown", "taxonomyCategory": "cat"}))
     with pytest.raises(GemsLibraryNotFound):
         manager.edit_model(study, "other", edited)
     study.add_commands.assert_not_called()

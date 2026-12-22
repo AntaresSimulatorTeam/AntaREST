@@ -58,14 +58,9 @@ class FileStudyGemsLibraryDao(GemsLibraryDao, ABC):
             raise GemsLibraryAlreadyExists(f"A library already exists for study {file_study.config.study_id}")
 
         library_folder_path.mkdir(exist_ok=True)
-        self._write_library(library, library_folder_path / "library.yml")
+        yaml_content = serialize_gems_library(library, exclude_unset=True, exclude_none=True)
+        YAMLWriter().write({"library": yaml_content}, library_folder_path / "library.yml")
 
     @override
     def save_model(self, library_id: str, model: GemsModel) -> None:
         raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
-
-    @staticmethod
-    def _write_library(library: GemsLibrary, path: Path) -> None:
-        yaml_content = serialize_gems_library(library, exclude_unset=True, exclude_none=True)
-        YAMLWriter().write({"library": yaml_content}, path)
-

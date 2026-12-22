@@ -31,7 +31,7 @@ def test_create_and_update_model(dao_10_2: StudyDao, command_context: CommandCon
     initial_ids = [m.id for m in library.models]
 
     # Create
-    model = GemsModel.model_validate({"id": "new_model", "taxonomy-category": category, "parameters": [{"id": "p1"}]})
+    model = GemsModel.model_validate({"id": "new_model", "taxonomyCategory": category, "parameters": [{"id": "p1"}]})
     cmd = CreateGemsModel(study_version=version, command_context=command_context, library_id=library.id, model=model)
     assert cmd.apply(dao).status is True
 
@@ -46,9 +46,9 @@ def test_create_and_update_model(dao_10_2: StudyDao, command_context: CommandCon
         {
             "id": "new_model",
             "description": "updated",
-            "taxonomy-category": category,
+            "taxonomyCategory": category,
             "parameters": [{"id": "p2"}, {"id": "p3"}],
-            "variables": [{"id": "v1", "variable-type": "continuous"}],
+            "variables": [{"id": "v1", "variableType": "continuous"}],
         }
     )
     update_cmd = UpdateGemsModel(
@@ -68,13 +68,13 @@ def test_create_and_update_model(dao_10_2: StudyDao, command_context: CommandCon
     dto = update_cmd.to_dto()
     assert isinstance(dto.args, dict)
     assert dto.args["library_id"] == library.id
-    assert dto.args["model"]["taxonomy-category"] == category
+    assert dto.args["model"]["taxonomyCategory"] == category
 
 
 @pytest.mark.parametrize("command_class", [CreateGemsModel, UpdateGemsModel])
 def test_version_validation(command_context: CommandContext, command_class: type) -> None:
     from antarest.study.model import STUDY_VERSION_8_8
 
-    model = GemsModel.model_validate({"id": "m", "taxonomy-category": "cat"})
+    model = GemsModel.model_validate({"id": "m", "taxonomyCategory": "cat"})
     with pytest.raises(ValueError, match="only available since version 10.2"):
         command_class(study_version=STUDY_VERSION_8_8, command_context=command_context, library_id="lib", model=model)
