@@ -15,7 +15,8 @@ from collections.abc import Callable
 import prometheus_client
 import pytest
 from fastapi import FastAPI
-from prometheus_client import CollectorRegistry, Metric
+from prometheus_client import CollectorRegistry, Gauge, Metric
+from psutil import Process
 from pydantic import BaseModel
 from sqlalchemy import Column, Integer, MetaData, QueuePool, Table, create_engine, text
 from sqlalchemy.orm import sessionmaker
@@ -23,10 +24,12 @@ from starlette.exceptions import HTTPException
 from starlette.testclient import TestClient
 
 from antarest.core.metrics import (
+    WORKER_ID,
     TasksMetricsRecorder,
     _add_db_connection_metrics,
     _add_db_session_metrics,
     _add_metrics_middleware,
+    _update_process_thread,
 )
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.utils.fastapi_sqlalchemy import db
@@ -439,3 +442,14 @@ def test_http_request_metrics() -> None:
         )
         == 1
     )
+
+
+def test_process_metrics() -> None:
+    registry = CollectorRegistry()
+    cpu_gauge = Gauge("worker_cpu_percent", "cpu", ["worker_id"], registry=registry)
+    memory_gauge = Gauge("worker_memory_percent", "memory", ["worker_id"], registry=registry)
+
+    _update_process_thread(Process(), cpu_gauge, memory_gauge)
+
+    assert _get_value(registry, "worker_cpu_percent", {"worker_id": WORKER_ID}) is not None
+    assert _get_value(registry, "worker_memory_percent", {"worker_id": WORKER_ID}) is not None

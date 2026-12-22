@@ -288,23 +288,27 @@ def add_metrics(application: FastAPI, config: Config) -> None:
     _add_process_metrics(prometheus_client.REGISTRY)
 
 
+def _update_process_thread(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
+    try:
+        current_cpu_percent = process.cpu_percent()
+        current_ram_percent = process.memory_percent()
+        cpu_percent_gauge.labels(WORKER_ID).set(current_cpu_percent)
+        memory_percent_gauge.labels(WORKER_ID).set(current_ram_percent)
+    except psutil.Error:
+        logger.warning("Unable to update process metrics", exc_info=True)
+
+
 def _update_process_thread_loop(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
     process.cpu_percent()  # first call always return 0.0
     while True:
-        try:
-            current_cpu_percent = process.cpu_percent()
-            current_ram_percent = process.memory_percent()
-            cpu_percent_gauge.labels(WORKER_ID).set(current_cpu_percent)
-            memory_percent_gauge.labels(WORKER_ID).set(current_ram_percent)
-        except psutil.Error:
-            logger.warning("Unable to update process metrics", exc_info=True)
         time.sleep(5)
+        _update_process_thread(process, cpu_percent_gauge, memory_percent_gauge)
 
 
 def _add_process_metrics(registry: CollectorRegistry) -> None:
     cpu_percent_gauge = Gauge(
-        "cpu_percent",
-        "CPU percent usage of the worker process",
+        "worker_cpu_percent",
+        "CPU usage of the worker process (100% = one core)",
         ["worker_id"],
         multiprocess_mode="liveall",
         registry=registry,
@@ -312,8 +316,8 @@ def _add_process_metrics(registry: CollectorRegistry) -> None:
     cpu_percent_gauge.labels(WORKER_ID).set(0)
 
     memory_percent_gauge = Gauge(
-        "memory_percent",
-        "Memory percent usage of the worker process",
+        "worker_memory_percent",
+        "Memory usage of the worker process (% of total memory)",
         ["worker_id"],
         multiprocess_mode="liveall",
         registry=registry,
