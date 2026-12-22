@@ -53,7 +53,7 @@ def test_get_model(study_service: StudyService, admin_client: TestClient) -> Non
 def test_create_and_edit_model(study_service: StudyService, admin_client: TestClient) -> None:
     client = admin_client
     study_id = client.post(
-        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "filesystem"}
+        "/v1/studies", params={"name": "test_study", "version": "10.2", "storage_mode": "database"}
     ).json()
     base_url = f"/v1/studies/{study_id}/libraries/andromede-v1-models-weo-hybrid/models"
     new_model = {"id": "my_model", "taxonomy-category": "default", "parameters": [{"id": "p1"}]}

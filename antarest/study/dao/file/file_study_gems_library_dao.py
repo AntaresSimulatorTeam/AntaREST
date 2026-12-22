@@ -14,7 +14,7 @@ from pathlib import Path
 
 from typing_extensions import override
 
-from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsLibraryNotFound
+from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsUnavailableForFileSystemStudies
 from antarest.study.business.model.gems.library import GemsLibrary, GemsModel
 from antarest.study.dao.api.gems_library_dao import GemsLibraryDao
 from antarest.study.storage.rawstudy.model.filesystem.config.gems.library import (
@@ -62,15 +62,7 @@ class FileStudyGemsLibraryDao(GemsLibraryDao, ABC):
 
     @override
     def save_model(self, library_id: str, model: GemsModel) -> None:
-        library_folder_path = _get_gems_library_folder_path(self.get_file_study().config.study_path)
-        library = self.get_library()
-        if library is None or library.id != library_id:
-            raise GemsLibraryNotFound(f"Library '{library_id}' not found")
-
-        models = [m for m in library.models if m.id != model.id]
-        models.append(model)
-        library.models = models
-        self._write_library(library, next(library_folder_path.iterdir()))
+        raise GemsUnavailableForFileSystemStudies(self.get_file_study().config.study_id)
 
     @staticmethod
     def _write_library(library: GemsLibrary, path: Path) -> None:

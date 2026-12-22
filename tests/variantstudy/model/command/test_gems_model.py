@@ -20,6 +20,7 @@ from antarest.study.storage.variantstudy.model.command_context import CommandCon
 from tests.study.dao.conftest import add_library_file_to_study_dao
 
 
+@pytest.mark.parametrize("dao_builder", ["db"], indirect=True)
 def test_create_and_update_model(dao_10_2: StudyDao, command_context: CommandContext) -> None:
     dao = dao_10_2
     version = dao.get_version()

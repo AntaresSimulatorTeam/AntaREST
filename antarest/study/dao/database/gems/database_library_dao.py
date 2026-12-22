@@ -14,7 +14,6 @@ from typing import Any, Callable
 
 from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 from typing_extensions import override
 
 from antarest.core.exceptions import GemsLibraryAlreadyExists, GemsTaxonomyCategoryNotFound, GemsTaxonomyNotFound
@@ -285,12 +284,12 @@ class DatabaseGemsLibraryDao(GemsLibraryDao, DatabaseDaoBase):
         study_data_id = self._study_data_id
 
         for table, model_col in (
-                (GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE, "model_id"),
-                (GEMS_MODELS_CONSTRAINTS_TABLE, "model_id"),
-                (GEMS_MODELS_VARIABLES_TABLE, "model_id"),
-                (GEMS_MODELS_PARAMETERS_TABLE, "model_id"),
-                (GEMS_MODELS_PORTS_TABLE, "model_id"),
-                (GEMS_MODELS_TABLE, "id"),
+            (GEMS_MODELS_OBJECTIVE_CONTRIBUTIONS_TABLE, "model_id"),
+            (GEMS_MODELS_CONSTRAINTS_TABLE, "model_id"),
+            (GEMS_MODELS_VARIABLES_TABLE, "model_id"),
+            (GEMS_MODELS_PARAMETERS_TABLE, "model_id"),
+            (GEMS_MODELS_PORTS_TABLE, "model_id"),
+            (GEMS_MODELS_TABLE, "id"),
         ):
             session.execute(
                 delete(table).where(
