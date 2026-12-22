@@ -27,6 +27,7 @@ from antarest.core.filetransfer.model import FileDownloadTaskDTO
 from antarest.core.filetransfer.service import FileTransferManager
 from antarest.core.interfaces.cache import ICache
 from antarest.core.interfaces.eventbus import Event, EventChannelDirectory, EventType, IEventBus
+from antarest.core.metrics import SimulationMetricsRecorder
 from antarest.core.model import PermissionInfo, PublicMode, StudyPermissionType
 from antarest.core.permissions import check_permission
 from antarest.core.requests import UserHasNotPermissionError
@@ -120,6 +121,7 @@ class LauncherService:
         cache: ICache,
         launcher_runtime_config_repository: LauncherRuntimeConfigRepository = LauncherRuntimeConfigRepository(),
         factory_launcher: FactoryLauncher = FactoryLauncher(),
+        simulation_metrics_recorder: SimulationMetricsRecorder | None = None,
     ) -> None:
         self.config = config
         self.study_service = study_service
@@ -131,6 +133,7 @@ class LauncherService:
         self.event_bus = event_bus
         self.file_transfer_manager = file_transfer_manager
         self.task_service = task_service
+        self.simulation_metrics_recorder = simulation_metrics_recorder
         self.launchers = factory_launcher.build_launcher(
             config,
             LauncherCallbacks(
@@ -179,11 +182,14 @@ class LauncherService:
             logger.info(f"Setting study with job id {job_uuid} status to {status}")
             job_result = self.job_result_repository.get(job_uuid)
             if job_result is not None:
+                previous_status = job_result.job_status
                 job_result.job_status = status
                 job_result.msg = msg
                 job_result.output_id = output_id
                 final_status = status in [JobStatus.SUCCESS, JobStatus.FAILED]
                 if final_status:
+                    if self.simulation_metrics_recorder and previous_status in [JobStatus.RUNNING, JobStatus.PENDING]:
+                        self.simulation_metrics_recorder.on_simulation_end(status)
                     job_result.completion_date = current_time()
                 self.job_result_repository.save(job_result)
                 self.event_bus.push(
@@ -286,7 +292,8 @@ class LauncherService:
             scheduled_at=scheduled_at,
         )
         self.job_result_repository.save(job_status)
-
+        if self.simulation_metrics_recorder:
+            self.simulation_metrics_recorder.on_simulation_start()
         # Read the admin-set runtime config here (request context, DB session valid) and pass it down:
         # the launch itself runs in a detached thread where the DB session is not available.
         runtime_config = self.launcher_runtime_config_repository.get(launcher)
@@ -321,9 +328,14 @@ class LauncherService:
         if launcher is None:
             raise ValueError(f"Job {job_id} has no launcher")
         self._assert_launcher_is_initialized(launcher)
-
+        previous_status = job_result.job_status
+        is_in_progress = job_result.job_status in [JobStatus.PENDING, JobStatus.RUNNING]
+        if is_in_progress:
+            job_result.job_status = JobStatus.FAILED
+            self.job_result_repository.save(job_result)
         self.launchers[launcher].kill_job(job_id=job_id)
-
+        if self.simulation_metrics_recorder and previous_status in [JobStatus.PENDING, JobStatus.RUNNING]:
+            self.simulation_metrics_recorder.on_simulation_cancel()
         owner_id = 0
         if user := get_current_user():
             owner_id = user.impersonator if user.type == "bots" else user.id

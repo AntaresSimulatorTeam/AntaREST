@@ -40,6 +40,7 @@ from antarest.core.exceptions import ConfigurationError
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.tasks.service import TaskServiceListener
 from antarest.globals import ANTAREST_WORKER_ID
+from antarest.launcher.model import JobStatus
 
 logger = logging.getLogger(__name__)
 
@@ -405,3 +406,37 @@ class TasksMetricsRecorder(TaskServiceListener):
                 time.time() - self._start_times[task_id]
             )
             del self._start_times[task_id]
+
+
+class SimulationMetricsRecorder:
+    """
+    Exports metrics for simulations
+    """
+
+    def __init__(self, registry: CollectorRegistry) -> None:
+        self.simulations_running = Gauge(
+            "simulations_running",
+            "Numbers of running simulations",
+            ["worker_id"],
+            multiprocess_mode="liveall",
+            registry=registry,
+        )
+
+        self.simulations_events = Counter(
+            "simulations_events",
+            "Count different events",
+            ["worker_id", "event_type"],
+            registry=registry,
+        )
+
+    def on_simulation_start(self) -> None:
+        self.simulations_running.labels(WORKER_ID).inc()
+        self.simulations_events.labels(WORKER_ID, "launch").inc()
+
+    def on_simulation_end(self, status: JobStatus) -> None:
+        self.simulations_running.labels(WORKER_ID).dec()
+        self.simulations_events.labels(WORKER_ID, status).inc()
+
+    def on_simulation_cancel(self) -> None:
+        self.simulations_running.labels(WORKER_ID).dec()
+        self.simulations_events.labels(WORKER_ID, "cancel").inc()

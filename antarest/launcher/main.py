@@ -9,12 +9,13 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # This file is part of the Antares project.
-
+import prometheus_client
 
 from antarest.core.config import Config
 from antarest.core.filetransfer.service import FileTransferManager
 from antarest.core.interfaces.cache import ICache
 from antarest.core.interfaces.eventbus import DummyEventBusService, IEventBus
+from antarest.core.metrics import SimulationMetricsRecorder
 from antarest.core.tasks.service import ITaskService
 from antarest.launcher.repository import (
     JobResultRepository,
@@ -44,6 +45,9 @@ def build_launcher(
         launcher_runtime_config_repository = LauncherRuntimeConfigRepository()
         # keep old job results
         # study_service.add_on_deletion_callback(repository.delete_by_study_id)
+        simulation_metrics_recorder = None
+        if config.metrics.prometheus:
+            simulation_metrics_recorder = SimulationMetricsRecorder(prometheus_client.REGISTRY)
         service_launcher = LauncherService(
             config=config,
             study_service=study_service,
@@ -56,6 +60,7 @@ def build_launcher(
             file_transfer_manager=file_transfer_manager,
             task_service=task_service,
             cache=cache,
+            simulation_metrics_recorder=simulation_metrics_recorder,
         )
 
     return service_launcher
