@@ -63,31 +63,39 @@ def read_metric_locations(output_dir: Path, view_config: GemsViewConfig) -> list
     result = []
     for aggregation in view_config.aggregations_patterns:
         parquet_path = get_business_views_file(output_dir, view_config.id, aggregation.id)
-        # Lazy scan: only `metric_location`, `breakdown_properties` and `metric_id` columns are actually read from the file
-        df = (
+        # Single pass over the file: only the 3 needed columns are read. They are cast to Categorical so that
+        # `unique()` hashes small integer codes instead of full strings (the columns have few distinct values).
+        lf = (
             pl.scan_parquet(parquet_path, glob=False)
-            .select(METRIC_LOCATION_COL, METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL)
-            .filter(
-                ~pl.col(METRIC_LOCATION_COL).is_in(metric_locations_found)
-            )  # A metric_location cannot have different metric_ids  depending on the aggregation
+            .select(
+                pl.col(METRIC_LOCATION_COL, METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL)
+                .cast(pl.Categorical)
+                .filter(
+                    ~pl.col(METRIC_LOCATION_COL).cast(pl.String).is_in(metric_locations_found)
+                )  # A metric_location cannot have different metric_ids depending on the aggregation
+            )
             .unique()
             .collect(engine="streaming")
+            .cast(pl.String)
             .sort(METRIC_LOCATION_COL, METRIC_ID_COL, BREAKDOWN_PROPERTIES_COL)
         )
-        # location -> metric_id -> breakdown key -> values
-        by_location: dict[str, dict[str, dict[str, list[str]]]] = {}
-        for metric_location, metric_id, breakdown in df.iter_rows():
+        # Each distinct breakdown string is parsed only once
+        parsed_breakdowns: dict[str, dict[str, str]] = {}
+        # location -> metric_id -> breakdown key -> values (dict used as an ordered set)
+        by_location: dict[str, dict[str, dict[str, dict[str, None]]]] = {}
+        for metric_location, metric_id, breakdown in lf.iter_rows():
             properties = by_location.setdefault(metric_location, {}).setdefault(metric_id, {})
-            for key, value in parse_breakdown_properties(breakdown).items():
-                values = properties.setdefault(key, [])
-                if value not in values:
-                    values.append(value)
+            parsed = parsed_breakdowns.get(breakdown)
+            if parsed is None:
+                parsed = parsed_breakdowns[breakdown] = parse_breakdown_properties(breakdown)
+            for key, value in parsed.items():
+                properties.setdefault(key, {})[value] = None
         for metric_location, metric_ids in by_location.items():
             result.append(
                 GemsMetricLocation(
                     id=metric_location,
                     metric_ids={
-                        metric_id: [GemsBreakdownProperties(key=k, values=v) for k, v in props.items()]
+                        metric_id: [GemsBreakdownProperties(key=k, values=list(v)) for k, v in props.items()]
                         for metric_id, props in metric_ids.items()
                     },
                 )
