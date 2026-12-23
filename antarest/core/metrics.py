@@ -430,10 +430,13 @@ class SimulationMetricsRecorder:
             registry=registry,
         )
 
-    def on_simulation_start(self, job_id: str) -> None:
-        self._running_jobs.add(job_id)
-        self.simulations_running.labels(WORKER_ID).inc()
+    def on_simulation_start(self) -> None:
         self.simulations_events.labels(WORKER_ID, "launch").inc()
+
+    def on_simulation_running(self, job_id: str) -> None:
+        if job_id not in self._running_jobs:
+            self._running_jobs.add(job_id)
+            self.simulations_running.labels(WORKER_ID).inc()
 
     def on_simulation_end(self, job_id: str, status: JobStatus) -> None:
         self._remove_running_job(job_id)

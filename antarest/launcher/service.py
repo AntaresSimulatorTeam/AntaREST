@@ -188,6 +188,8 @@ class LauncherService:
                 job_result.msg = msg
                 job_result.output_id = output_id
                 final_status = status in [JobStatus.SUCCESS, JobStatus.FAILED]
+                if self.simulation_metrics_recorder and status == JobStatus.RUNNING:
+                    self.simulation_metrics_recorder.on_simulation_running(job_uuid)
                 if final_status:
                     if (
                         self.simulation_metrics_recorder
@@ -298,7 +300,7 @@ class LauncherService:
         )
         self.job_result_repository.save(job_status)
         if self.simulation_metrics_recorder:
-            self.simulation_metrics_recorder.on_simulation_start(job_uuid)
+            self.simulation_metrics_recorder.on_simulation_start()
         # Read the admin-set runtime config here (request context, DB session valid) and pass it down:
         # the launch itself runs in a detached thread where the DB session is not available.
         runtime_config = self.launcher_runtime_config_repository.get(launcher)
