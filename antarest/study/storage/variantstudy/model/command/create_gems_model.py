@@ -14,6 +14,7 @@ from typing import Self
 from pydantic import model_validator
 from typing_extensions import override
 
+from antarest.core.exceptions import GemsLibraryNotFound, GemsModelAlreadyExists
 from antarest.study.business.model.gems.library import GemsModel
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.model import STUDY_VERSION_10_2
@@ -45,6 +46,12 @@ class CreateGemsModel(ICommand):
 
     @override
     def _apply_dao(self, study_dao: StudyDao, listener: ICommandListener | None = None) -> CommandOutput[None]:
+        if study_dao.get_library().id != self.library_id:
+            raise GemsLibraryNotFound(f"Library {self.library_id} does not exist for study {study_dao.get_study_id()}")
+
+        if any(m.id == self.model.id for m in study_dao.get_library().models):
+            raise GemsModelAlreadyExists(f"Model {self.model.id} already exists in library {self.library_id}")
+
         study_dao.save_model(self.library_id, self.model)
         return command_succeeded(message=f"Gems model {self.model.id} created successfully", result=None)
 
