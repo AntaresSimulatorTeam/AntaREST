@@ -62,7 +62,10 @@ def _set_up(dao: StudyDao, command_context: CommandContext) -> None:
     cmd = ReplaceStStorageReserveCertifications(
         area_id="fr",
         certifications={
-            reserve_name: {"sts1": StorageReserveCertification(), "sts2": StorageReserveCertification()}
+            ReserveDefinitionId(reserve_name): {
+                "sts1": StorageReserveCertification(),
+                "sts2": StorageReserveCertification(),
+            }
             for reserve_name in ["r1", "r2", "r3", "r4"]
         },
         command_context=command_context,

@@ -13,7 +13,6 @@
 import base64
 import os.path
 from pathlib import Path
-from typing import cast
 
 from antarest.study.storage.rawstudy.model.filesystem.factory import FileStudy
 from antarest.study.storage.variantstudy.model.command.update_raw_file import UpdateRawFile
@@ -42,4 +41,5 @@ def test_update_rawfile(empty_study_880: FileStudy, command_context: CommandCont
     assert res.status
     new_data = empty_study.tree.get(["settings", "resources", "study"])
     assert original_data != new_data
-    assert cast(bytes, new_data).startswith(b"\x89PNG")
+    assert isinstance(new_data, bytes)
+    assert new_data.startswith(b"\x89PNG")

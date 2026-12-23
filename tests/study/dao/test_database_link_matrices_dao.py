@@ -12,6 +12,7 @@
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
 from antarest.core.exceptions import AreaNotFound
 from antarest.study.business.model.link_model import Link
@@ -43,7 +44,7 @@ def test_series_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the matrix we created
     link_series = dao.get_link_series(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_series, df1, check_dtypes=False)
+    assert_frame_equal(link_series, df1, check_dtypes=False)
 
     # Ensures we cannot set a `link_series` for a fake link
     with pytest.raises(AreaNotFound):
@@ -52,7 +53,7 @@ def test_series_lifecycle(dao: StudyDao) -> None:
     # Ensures we can update an existing matrix
     dao.save_link_series({(link.area1, link.area2): series2_id})
     link_series = dao.get_link_series(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_series, df2, check_dtypes=False)
+    assert_frame_equal(link_series, df2, check_dtypes=False)
 
     # Ensures deleting the link removes it from the study
     dao.delete_link(link)
@@ -67,7 +68,7 @@ def test_direct_capacity_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the matrix we created
     link_direct_capacity = dao.get_link_direct_capacities(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_direct_capacity, df1, check_dtypes=False)
+    assert_frame_equal(link_direct_capacity, df1, check_dtypes=False)
 
     # Ensures we cannot set a `link_direct_capacity` for a fake link
     with pytest.raises(AreaNotFound):
@@ -76,7 +77,7 @@ def test_direct_capacity_lifecycle(dao: StudyDao) -> None:
     # Ensures we can update an existing matrix
     dao.save_link_direct_capacities({(link.area1, link.area2): series2_id})
     link_direct_capacity = dao.get_link_direct_capacities(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_direct_capacity, df2, check_dtypes=False)
+    assert_frame_equal(link_direct_capacity, df2, check_dtypes=False)
 
     # Ensures deleting the link removes it from the study
     dao.delete_link(link)
@@ -91,7 +92,7 @@ def test_indirect_capacity_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the matrix we created
     link_indirect_capacity = dao.get_link_indirect_capacities(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_indirect_capacity, df1, check_dtypes=False)
+    assert_frame_equal(link_indirect_capacity, df1, check_dtypes=False)
 
     # Ensures we cannot set a `link_indirect_capacity` for a fake link
     with pytest.raises(AreaNotFound):
@@ -100,7 +101,7 @@ def test_indirect_capacity_lifecycle(dao: StudyDao) -> None:
     # Ensures we can update an existing matrix
     dao.save_link_indirect_capacities({(link.area1, link.area2): series2_id})
     link_indirect_capacity = dao.get_link_indirect_capacities(link.area1, link.area2)
-    pl.testing.assert_frame_equal(link_indirect_capacity, df2, check_dtypes=False)
+    assert_frame_equal(link_indirect_capacity, df2, check_dtypes=False)
 
     # Ensures deleting the link removes it from the study
     dao.delete_link(link)

@@ -24,7 +24,7 @@ from typing import TypeAlias
 
 import typing_extensions as te
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field
+from pydantic import ConfigDict, Field
 from starlette.responses import PlainTextResponse, StreamingResponse
 
 from antarest.core.api_types import SanitizedStr
@@ -37,19 +37,7 @@ FilesystemName: TypeAlias = te.Annotated[str, Field(pattern=r"^\w+$", descriptio
 MountPointName: TypeAlias = te.Annotated[str, Field(pattern=r"^\w+$", description="Mount point name")]
 
 
-class FilesystemDTO(
-    AntaresBaseModel,
-    extra="forbid",
-    json_schema_extra={
-        "example": {
-            "name": "ws",
-            "mount_dirs": {
-                "default": "/path/to/workspaces/internal_studies",
-                "common": "/path/to/workspaces/common_studies",
-            },
-        },
-    },
-):
+class FilesystemDTO(AntaresBaseModel):
     """
     Filesystem information.
 
@@ -59,24 +47,24 @@ class FilesystemDTO(
     - `mount_dirs`: mapping of the mount point names to their full path in Antares Web Server.
     """
 
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "name": "ws",
+                "mount_dirs": {
+                    "default": "/path/to/workspaces/internal_studies",
+                    "common": "/path/to/workspaces/common_studies",
+                },
+            },
+        },
+    )
+
     name: FilesystemName
     mount_dirs: Mapping[str, Path] = Field(description="Full path of the mount points in Antares Web Server")
 
 
-class MountPointDTO(
-    AntaresBaseModel,
-    extra="forbid",
-    json_schema_extra={
-        "example": {
-            "name": "default",
-            "path": "/path/to/workspaces/internal_studies",
-            "total_bytes": 1e9,
-            "used_bytes": 0.6e9,
-            "free_bytes": 1e9 - 0.6e9,
-            "message": f"{0.6e9 / 1e9:%} used",
-        },
-    },
-):
+class MountPointDTO(AntaresBaseModel):
     """
     Disk usage information of a filesystem.
 
@@ -89,6 +77,20 @@ class MountPointDTO(
     - `free_bytes`: free size of the mount point in bytes.
     - `message`: a message describing the status of the mount point.
     """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "name": "default",
+                "path": "/path/to/workspaces/internal_studies",
+                "total_bytes": 1e9,
+                "used_bytes": 0.6e9,
+                "free_bytes": 1e9 - 0.6e9,
+                "message": f"{0.6e9 / 1e9:%} used",
+            },
+        },
+    )
 
     name: MountPointName
     path: Path = Field(description="Full path of the mount point in Antares Web Server")
@@ -111,22 +113,22 @@ class MountPointDTO(
         return obj
 
 
-class FileInfoDTO(
-    AntaresBaseModel,
-    extra="forbid",
-    json_schema_extra={
-        "example": {
-            "path": "/path/to/workspaces/internal_studies/5a503c20-24a3-4734-9cf8-89565c9db5ec/study.antares",
-            "file_type": "file",
-            "file_count": 1,
-            "size_bytes": 126,
-            "created": "2023-12-07T17:59:43",
-            "modified": "2023-12-07T17:59:43",
-            "accessed": "2024-01-11T17:54:09",
-            "message": "OK",
+class FileInfoDTO(AntaresBaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "path": "/path/to/workspaces/internal_studies/5a503c20-24a3-4734-9cf8-89565c9db5ec/study.antares",
+                "file_type": "file",
+                "file_count": 1,
+                "size_bytes": 126,
+                "created": "2023-12-07T17:59:43",
+                "modified": "2023-12-07T17:59:43",
+                "accessed": "2024-01-11T17:54:09",
+                "message": "OK",
+            },
         },
-    },
-):
+    )
     """
     File information of a file or directory.
 

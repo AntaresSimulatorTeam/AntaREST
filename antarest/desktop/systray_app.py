@@ -161,7 +161,7 @@ def notification_popup(message: str, threaded: bool = True) -> None:
             threaded=threaded,
         )
     else:
-        from plyer import notification  # type: ignore
+        from plyer import notification
 
         notification.notify(
             title="AntaresWebServer",

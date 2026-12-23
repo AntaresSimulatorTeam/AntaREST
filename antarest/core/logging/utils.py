@@ -14,7 +14,7 @@ import logging
 import logging.config
 import re
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextvars import ContextVar, Token
 from typing import Any
 
@@ -79,6 +79,15 @@ def configure_logger(config: Config, handler_cls: str = "logging.FileHandler") -
         config: A `Config` object that contains the logging configuration parameters.
         handler_cls: A string representing the class of the logging handler.
     """
+    handlers: dict[str, Any] = {
+        "default": {
+            "class": "logging.StreamHandler",
+            "formatter": "console",
+            "level": "INFO",
+            "stream": "ext://sys.stdout",
+            "filters": ["context"],
+        },
+    }
     logging_config: dict[str, Any] = {
         "version": 1,
         "disable_existing_loggers": False,
@@ -93,15 +102,7 @@ def configure_logger(config: Config, handler_cls: str = "logging.FileHandler") -
                 "ensure_ascii": False,
             },
         },
-        "handlers": {
-            "default": {
-                "class": "logging.StreamHandler",
-                "formatter": "console",
-                "level": "INFO",
-                "stream": "ext://sys.stdout",
-                "filters": ["context"],
-            },
-        },
+        "handlers": handlers,
         "filters": {
             "context": {
                 "()": "antarest.core.logging.utils.ContextFilter",
@@ -130,7 +131,7 @@ def configure_logger(config: Config, handler_cls: str = "logging.FileHandler") -
 
     if config.logging.logfile is not None:
         if handler_cls == "logging.FileHandler":
-            logging_config["handlers"]["default"] = {
+            handlers["default"] = {
                 "class": handler_cls,
                 "formatter": "console",
                 "level": "INFO",
@@ -140,7 +141,7 @@ def configure_logger(config: Config, handler_cls: str = "logging.FileHandler") -
         elif handler_cls == "logging.handlers.TimedRotatingFileHandler":
             # 90 days = 3 months
             # keep only 1 backup (0 means keep all)
-            logging_config["handlers"]["default"] = {
+            handlers["default"] = {
                 "class": handler_cls,
                 "filename": config.logging.logfile,
                 "when": "D",
@@ -262,7 +263,7 @@ class RequestContext:
 
 
 @contextlib.contextmanager
-def task_context(task_id: str, user: JWTUser | None) -> Iterator[None]:
+def task_context(task_id: str, user: JWTUser | None) -> Generator[None, None, None]:
     """
     Sets current user and task_id to specified values.
     """

@@ -217,19 +217,20 @@ def test_repository() -> None:
     result = task_job_repo.list(TaskListFilter(name="fo", status=[TaskStatus.RUNNING]))
     assert len(result) == 1
 
-    new_task.completion_date = current_time()
+    completion_date = current_time()
+    new_task.completion_date = completion_date
     task_job_repo.save(new_task)
     result = task_job_repo.list(
         TaskListFilter(
             name="fo",
-            from_completion_date_utc=(new_task.completion_date + datetime.timedelta(seconds=1)).timestamp(),
+            from_completion_date_utc=(completion_date + datetime.timedelta(seconds=1)).timestamp(),
         )
     )
     assert len(result) == 0
     result = task_job_repo.list(
         TaskListFilter(
             name="fo",
-            from_completion_date_utc=(new_task.completion_date - datetime.timedelta(seconds=1)).timestamp(),
+            from_completion_date_utc=(completion_date - datetime.timedelta(seconds=1)).timestamp(),
         )
     )
     assert len(result) == 1

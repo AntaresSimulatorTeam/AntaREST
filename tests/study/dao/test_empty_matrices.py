@@ -212,7 +212,9 @@ def test_empty_matrices(dao_93: StudyDao) -> None:
     assert_frame_equal(bc_eq, default_bc_hourly_dataframe, check_dtypes=False)
 
     # Change the binding constraint timestep to ensure we get the right matrix
-    dao.save_constraints([BindingConstraint(name=bc_eq_id, time_step=BindingConstraintFrequency.WEEKLY)])
+    dao.save_constraints(
+        [BindingConstraint.model_validate({"name": bc_eq_id, "time_step": BindingConstraintFrequency.WEEKLY})]
+    )
 
     bc_eq = dao.get_constraint_equal_term_matrix(bc_eq_id)
     assert_frame_equal(bc_eq, default_bc_daily_weekly_dataframe, check_dtypes=False)

@@ -32,7 +32,7 @@ class TestSoftFileLock:
 
         held_event = multiprocessing.Event()
         release_event = multiprocessing.Event()
-        result_queue: multiprocessing.Queue = multiprocessing.Queue()  # type: ignore[type-arg]
+        result_queue: multiprocessing.Queue[bool] = multiprocessing.Queue()
 
         holder = multiprocessing.Process(target=self._acquire_and_hold, args=(lock_path, held_event, release_event))
         holder.start()
@@ -55,7 +55,7 @@ class TestSoftFileLock:
     def test_sequential_processes_same_lock_succeed(self, tmp_path: Path) -> None:
         """Two processes acquiring sequentially the same lock must both succeed."""
         lock_path = str(tmp_path / "sequential.lock")
-        result_queue: multiprocessing.Queue = multiprocessing.Queue()  # type: ignore[type-arg]
+        result_queue: multiprocessing.Queue[bool] = multiprocessing.Queue()
 
         first = multiprocessing.Process(target=self._try_acquire, args=(lock_path, result_queue))
         first.start()
@@ -75,7 +75,7 @@ class TestSoftFileLock:
 
         held_event = multiprocessing.Event()
         release_event = multiprocessing.Event()
-        result_queue: multiprocessing.Queue = multiprocessing.Queue()  # type: ignore[type-arg]
+        result_queue: multiprocessing.Queue[bool] = multiprocessing.Queue()
 
         proc_a = multiprocessing.Process(target=self._acquire_and_hold, args=(lock_path_a, held_event, release_event))
         proc_b = multiprocessing.Process(target=self._try_acquire, args=(lock_path_b, result_queue))
@@ -99,7 +99,7 @@ class TestSoftFileLock:
         lock.release()
 
     @staticmethod
-    def _try_acquire(lock_path: str, result_queue: "multiprocessing.Queue") -> None:  # type: ignore[type-arg]
+    def _try_acquire(lock_path: str, result_queue: "multiprocessing.Queue[bool]") -> None:
         """Try to acquire the lock and push True/False into the queue."""
         lock = AntarestFileLock(lock_path, timeout=0, blocking=False)
         try:

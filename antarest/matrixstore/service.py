@@ -506,12 +506,13 @@ class MatrixService(ISimpleMatrixService):
         with tempfile.TemporaryDirectory(dir=self.config.storage.tmp_dir) as tmpdir:
             stopwatch = StopWatch()
             for mid in matrix_ids:
-                mtx = self.get(mid)
-                if not mtx:
+                try:
+                    mtx = self.get(mid)
+                except MatrixNotFound:
                     continue
-                name = f"matrix-{mtx.id}.txt"
+                name = f"matrix-{mid}.txt"
                 filepath = Path(tmpdir).joinpath(name)
-                array = np.array(mtx.data, dtype=np.float64)
+                array = mtx.to_numpy().astype(np.float64, copy=False)
                 if array.size == 0:
                     # If the array or dataframe is empty, create an empty file instead of
                     # traditional saving to avoid unwanted line breaks.

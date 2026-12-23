@@ -99,15 +99,15 @@ def test_get(tmp_path: Path) -> None:
             print(f"{key} = {value}", file=f)
 
     thermals = [
-        ThermalCluster(name="01_solar", enabled=True),
-        ThermalCluster(name="02_wind_on", enabled=True),
-        ThermalCluster(name="03_wind_off", enabled=True),
-        ThermalCluster(name="04_res", enabled=True),
-        ThermalCluster(name="05_nuclear", enabled=True),
-        ThermalCluster(name="06_coal", enabled=True),
-        ThermalCluster(name="07_gas", enabled=True),
-        ThermalCluster(name="08_non-res", enabled=True),
-        ThermalCluster(name="09_hydro_pump", enabled=True),
+        ThermalCluster(id="01_solar", name="01_solar", enabled=True),
+        ThermalCluster(id="02_wind_on", name="02_wind_on", enabled=True),
+        ThermalCluster(id="03_wind_off", name="03_wind_off", enabled=True),
+        ThermalCluster(id="04_res", name="04_res", enabled=True),
+        ThermalCluster(id="05_nuclear", name="05_nuclear", enabled=True),
+        ThermalCluster(id="06_coal", name="06_coal", enabled=True),
+        ThermalCluster(id="07_gas", name="07_gas", enabled=True),
+        ThermalCluster(id="08_non-res", name="08_non-res", enabled=True),
+        ThermalCluster(id="09_hydro_pump", name="09_hydro_pump", enabled=True),
     ]
 
     areas = {

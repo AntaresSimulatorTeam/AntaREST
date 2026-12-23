@@ -404,8 +404,9 @@ class TaskJobService(ITaskService):
         # We need to catch all exceptions so that the calling thread is guaranteed
         # to not die
         with task_context(task_id=task_id, user=jwt_user):
+            status = TaskStatus.FAILED
+            study_id: str | None = None
             try:
-                status = TaskStatus.FAILED
                 for listener in self._listeners:
                     listener.on_task_start(task_id, task_type)
 

@@ -125,7 +125,7 @@ class Operation(AntaresBaseModel):
         Computes the operation on the given value or matrix.
         """
         if use_coords or self.operation != "=":
-            return OPERATIONS[self.operation](x, self.value)  # type: ignore
+            return OPERATIONS[self.operation](x, self.value)
 
         x.loc[~x.isnull()] = self.value
         return x

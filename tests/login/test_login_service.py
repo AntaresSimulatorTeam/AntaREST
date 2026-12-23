@@ -84,7 +84,7 @@ def get_user(login_service: LoginService, user_id: int, group_id: str = "(unknow
         id=user.id,
         impersonator=user.id,
         type="users",
-        groups=[JWTGroup(id=role.group.id, name=role.group.name, role=role.type) for role in roles],
+        groups=[JWTGroup(id=role.group.id, name=role.group.name or "", role=role.type) for role in roles],
     )
 
 

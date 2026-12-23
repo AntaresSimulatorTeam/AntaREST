@@ -31,17 +31,19 @@ ClusterType = Literal["st_storage", "thermal", "renewable"]
 def _save_clusters(dao: DatabaseStudyDao, area_id: str, cluster_type: ClusterType, count: int) -> None:
     version = dao.get_version()
     if cluster_type == "st_storage":
-        storages = [STStorage(name=f"storage_{i}") for i in range(count)]
+        storages = [STStorage(id=f"storage_{i}", name=f"storage_{i}") for i in range(count)]
         for storage in storages:
             initialize_st_storage(storage, version)
         dao.save_st_storages({area_id: storages})
     elif cluster_type == "thermal":
-        thermals = [ThermalCluster(name=f"thermal_{i}") for i in range(count)]
+        thermals = [ThermalCluster(id=f"thermal_{i}", name=f"thermal_{i}") for i in range(count)]
         for thermal in thermals:
             initialize_thermal_cluster(thermal, version)
         dao.save_thermals({area_id: thermals})
     else:
-        dao.save_renewables({area_id: [RenewableCluster(name=f"renewable_{i}") for i in range(count)]})
+        dao.save_renewables(
+            {area_id: [RenewableCluster(id=f"renewable_{i}", name=f"renewable_{i}") for i in range(count)]}
+        )
 
 
 @pytest.mark.parametrize("cluster_type", ["st_storage", "thermal", "renewable"])

@@ -23,6 +23,7 @@ from typing_extensions import override
 
 from antarest.core.persistence import Base
 from antarest.core.serde import AntaresBaseModel
+from antarest.core.utils.utils import current_time
 
 if TYPE_CHECKING:
     # avoid circular import
@@ -171,7 +172,7 @@ class TaskJobLog(Base):
         return f"id={self.id}, message={self.message}, task_id={self.task_id}"
 
     def to_dto(self) -> TaskLogDTO:
-        return TaskLogDTO(id=self.id, message=self.message)
+        return TaskLogDTO(id=str(self.id), message=self.message)
 
 
 class TaskJob(Base):
@@ -180,7 +181,7 @@ class TaskJob(Base):
     id: Mapped[str] = mapped_column(String(), default=lambda: str(uuid.uuid4()), primary_key=True)
     name: Mapped[str] = mapped_column(String(), nullable=False, index=True)
     status: Mapped[int] = mapped_column(Integer(), default=lambda: TaskStatus.PENDING.value, index=True)
-    creation_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    creation_date: Mapped[datetime] = mapped_column(DateTime, default=current_time, index=True)
     completion_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     result_msg: Mapped[str | None] = mapped_column(String(), nullable=True, default=None)
     result: Mapped[str | None] = mapped_column(String(), nullable=True, default=None)

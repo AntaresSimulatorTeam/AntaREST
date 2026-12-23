@@ -16,6 +16,7 @@ Thermal DAO tests, parameterized across both database and filesystem backends.
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -282,11 +283,11 @@ def test_thermal_matrix_round_trip(dao: StudyDao, matrix_service: ISimpleMatrixS
     dao.save_thermal_fuel_cost({"paris": {"gas": series_id}})
     dao.save_thermal_co2_cost({"paris": {"gas": series_id}})
 
-    pl.testing.assert_frame_equal(dao.get_thermal_prepro("paris", "gas"), dataframe, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_thermal_modulation("paris", "gas"), dataframe, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_thermal_series("paris", "gas"), dataframe, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_thermal_fuel_cost("paris", "gas"), dataframe, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_thermal_co2_cost("paris", "gas"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_prepro("paris", "gas"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_modulation("paris", "gas"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_series("paris", "gas"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_fuel_cost("paris", "gas"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_co2_cost("paris", "gas"), dataframe, check_dtypes=False)
 
 
 def test_area_with_no_clusters_are_absent_from_clusters_dict(dao: StudyDao) -> None:

@@ -181,7 +181,9 @@ class XpansionLink(AntaresBaseModel):
         return f"{self.area_from} - {self.area_to}"
 
 
-def split_areas(x: str) -> dict[str, str]:
+def split_areas(x: str | XpansionLink | dict[str, str]) -> XpansionLink | dict[str, str]:
+    if isinstance(x, (XpansionLink, dict)):
+        return x
     if " - " not in x:
         raise WrongLinkFormatError(f"The link must be in the format 'area1 - area2'. Currently: {x}")
     area_list = sorted(x.split(" - "))

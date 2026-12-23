@@ -148,8 +148,8 @@ def test_parse_bindings(study_path: Path) -> None:
 
     actual = _parse_bindings(study_path)
     expected = [
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bindA",
                 "time_step": BindingConstraintFrequency.HOURLY,
                 "group": "default",
@@ -161,8 +161,8 @@ def test_parse_bindings(study_path: Path) -> None:
                 ],
             }
         ),
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bindB",
                 "time_step": BindingConstraintFrequency.WEEKLY,
                 "group": "My Group",
@@ -519,9 +519,9 @@ def test_parse_thermal(study_path: Path) -> None:
     ini_path.write_text(THERMAL_LIST_INI)
     actual = _parse_thermal(study_path, "fr")
     expected = [
-        ThermalCluster(name="t1", enabled=True),
-        ThermalCluster(name="UPPER2", enabled=False),
-        ThermalCluster(name="UPPER3", enabled=True, nominal_capacity=456.5),
+        ThermalCluster(id="t1", name="t1", enabled=True),
+        ThermalCluster(id="UPPER2", name="UPPER2", enabled=False),
+        ThermalCluster(id="UPPER3", name="UPPER3", enabled=True, nominal_capacity=456.5),
     ]
     assert actual == expected
 
@@ -549,6 +549,7 @@ def test_parse_thermal_860(study_path: Path, version: int, caplog: Any) -> None:
     if version == 860:
         expected = [
             ThermalCluster(
+                id="t1",
                 name="t1",
                 co2=0,
                 nh3=0,
@@ -565,6 +566,7 @@ def test_parse_thermal_860(study_path: Path, version: int, caplog: Any) -> None:
                 op5=0,
             ),
             ThermalCluster(
+                id="t2",
                 name="t2",
                 co2=156,
                 nh3=456,
@@ -585,6 +587,7 @@ def test_parse_thermal_860(study_path: Path, version: int, caplog: Any) -> None:
     elif version == 870:
         expected = [
             ThermalCluster(
+                id="t1",
                 name="t1",
                 co2=0,
                 nh3=0,
@@ -604,6 +607,7 @@ def test_parse_thermal_860(study_path: Path, version: int, caplog: Any) -> None:
                 variable_o_m_cost=0,
             ),
             ThermalCluster(
+                id="t2",
                 name="t2",
                 co2=156,
                 nh3=456,
@@ -625,7 +629,7 @@ def test_parse_thermal_860(study_path: Path, version: int, caplog: Any) -> None:
         ]
         assert not caplog.text
     else:
-        expected = [ThermalCluster(name="t1")]
+        expected = [ThermalCluster(id="t1", name="t1")]
         assert "Field nh3 is not a valid field for study version 8.5" in caplog.text
     assert actual == expected
 
@@ -664,9 +668,9 @@ def test_parse_renewables(study_path: Path) -> None:
     ini_path.write_text(REWABLES_LIST_INI)
     actual = _parse_renewables(study_path, "fr")
     expected = [
-        RenewableCluster(name="t1", enabled=True),
-        RenewableCluster(name="UPPER2", enabled=False),
-        RenewableCluster(name="UPPER3", enabled=True, nominal_capacity=456.5),
+        RenewableCluster(id="t1", name="t1", enabled=True),
+        RenewableCluster(id="UPPER2", name="UPPER2", enabled=False),
+        RenewableCluster(id="UPPER3", name="UPPER3", enabled=True, nominal_capacity=456.5),
     ]
     assert actual == expected
 
@@ -755,8 +759,8 @@ def test_parse_st_storage_additional_constraints(study_path: Path) -> None:
     config_dir.mkdir(parents=True)
     config_dir.joinpath("additional-constraints.ini").write_text(ADDITIONAL_CONSTRAINTS_INI)
 
-    storage = STStorage(**{"name": "sts_test"})
-    storage2 = STStorage(**{"name": "sts_test_2"})
+    storage = STStorage.model_validate({"name": "sts_test"})
+    storage2 = STStorage.model_validate({"name": "sts_test_2"})
     # Check values
     assert _parse_st_storage_additional_constraints(study_path, "fr", [storage, storage2]) == {
         "sts_test": [
@@ -1098,11 +1102,11 @@ def test_config_to_study_index_8_8() -> None:
             "be": AreaConfig(
                 name="BE",
                 links={"fr": LinkConfig()},
-                thermals=[ThermalCluster(name="Nuclear")],
-                renewables=[RenewableCluster(name="Wind")],
+                thermals=[ThermalCluster(id="Nuclear", name="Nuclear")],
+                renewables=[RenewableCluster(id="Wind", name="Wind")],
                 filters_synthesis=[],
                 filters_year=[],
-                st_storages=[STStorage(name="Battery")],
+                st_storages=[STStorage(id="battery", name="Battery")],
                 st_storages_additional_constraints={},
             ),
             "fr": AreaConfig(
@@ -1112,11 +1116,15 @@ def test_config_to_study_index_8_8() -> None:
                 renewables=[],
                 filters_synthesis=[],
                 filters_year=[],
-                st_storages=[STStorage(name="Battery")],
+                st_storages=[STStorage(id="battery", name="Battery")],
                 st_storages_additional_constraints={},
             ),
         },
-        bindings=[BindingConstraintConfig.from_constraint(BindingConstraint(name="Constraint", group="BCGroup"))],
+        bindings=[
+            BindingConstraintConfig.from_constraint(
+                BindingConstraint.model_validate({"name": "Constraint", "group": "BCGroup"})
+            )
+        ],
     )
 
     index = config.to_study_index()
@@ -1139,11 +1147,11 @@ def test_config_to_study_index_9_2_additional_constraints() -> None:
             "be": AreaConfig(
                 name="BE",
                 links={},
-                thermals=[ThermalCluster(name="Nuclear")],
-                renewables=[RenewableCluster(name="Wind")],
+                thermals=[ThermalCluster(id="Nuclear", name="Nuclear")],
+                renewables=[RenewableCluster(id="Wind", name="Wind")],
                 filters_synthesis=[],
                 filters_year=[],
-                st_storages=[STStorage(name="Battery")],
+                st_storages=[STStorage(id="battery", name="Battery")],
                 st_storages_additional_constraints={
                     "battery": [STStorageAdditionalConstraint.model_validate({"name": "STSConstraint"})]
                 },

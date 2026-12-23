@@ -62,8 +62,8 @@ def disk_space_analysis(
             dict_analysis = {element.study_id: element for element in disk_analysis}
 
             for study in studies:
+                study_id = study.id
                 try:
-                    study_id = study.id
                     filtered_analysis = dict_analysis.get(study_id, None)
                     analysis_date = current_time()
 

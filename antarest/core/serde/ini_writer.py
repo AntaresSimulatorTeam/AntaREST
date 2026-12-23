@@ -12,9 +12,9 @@
 
 import ast
 import configparser
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TypeAlias
+from typing import Any, TextIO, TypeAlias
 
 from typing_extensions import override
 
@@ -63,13 +63,13 @@ class IniConfigParser(configparser.RawConfigParser):
     def optionxform(self, optionstr: str) -> str:
         return optionstr
 
-    def _write_line(  # type:ignore
+    def _write_line(
         self,
-        delimiter,
-        fp,
-        key,
-        section_name,
-        value,
+        delimiter: str,
+        fp: TextIO,
+        key: str,
+        section_name: str,
+        value: Any,
     ) -> None:
         value = self._interpolation.before_write(  # type:ignore
             self, section_name, key, value
@@ -83,12 +83,12 @@ class IniConfigParser(configparser.RawConfigParser):
             value = ""
         fp.write(f"{key}{value}\n")
 
-    def _write_section(  # type:ignore
+    def _write_section(
         self,
-        fp,
-        section_name,
-        section_items,
-        delimiter,
+        fp: TextIO,
+        section_name: str,
+        section_items: Iterable[tuple[str, Any]],
+        delimiter: str,
     ) -> None:
         """Write a single section to the specified `fp`."""
         fp.write(f"[{section_name}]\n")

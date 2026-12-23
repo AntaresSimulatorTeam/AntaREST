@@ -63,7 +63,10 @@ def _set_up(dao: StudyDao, command_context: CommandContext) -> None:
     cmd = ReplaceThermalReserveCertifications(
         area_id="fr",
         certifications={
-            reserve_name: {"th1": ThermalReserveCertification(), "th2": ThermalReserveCertification()}
+            ReserveDefinitionId(reserve_name): {
+                "th1": ThermalReserveCertification(),
+                "th2": ThermalReserveCertification(),
+            }
             for reserve_name in ["r1", "r2", "r3", "r4"]
         },
         command_context=command_context,

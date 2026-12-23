@@ -23,8 +23,8 @@ from antarest.output.variable_view.model import (
     check_output_variable_exists,
 )
 
-AVAILABLE_VARIABLES = OutputVariablesList(
-    **{
+AVAILABLE_VARIABLES = OutputVariablesList.model_validate(
+    {
         "mcInd": {
             "areas": [
                 {

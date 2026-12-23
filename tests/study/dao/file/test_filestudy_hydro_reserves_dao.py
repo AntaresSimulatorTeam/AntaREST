@@ -35,7 +35,7 @@ def _hydro_reserve_file(dao: FileStudyTreeDao, area_id: str) -> Path:
 def _set_up(dao: FileStudyTreeDao) -> None:
     save_area(dao, "paris")
     dao.save_reserve_definitions(
-        {"paris": [ReserveDefinition(name=name, type=ReserveType.UP) for name in ["r1", "r2"]]}
+        {"paris": [ReserveDefinition.model_validate({"name": name, "type": ReserveType.UP}) for name in ["r1", "r2"]]}
     )
 
 

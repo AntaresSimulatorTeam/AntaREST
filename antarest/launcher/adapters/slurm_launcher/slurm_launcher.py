@@ -21,10 +21,9 @@ import traceback
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import cast
 
 import tinydb
-from antares.study.version import SolverVersion
+from antares.study.version import SolverMinorVersion, SolverVersion
 from antareslauncher.data_repo.data_repo_tinydb import DataRepoTinydb
 from antareslauncher.enums import XpansionMode
 from antareslauncher.main import MainParameters, run_with
@@ -276,7 +275,7 @@ class SlurmLauncher(AbstractLauncher, SlurmLoad):
         parser.add_basic_arguments()
         parser.add_advanced_arguments()
 
-        arguments = cast(argparse.Namespace, parser.parse_args([]))
+        arguments = parser.parse_args([])
         arguments.wait_mode = False
         arguments.check_queue = False
         arguments.json_ssh_config = None
@@ -295,7 +294,9 @@ class SlurmLauncher(AbstractLauncher, SlurmLoad):
             default_json_db_name=self.slurm_config.default_json_db_name,
             slurm_script_path=self.slurm_config.slurm_script_path,
             partition=self.slurm_config.partition,
-            antares_versions_on_remote_server=self.slurm_config.antares_versions_on_remote_server,
+            antares_versions_on_remote_server=[
+                SolverMinorVersion(v.major, v.minor) for v in self.slurm_config.antares_versions_on_remote_server
+            ],
             default_ssh_dict={
                 "username": self.slurm_config.username,
                 "hostname": self.slurm_config.hostname,

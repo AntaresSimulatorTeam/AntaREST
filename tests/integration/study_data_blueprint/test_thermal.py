@@ -57,7 +57,7 @@ from antarest.study.storage.rawstudy.model.filesystem.config.identifier import t
 from tests.integration.utils import duration_threshold, wait_task_completion
 
 # noinspection SpellCheckingInspection
-EXISTING_CLUSTERS = [
+EXISTING_CLUSTERS: list[dict[str, t.Any]] = [
     {
         "co2": 0.0,
         "enabled": True,

@@ -11,7 +11,7 @@
 # This file is part of the Antares project.
 import zipfile
 from pathlib import Path
-from typing import cast
+from typing import Any
 
 import pytest
 
@@ -63,7 +63,8 @@ class TestThermalClusterGroup:
         """
         with pytest.raises(ValueError):
             # Deliberately pass an invalid runtime type to exercise enum validation.
-            ThermalClusterGroup(cast(str, 123))
+            invalid_group: Any = 123
+            ThermalClusterGroup(invalid_group)
 
 
 @pytest.fixture

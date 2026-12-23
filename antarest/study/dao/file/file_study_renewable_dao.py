@@ -63,7 +63,7 @@ class FileStudyRenewableDao(RenewableDao, ABC):
         path = _ALL_CLUSTERS_PATH
         try:
             # may raise KeyError if the path is missing
-            clusters = file_study.tree.get(path.split("/"), depth=5)
+            clusters = file_study.tree.get(["input", "renewables", "clusters"], depth=5)
             # may raise KeyError if "list" is missing
             clusters = {area_id: cluster_list["list"] for area_id, cluster_list in clusters.items()}
         except KeyError:

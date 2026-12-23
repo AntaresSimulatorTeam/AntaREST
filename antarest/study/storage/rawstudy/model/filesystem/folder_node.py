@@ -66,7 +66,7 @@ class FolderNode(INode[JSON, SUB_JSON, JSON], ABC):
         # item is unique in url
         if len(names) == 1:
             child = children[names[0]]
-            return child.get(sub_url, depth=depth, expanded=False, formatted=formatted)  # type: ignore
+            return child.get(sub_url, depth=depth, expanded=False, formatted=formatted)
         # many items asked or * asked
         else:
             return {

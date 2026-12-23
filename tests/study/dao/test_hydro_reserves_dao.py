@@ -30,7 +30,9 @@ R3 = ReserveDefinitionId("r3")
 def _set_up(dao: StudyDao) -> None:
     # Create 1 area with 3 reserves. Hydro needs no asset.
     save_area(dao, "fr")
-    dao.save_reserve_definitions({"fr": [ReserveDefinition(name=name, type=ReserveType.UP) for name in [R1, R2, R3]]})
+    dao.save_reserve_definitions(
+        {"fr": [ReserveDefinition.model_validate({"name": name, "type": ReserveType.UP}) for name in [R1, R2, R3]]}
+    )
 
 
 def test_save_and_retrieve(dao_10_2: StudyDao) -> None:
@@ -128,7 +130,7 @@ def test_certifications_of_areas_are_independent(dao_10_2: StudyDao) -> None:
     dao = dao_10_2
     _set_up(dao)
     save_area(dao, "de")
-    dao.save_reserve_definitions({"de": [ReserveDefinition(name=R1, type=ReserveType.UP)]})
+    dao.save_reserve_definitions({"de": [ReserveDefinition.model_validate({"name": R1, "type": ReserveType.UP})]})
 
     fr_certification = StorageReserveCertification(max_release=1.0)
     de_certification = StorageReserveCertification(max_release=2.0)
@@ -146,7 +148,7 @@ def test_save_on_an_area_leaves_the_others_untouched(dao_10_2: StudyDao) -> None
     dao = dao_10_2
     _set_up(dao)
     save_area(dao, "de")
-    dao.save_reserve_definitions({"de": [ReserveDefinition(name=R1, type=ReserveType.UP)]})
+    dao.save_reserve_definitions({"de": [ReserveDefinition.model_validate({"name": R1, "type": ReserveType.UP})]})
     dao.save_hydro_reserve_certifications({"de": {R1: StorageReserveCertification(max_store=5.0)}})
 
     # `de` is absent from the given data, so its certifications must not be modified.
@@ -280,7 +282,9 @@ def test_symmetries_of_areas_are_independent(dao_10_2: StudyDao) -> None:
     dao = dao_10_2
     _set_up(dao)
     save_area(dao, "de")
-    dao.save_reserve_definitions({"de": [ReserveDefinition(name=name, type=ReserveType.UP) for name in [R1, R2]]})
+    dao.save_reserve_definitions(
+        {"de": [ReserveDefinition.model_validate({"name": name, "type": ReserveType.UP}) for name in [R1, R2]]}
+    )
     dao.save_hydro_reserve_certifications(
         {"de": {R1: StorageReserveCertification(), R2: StorageReserveCertification()}}
     )

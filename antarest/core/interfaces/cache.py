@@ -56,7 +56,7 @@ class ICache:
         pass
 
     @abstractmethod
-    def put(self, id: str, data: JSON, timeout: int = 600000) -> None:
+    def put(self, id: str, data: JSON, duration: int = 600000) -> None:
         pass
 
     @abstractmethod

@@ -39,10 +39,9 @@ class SlurmLoad(AbstractLoad):
         )
         partition = self.slurm_config.partition
         allocated_cpus, cluster_load, queued_jobs = calculates_slurm_load(ssh_config, partition)
-        args = {
-            "allocatedCpuRate": allocated_cpus,
-            "clusterLoadRate": cluster_load,
-            "nbQueuedJobs": queued_jobs,
-            "launcherStatus": "SUCCESS",
-        }
-        return LauncherLoadDTO(**args)
+        return LauncherLoadDTO(
+            allocated_cpu_rate=allocated_cpus,
+            cluster_load_rate=cluster_load,
+            nb_queued_jobs=queued_jobs,
+            launcher_status="SUCCESS",
+        )

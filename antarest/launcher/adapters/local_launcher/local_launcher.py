@@ -73,7 +73,7 @@ class LocalLauncher(AbstractLauncher, LocalLoad):
         logs_path.mkdir(parents=True, exist_ok=True)
         self.log_directory = logs_path
         self.log_tail_manager = LogTailManager()
-        self.job_id_to_study_id: dict[str, tuple[str, Path, subprocess.Popen]] = {}  # type: ignore
+        self.job_id_to_study_id: dict[str, tuple[str, Path, subprocess.Popen[Any]]] = {}
         self.logs: dict[str, str] = {}
 
     def _select_best_binary(self, version: SolverVersion) -> Path:

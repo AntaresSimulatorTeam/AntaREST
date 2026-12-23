@@ -15,12 +15,13 @@ import textwrap
 import uuid
 from argparse import Namespace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 from unittest.mock import ANY, Mock, patch
 
 import pytest
-from antares.study.version import SolverVersion
+from antares.study.version import SolverMinorVersion, SolverVersion
 from antareslauncher.data_repo.data_repo_tinydb import DataRepoTinydb
+from antareslauncher.enums import XpansionMode
 from antareslauncher.main import MainParameters
 from antareslauncher.study_dto import StudyDTO
 
@@ -282,7 +283,8 @@ def test_extra_parameters(launcher_config: SlurmConfig) -> None:
 
     # Bypass validation to exercise the fallback for a malformed DTO.
     _config_time_limit = launcher_config.time_limit
-    launcher_params = apply_params(LauncherParametersDTO.model_construct(time_limit=cast(int, None)))
+    none_time_limit: Any = None
+    launcher_params = apply_params(LauncherParametersDTO.model_construct(time_limit=none_time_limit))
     assert launcher_params.time_limit == _config_time_limit.default * 3600
 
     launcher_params = apply_params(LauncherParametersDTO(time_limit=10))  # 10 seconds
@@ -519,7 +521,7 @@ def test_import_study_output(launcher_config: SlurmConfig, tmp_path: Path) -> No
     output_dir = launcher_config.local_workspace / "OUTPUT" / "1" / "output" / "output_name"
     output_dir.mkdir(parents=True)
 
-    slurm_launcher._import_study_output("1", xpansion_mode="r", log_dir=None)
+    slurm_launcher._import_study_output("1", xpansion_mode=XpansionMode.R, log_dir=None)
     assert (output_dir / "results" / "something_else").exists()
     assert (output_dir / "results" / "something_else").read_text() == "world"
 
@@ -587,7 +589,9 @@ def test_kill_job(
         default_json_db_name=launcher_config.default_json_db_name,
         slurm_script_path=launcher_config.slurm_script_path,
         partition="fake_partition",
-        antares_versions_on_remote_server=launcher_config.antares_versions_on_remote_server,
+        antares_versions_on_remote_server=[
+            SolverMinorVersion(v.major, v.minor) for v in launcher_config.antares_versions_on_remote_server
+        ],
         default_ssh_dict={
             "username": launcher_config.username,
             "hostname": launcher_config.hostname,

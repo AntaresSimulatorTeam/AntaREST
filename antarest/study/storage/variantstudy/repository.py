@@ -190,7 +190,7 @@ class VariantStudyRepository(StudyMetadataRepository):
         if not variant.snapshot:
             return False
 
-        return variant.snapshot.version == variant.commands_version.version  # type: ignore
+        return variant.snapshot.version == variant.commands_version.version
 
     def get_study_lineage(self, variant_id: str) -> tuple[RawStudy, list[VariantStudy]]:
         """

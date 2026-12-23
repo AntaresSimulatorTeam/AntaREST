@@ -16,6 +16,7 @@ Unit tests for DatabaseStStorageDao.
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -273,32 +274,24 @@ def test_st_storage_matrices_lifecycle(dao_93: StudyDao) -> None:
         {"area_1": {"battery": matrix_service.create(cost_variation_withdrawal_df)}}
     )
 
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_pmax_injection("area_1", "battery"), pmax_injection_df, check_dtypes=False
-    )
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_pmax_withdrawal("area_1", "battery"), pmax_withdrawal_df, check_dtypes=False
-    )
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(dao.get_st_storage_pmax_injection("area_1", "battery"), pmax_injection_df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_pmax_withdrawal("area_1", "battery"), pmax_withdrawal_df, check_dtypes=False)
+    assert_frame_equal(
         dao.get_st_storage_lower_rule_curve("area_1", "battery"), lower_rule_curve_df, check_dtypes=False
     )
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(
         dao.get_st_storage_upper_rule_curve("area_1", "battery"), upper_rule_curve_df, check_dtypes=False
     )
-    pl.testing.assert_frame_equal(dao.get_st_storage_inflows("area_1", "battery"), inflows_df, check_dtypes=False)
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_cost_injection("area_1", "battery"), cost_injection_df, check_dtypes=False
-    )
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_cost_withdrawal("area_1", "battery"), cost_withdrawal_df, check_dtypes=False
-    )
-    pl.testing.assert_frame_equal(dao.get_st_storage_cost_level("area_1", "battery"), cost_level_df, check_dtypes=False)
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(dao.get_st_storage_inflows("area_1", "battery"), inflows_df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_injection("area_1", "battery"), cost_injection_df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_withdrawal("area_1", "battery"), cost_withdrawal_df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_level("area_1", "battery"), cost_level_df, check_dtypes=False)
+    assert_frame_equal(
         dao.get_st_storage_cost_variation_injection("area_1", "battery"),
         cost_variation_injection_df,
         check_dtypes=False,
     )
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(
         dao.get_st_storage_cost_variation_withdrawal("area_1", "battery"),
         cost_variation_withdrawal_df,
         check_dtypes=False,
@@ -365,7 +358,7 @@ def test_constraint_matrix_lifecycle(db_session: Session, db_dao: DatabaseStudyD
     series_id = matrix_service.create(dataframe)
 
     dao.save_st_storage_constraint_matrices({"area_1": {"battery": {"c1": series_id}}})
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(
         dao.get_st_storage_additional_constraint_matrix("area_1", "battery", "c1"), dataframe, check_dtypes=False
     )
 

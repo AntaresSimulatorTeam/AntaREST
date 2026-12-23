@@ -196,7 +196,7 @@ def test_update_xpansion_settings(
         "masterSolutionTolerance": 15.6,
     }
 
-    new_settings = XpansionSettingsUpdate(**new_settings_obj)
+    new_settings = XpansionSettingsUpdate.model_validate(new_settings_obj)
 
     actual = xpansion_manager.update_xpansion_settings(study, new_settings)
 
@@ -330,11 +330,15 @@ def test_get_candidate(
         "max-investment": 1,
     }
 
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_1))
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_2))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_1))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_2))
 
-    assert xpansion_manager.get_candidate(study, XpansionCandidateCreation(**cdt_1).name) == XpansionCandidate(**cdt_1)
-    assert xpansion_manager.get_candidate(study, XpansionCandidateCreation(**cdt_2).name) == XpansionCandidate(**cdt_2)
+    assert xpansion_manager.get_candidate(
+        study, XpansionCandidateCreation.model_validate(cdt_1).name
+    ) == XpansionCandidate.model_validate(cdt_1)
+    assert xpansion_manager.get_candidate(
+        study, XpansionCandidateCreation.model_validate(cdt_2).name
+    ) == XpansionCandidate.model_validate(cdt_2)
 
 
 def test_get_candidates(
@@ -365,10 +369,13 @@ def test_get_candidates(
         "max-investment": 1,
     }
 
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_1))
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_2))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_1))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_2))
 
-    assert xpansion_manager.get_candidates(study) == [XpansionCandidate(**cdt_1), XpansionCandidate(**cdt_2)]
+    assert xpansion_manager.get_candidates(study) == [
+        XpansionCandidate.model_validate(cdt_1),
+        XpansionCandidate.model_validate(cdt_2),
+    ]
 
 
 def test_update_candidates(
@@ -392,7 +399,7 @@ def test_update_candidates(
         "max-investment": 1,
     }
 
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_1))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_1))
 
     cdt_2 = {
         "name": "candidate_1",
@@ -402,12 +409,12 @@ def test_update_candidates(
     }
 
     xpansion_manager.replace_candidate(
-        study, XpansionCandidateCreation(**cdt_1).name, XpansionCandidateCreation(**cdt_2)
+        study, XpansionCandidateCreation.model_validate(cdt_1).name, XpansionCandidateCreation.model_validate(cdt_2)
     )
 
     assert xpansion_manager.get_candidate(
-        study, candidate_name=XpansionCandidateCreation(**cdt_1).name
-    ) == XpansionCandidate(**cdt_2)
+        study, candidate_name=XpansionCandidateCreation.model_validate(cdt_1).name
+    ) == XpansionCandidate.model_validate(cdt_2)
 
 
 def test_delete_candidate(
@@ -440,11 +447,11 @@ def test_delete_candidate(
         "annual-cost-per-mw": 1,
         "max-investment": 1,
     }
-    xpansion_manager.add_candidate(study, XpansionCandidateCreation(**cdt_2))
+    xpansion_manager.add_candidate(study, XpansionCandidateCreation.model_validate(cdt_2))
 
     xpansion_manager.delete_candidate(study, new_candidate.name)
 
-    assert xpansion_manager.get_candidates(study) == [XpansionCandidate(**cdt_2)]
+    assert xpansion_manager.get_candidates(study) == [XpansionCandidate.model_validate(cdt_2)]
 
 
 def test_update_constraints(

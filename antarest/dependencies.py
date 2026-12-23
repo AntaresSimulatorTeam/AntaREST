@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, TypeAlias, cast
 
-from fastapi import BackgroundTasks, Depends
+from fastapi import BackgroundTasks, Depends, HTTPException
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import Response
 from starlette.websockets import WebSocket
@@ -186,7 +186,7 @@ def get_auth_service(
 
         # Set deny list (tokens which do not exist anymore in our DB)
 
-        @AuthJWT.token_in_denylist_loader  # type: ignore
+        @AuthJWT.token_in_denylist_loader
         def check_if_token_is_revoked(decrypted_token: Any) -> bool:
             subject = from_json(decrypted_token["sub"])
             user_id = subject["id"]
@@ -249,7 +249,10 @@ async def auth_required(
         user = DEFAULT_ADMIN_USER
     else:
         auth_jwt.jwt_required()
-        user = JWTUser.model_validate(from_json(auth_jwt.get_jwt_subject()))
+        subject = auth_jwt.get_jwt_subject()
+        if not isinstance(subject, str):
+            raise HTTPException(status_code=401, detail="Invalid token subject")
+        user = JWTUser.model_validate(from_json(subject))
 
     with current_user_context(user):
         yield

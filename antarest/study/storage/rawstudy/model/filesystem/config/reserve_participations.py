@@ -192,7 +192,7 @@ class _AreaAssetParticipationFileData(ABC, AntaresBaseModel, Generic[Participati
 
     @classmethod
     @abstractmethod
-    def initialize_participation(cls, cluster_id: str) -> dict[str, str]:
+    def initialize_participation(cls, asset_id: str) -> dict[str, str]:
         raise NotImplementedError
 
     @classmethod
@@ -244,8 +244,8 @@ class ThermalReserveParticipationsFileData(_AreaAssetParticipationFileData[Therm
 
     @classmethod
     @override
-    def initialize_participation(cls, cluster_id: str) -> dict[str, str]:
-        return {"cluster": cluster_id}
+    def initialize_participation(cls, asset_id: str) -> dict[str, str]:
+        return {"cluster": asset_id}
 
 
 class STStorageReserveParticipationsFileData(_AreaAssetParticipationFileData[STStorageParticipation]):
@@ -265,8 +265,8 @@ class STStorageReserveParticipationsFileData(_AreaAssetParticipationFileData[STS
 
     @classmethod
     @override
-    def initialize_participation(cls, storage_id: str) -> dict[str, str]:
-        return {"storage": storage_id}
+    def initialize_participation(cls, asset_id: str) -> dict[str, str]:
+        return {"storage": asset_id}
 
 
 def parse_thermal_reserves_certifications(

@@ -65,7 +65,7 @@ def test_update_areas_properties(empty_study_870: FileStudy, command_context: Co
         "adequacyPatchMode": "inside",
     }
 
-    update_area = AreaPropertiesUpdate(**update_args)
+    update_area = AreaPropertiesUpdate.model_validate(update_args)
 
     UpdateAreasProperties(
         properties={area_id: update_area}, command_context=command_context, study_version=empty_study.config.version

@@ -180,14 +180,14 @@ def test_removing_a_thermal_reserve_cascades_on_symmetries_and_certifications(da
     # Create 1 area with 2 thermal clusters and 4 reserves
     dao = dao_10_2
     dao.save_areas_with_properties({"fr": AreaProperties()})
-    th1 = ThermalCluster(name="th1")
-    th2 = ThermalCluster(name="th2")
+    th1 = ThermalCluster(id="th1", name="th1")
+    th2 = ThermalCluster(id="th2", name="th2")
     initialize_thermal_cluster(th1, dao.get_version())
     initialize_thermal_cluster(th2, dao.get_version())
     dao.save_thermals({"fr": [th1, th2]})
     reserves = []
     for reserve_name in [R1, R2, R3, R4]:
-        reserves.append(ReserveDefinition(name=reserve_name, type=ReserveType.DOWN))
+        reserves.append(ReserveDefinition.model_validate({"name": reserve_name, "type": ReserveType.DOWN}))
     dao.save_reserve_definitions({"fr": reserves})
 
     # Save 1 symmetry and 1 certification.

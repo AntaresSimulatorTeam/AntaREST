@@ -406,7 +406,7 @@ class TestTableMode:
             },
         )
         assert res.status_code == 200, res.json()
-        expected_thermals = {
+        expected_thermals: dict[str, dict[str, t.Any]] = {
             "de / 01_solar": {
                 "co2": 0,
                 "enabled": True,

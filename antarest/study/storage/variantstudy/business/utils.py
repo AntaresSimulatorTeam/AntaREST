@@ -108,14 +108,14 @@ def transform_command_to_dto(
     cur_dto_arg_count = len(ref_dto.get_args_list())
     new_dto = prev_command.to_dto()
     cur_command_version = new_dto.version
-    cur_command_args_batch = [new_dto.args]
+    cur_command_args_batch: list[dict[str, Any]] = list(new_dto.get_args_list())
     for command in commands[1:]:
         cur_dto_arg_count -= 1
         if command.command_name == prev_command.command_name and (cur_dto_arg_count > 0 or force_aggregate):
             new_dto = command.to_dto()
             if new_dto.version != cur_command_version:
                 raise ValueError("Aggregated commands cannot have different versions.")
-            cur_command_args_batch.append(new_dto.args)
+            cur_command_args_batch.extend(new_dto.get_args_list())
         else:
             commands_dto.append(
                 CommandDTO(
@@ -127,7 +127,7 @@ def transform_command_to_dto(
             )
             new_dto = command.to_dto()
             cur_command_version = new_dto.version
-            cur_command_args_batch = [new_dto.args]
+            cur_command_args_batch = list(new_dto.get_args_list())
 
             cur_dto_index += 1
             ref_dto = ref_commands_dto[cur_dto_index]

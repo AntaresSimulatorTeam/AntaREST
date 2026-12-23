@@ -209,6 +209,6 @@ class DatabaseStudySettingsDao(
         row = self._db_session.execute(stmt).fetchone()
         if not row:
             raise StudyNotFoundError(self._study_id)
-        sparse = Playlist(years=from_json(row.years))
+        sparse = Playlist.model_validate({"years": from_json(row.years)})
         nb_years = self.get_general_config().nb_years
         return _expand_playlist(sparse, nb_years)

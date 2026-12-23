@@ -13,6 +13,7 @@
 import numpy as np
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -623,35 +624,25 @@ class TestHydroMatrices:
         dao.save_hydro_max_daily_pump_energy({"paris": sid_max_daily_pump_energy})
 
         # Retrieve and verify all matrices
-        pl.testing.assert_frame_equal(dao.get_hydro_maxpower("paris"), df_maxpower, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_reservoir("paris"), df_reservoir, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_energy("paris"), df_energy, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_run_of_river("paris"), df_run_of_river, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_modulation("paris"), df_modulation, check_dtypes=False)
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_credit_modulations("paris"), df_credit_modulations, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(dao.get_hydro_inflow_pattern("paris"), df_inflow_pattern, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_water_values("paris"), df_water_values, check_dtypes=False)
-        pl.testing.assert_frame_equal(dao.get_hydro_mingen("paris"), df_mingen, check_dtypes=False)
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_max_hourly_gen_power("paris"), df_max_hourly_gen_power, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_max_hourly_pump_power("paris"), df_max_hourly_pump_power, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_max_daily_gen_energy("paris"), df_max_daily_gen_energy, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_max_daily_pump_energy("paris"), df_max_daily_pump_energy, check_dtypes=False
-        )
+        assert_frame_equal(dao.get_hydro_maxpower("paris"), df_maxpower, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_reservoir("paris"), df_reservoir, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_energy("paris"), df_energy, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_run_of_river("paris"), df_run_of_river, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_modulation("paris"), df_modulation, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_credit_modulations("paris"), df_credit_modulations, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_inflow_pattern("paris"), df_inflow_pattern, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_water_values("paris"), df_water_values, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_mingen("paris"), df_mingen, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_max_hourly_gen_power("paris"), df_max_hourly_gen_power, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_max_hourly_pump_power("paris"), df_max_hourly_pump_power, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_max_daily_gen_energy("paris"), df_max_daily_gen_energy, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_max_daily_pump_energy("paris"), df_max_daily_pump_energy, check_dtypes=False)
 
         # update
         dataframe2 = pl.DataFrame(data=[[2, 3, 4], [5, 6, 7.777]], orient="row")
         series_id2 = matrix_service.create(dataframe2)
         dao.save_hydro_maxpower({"paris": series_id2})
-        pl.testing.assert_frame_equal(dao.get_hydro_maxpower("paris"), dataframe2, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_maxpower("paris"), dataframe2, check_dtypes=False)
 
     def test_hydro_matrix_raises(self, db_dao: DatabaseStudyDao) -> None:
         """Test that get raises ValueError when area exists but matrix is not saved."""
@@ -784,7 +775,7 @@ class TestConvertHydroPmax:
         assert dao.get_compatibility_parameters().hydro_pmax == HydroPmax.DAILY
         assert set(dao.get_all_hydro_maxpower()) == {"paris", "london"}
         np.testing.assert_array_equal(dao.get_hydro_maxpower("paris").to_numpy(), [[0, 24, 0, 24]] * 365)
-        pl.testing.assert_frame_equal(dao.get_hydro_maxpower("london"), custom, check_dtypes=False)
+        assert_frame_equal(dao.get_hydro_maxpower("london"), custom, check_dtypes=False)
 
     def test_roundtrip(self, db_dao_920: DatabaseStudyDao) -> None:
         dao = db_dao_920
@@ -825,12 +816,10 @@ class TestConvertHydroPmax:
         # Converting to HOURLY again is a no-op: custom values must be preserved
         dao.convert_hydro_pmax(HydroPmax.HOURLY)
 
-        pl.testing.assert_frame_equal(dao.get_hydro_max_hourly_gen_power("paris"), pl.DataFrame({"0": [1.0, 2.0, 3.0]}))
-        pl.testing.assert_frame_equal(
-            dao.get_hydro_max_hourly_pump_power("paris"), pl.DataFrame({"0": [1.0, 2.0, 3.0]})
-        )
-        pl.testing.assert_frame_equal(dao.get_hydro_max_daily_gen_energy("paris"), pl.DataFrame({"0": [99.0] * 365}))
-        pl.testing.assert_frame_equal(dao.get_hydro_max_daily_pump_energy("paris"), pl.DataFrame({"0": [99.0] * 365}))
+        assert_frame_equal(dao.get_hydro_max_hourly_gen_power("paris"), pl.DataFrame({"0": [1.0, 2.0, 3.0]}))
+        assert_frame_equal(dao.get_hydro_max_hourly_pump_power("paris"), pl.DataFrame({"0": [1.0, 2.0, 3.0]}))
+        assert_frame_equal(dao.get_hydro_max_daily_gen_energy("paris"), pl.DataFrame({"0": [99.0] * 365}))
+        assert_frame_equal(dao.get_hydro_max_daily_pump_energy("paris"), pl.DataFrame({"0": [99.0] * 365}))
 
     def test_no_areas(self, db_dao_920: DatabaseStudyDao) -> None:
         """Converting with no areas still updates the compat param."""
@@ -878,9 +867,9 @@ def test_convert_hydro_rule_curves_creates_reservoir_levels(dao_10_2: StudyDao) 
     dao.save_hydro_max_daily_reservoir_levels({"paris": dao.matrix_service.create(custom_max)})
     dao.save_hydro_avg_daily_reservoir_levels({"paris": dao.matrix_service.create(custom_avg)})
 
-    pl.testing.assert_frame_equal(dao.get_hydro_min_daily_reservoir_levels("paris"), custom_min, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_hydro_max_daily_reservoir_levels("paris"), custom_max, check_dtypes=False)
-    pl.testing.assert_frame_equal(dao.get_hydro_avg_daily_reservoir_levels("paris"), custom_avg, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_min_daily_reservoir_levels("paris"), custom_min, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_max_daily_reservoir_levels("paris"), custom_max, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_avg_daily_reservoir_levels("paris"), custom_avg, check_dtypes=False)
 
     dao.convert_hydro_rule_curves(HydroRuleCurves.SINGLE)
     assert dao.get_all_hydro_min_daily_reservoir_levels() == {}

@@ -118,6 +118,7 @@ class TableModeManager:
         self._binding_constraint_manager = binding_constraint_manager
 
     def _get_table_data_unsafe(self, study: StudyInterface, table_type: TableModeType) -> TableDataDTO:
+        data: dict[str, dict[str, Any]]
         if table_type == TableModeType.AREA:
             areas_map = self._area_manager.get_all_area_properties(study)
             data = {}

@@ -67,8 +67,8 @@ def test_explorer(client: TestClient, admin_access_token: str, study_tree: Path)
     directories_res = res.json()
     directories_res = sorted([FolderDTO(**d) for d in directories_res], key=lambda f: f.name)
     directorires_expected = [
-        FolderDTO(path=Path("folder/studyC"), workspace="ext", name="studyC", hasChildren=False, isStudyFolder=True),
-        FolderDTO(path=Path("folder/trash"), workspace="ext", name="trash", hasChildren=False, isStudyFolder=False),
+        FolderDTO(path=Path("folder/studyC"), workspace="ext", name="studyC", has_children=False, is_study_folder=True),
+        FolderDTO(path=Path("folder/trash"), workspace="ext", name="trash", has_children=False, is_study_folder=False),
     ]
     assert directories_res == directorires_expected
 

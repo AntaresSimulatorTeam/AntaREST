@@ -66,7 +66,6 @@ class TestClusterTerm:
 class TestConstraintTerm:
     def test_constraint_id__link(self) -> None:
         term = ConstraintTerm(
-            id="foo",
             weight=3.14,
             offset=123,
             data=LinkTerm(area1="Area 1", area2="Area 2"),
@@ -76,7 +75,6 @@ class TestConstraintTerm:
 
     def test_constraint_id__cluster(self) -> None:
         term = ConstraintTerm(
-            id="foo",
             weight=3.14,
             offset=123,
             data=ClusterTerm(area="Area 1", cluster="Cluster X"),

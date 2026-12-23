@@ -51,7 +51,7 @@ def check_minimal_study_integrity(client: TestClient, study_id: str) -> None:
     result = res.json()
     sorted_result = sorted(result, key=lambda a: a["id"])  # For testing purposes
 
-    default_thermal = ThermalCluster(name="fake")  # Just to have a readable test
+    default_thermal = ThermalCluster(id="fake", name="fake")  # Just to have a readable test
     initialize_thermal_cluster(default_thermal, STUDY_VERSION_9_3)
     default_thermal_params = default_thermal.model_dump(mode="json", exclude={"name", "id"}, by_alias=True)
 

@@ -11,6 +11,7 @@
 # This file is part of the Antares project.
 
 import logging
+from typing import Any
 
 from redis.client import Redis
 from typing_extensions import override
@@ -24,7 +25,7 @@ MAX_EVENTS_LIST_SIZE = 1000
 
 
 class RedisEventBus(IEventBusBackend):
-    def __init__(self, redis_client: Redis) -> None:  # type: ignore
+    def __init__(self, redis_client: "Redis[Any]") -> None:
         self.redis = redis_client
         self.pubsub = self.redis.pubsub()
         self.pubsub.subscribe(REDIS_STORE_KEY)

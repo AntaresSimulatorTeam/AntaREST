@@ -12,6 +12,7 @@
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
 from antarest.core.exceptions import AreaNotFound
 from antarest.study.dao.api.study_dao import StudyDao
@@ -29,7 +30,7 @@ def test_load_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the load we created
     load = dao.get_load(area_id)
-    pl.testing.assert_frame_equal(load, dataframe, check_dtypes=False)
+    assert_frame_equal(load, dataframe, check_dtypes=False)
 
     # Ensures we cannot set a load for a fake area
     with pytest.raises(AreaNotFound):
@@ -52,7 +53,7 @@ def test_solar_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the solar matrix we created
     solar = dao.get_solar(area_id)
-    pl.testing.assert_frame_equal(solar, dataframe, check_dtypes=False)
+    assert_frame_equal(solar, dataframe, check_dtypes=False)
 
     # Ensures we cannot set a solar matrix for a fake area
     with pytest.raises(AreaNotFound):
@@ -75,7 +76,7 @@ def test_wind_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the wind matrix we created
     wind = dao.get_wind(area_id)
-    pl.testing.assert_frame_equal(wind, dataframe, check_dtypes=False)
+    assert_frame_equal(wind, dataframe, check_dtypes=False)
 
     # Ensures we cannot set a wind matrix for a fake area
     with pytest.raises(AreaNotFound):
@@ -98,7 +99,7 @@ def test_reserves_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the reserves matrix we created
     reserves = dao.get_reserves(area_id)
-    pl.testing.assert_frame_equal(reserves, dataframe, check_dtypes=False)
+    assert_frame_equal(reserves, dataframe, check_dtypes=False)
 
     # Ensures we cannot set a reserves matrix for a fake area
     with pytest.raises(AreaNotFound):
@@ -121,7 +122,7 @@ def test_misc_gen_lifecycle(dao: StudyDao) -> None:
 
     # Ensures we retrieve the misc-gen matrix we created
     misc_gen = dao.get_misc_gen(area_id)
-    pl.testing.assert_frame_equal(misc_gen, dataframe, check_dtypes=False)
+    assert_frame_equal(misc_gen, dataframe, check_dtypes=False)
 
     # Ensures we cannot set a misc-gen matrix for a fake area
     with pytest.raises(AreaNotFound):

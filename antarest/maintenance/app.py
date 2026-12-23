@@ -162,7 +162,7 @@ def _log_critical_task_failure(sender: Any, task_id: str, exception: Exception, 
         )
 
 
-class MaintenanceTask(celery.Task):  # type: ignore[type-arg]
+class MaintenanceTask(celery.Task):  # ty: ignore[missing-type-argument]
     @property
     def context(self) -> MaintenanceContext:
         ctx: MaintenanceContext | None = self.app.conf.get("maintenance_ctx")

@@ -69,7 +69,7 @@ class TestCreateSTStorage:
         cmd = CreateSTStorage(
             command_context=command_context,
             area_id="area_fr",
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             pmax_injection=pmax_injection.tolist(),
             inflows=inflows.tolist(),
             study_version=STUDY_VERSION_8_6,
@@ -103,7 +103,7 @@ class TestCreateSTStorage:
         cmd = CreateSTStorage(
             command_context=command_context,
             area_id="area_fr",
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=STUDY_VERSION_8_8,
         )
         assert cmd.parameters.group == STStorageGroup.BATTERY.value
@@ -115,7 +115,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="dummy",
-                parameters=STStorageCreation(**parameters),
+                parameters=STStorageCreation.model_validate(parameters),
                 study_version=STUDY_VERSION_8_8,
             )
         # We get 2 errors because the `storage_name` is duplicated in the `parameters`:
@@ -132,7 +132,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 pmax_injection=array.tolist(),
                 study_version=STUDY_VERSION_8_8,
             )
@@ -149,7 +149,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 pmax_injection=array.tolist(),
                 study_version=STUDY_VERSION_8_8,
             )
@@ -166,7 +166,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 pmax_injection=array.tolist(),
                 study_version=STUDY_VERSION_8_8,
             )
@@ -181,7 +181,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 pmax_injection=[[1], [2], [3]],
                 study_version=STUDY_VERSION_8_8,
             )
@@ -196,7 +196,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 cost_injection=[[1], [2], [3]],
                 study_version=STUDY_VERSION_8_8,
             )
@@ -230,7 +230,7 @@ class TestCreateSTStorage:
             CreateSTStorage(
                 command_context=command_context,
                 area_id="foo",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 study_version=STUDY_VERSION_7_2,
             )
         assert ctx.value.error_count() == 1
@@ -247,7 +247,7 @@ class TestCreateSTStorage:
         create_st_storage = CreateSTStorage(
             command_context=command_context,
             area_id="unknown area",  # bad ID
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=dao.get_version(),
         )
         command_output = create_st_storage.apply(dao)
@@ -266,7 +266,7 @@ class TestCreateSTStorage:
         create_st_storage = CreateSTStorage(
             command_context=command_context,
             area_id=transform_name_to_id(create_area.area_name),
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=study_version,
         )
         command_output = create_st_storage.apply(dao)
@@ -277,7 +277,7 @@ class TestCreateSTStorage:
         create_st_storage = CreateSTStorage(
             command_context=command_context,
             area_id=transform_name_to_id(create_area.area_name),
-            parameters=STStorageCreation(**parameters),
+            parameters=STStorageCreation.model_validate(parameters),
             study_version=study_version,
         )
         command_output = create_st_storage.apply(dao)
@@ -300,7 +300,7 @@ class TestCreateSTStorage:
         create_st_storage = CreateSTStorage(
             command_context=command_context,
             area_id=transform_name_to_id(create_area.area_name),
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=study_version,
         )
         command_output = create_st_storage.apply(dao)
@@ -329,7 +329,7 @@ class TestCreateSTStorage:
         cmd = CreateSTStorage(
             command_context=command_context,
             area_id=transform_name_to_id(create_area.area_name),
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             pmax_injection=pmax_injection.tolist(),
             inflows=inflows.tolist(),
             study_version=recent_study.config.version,
@@ -377,7 +377,7 @@ class TestCreateSTStorage:
         cmd = CreateSTStorage(
             command_context=command_context,
             area_id="area_fr",
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=STUDY_VERSION_8_8,
         )
 
@@ -398,7 +398,7 @@ class TestCreateSTStorage:
             cmd = CreateSTStorage(
                 command_context=command_context,
                 area_id="area_fr",
-                parameters=STStorageCreation(**PARAMETERS),
+                parameters=STStorageCreation.model_validate(PARAMETERS),
                 study_version=study_version,
             )
             # Ensures we don't fill default matrices inside the command parameters
@@ -417,7 +417,7 @@ class TestCreateSTStorage:
         cmd = CreateSTStorage(
             command_context=command_context,
             area_id="area fr",
-            parameters=STStorageCreation(**PARAMETERS),
+            parameters=STStorageCreation.model_validate(PARAMETERS),
             study_version=study_version,
         )
         output = cmd.apply(dao)

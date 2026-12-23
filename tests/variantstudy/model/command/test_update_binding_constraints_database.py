@@ -56,24 +56,28 @@ def test_apply_database(db_dao_87: DatabaseStudyDao, command_context: CommandCon
     dao.save_constraints(
         [
             BindingConstraint(
+                id=bc_0,
                 name=bc_0,
                 group="old_group1",
                 operator=BindingConstraintOperator.GREATER,
                 time_step=BindingConstraintFrequency.DAILY,
             ),
             BindingConstraint(
+                id=bc_1,
                 name=bc_1,
                 group="old_group1",
                 operator=BindingConstraintOperator.GREATER,
                 time_step=BindingConstraintFrequency.DAILY,
             ),
             BindingConstraint(
+                id=bc_2,
                 name=bc_2,
                 group="old_group2",
                 operator=BindingConstraintOperator.LESS,
                 time_step=BindingConstraintFrequency.HOURLY,
             ),
             BindingConstraint(
+                id=bc_3,
                 name=bc_3,
                 group="old_group2",
                 operator=BindingConstraintOperator.LESS,

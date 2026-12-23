@@ -27,7 +27,7 @@ class IStudyService(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def get_study_information(self, metadata: Study, folder_path: str | None = None) -> StudyMetadataDTO:
+    def get_study_information(self, study: Study, folder_path: str | None = None) -> StudyMetadataDTO:
         raise NotImplementedError()
 
     @abstractmethod

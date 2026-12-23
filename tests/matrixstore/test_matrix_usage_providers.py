@@ -330,7 +330,7 @@ def test_dataset_matrix_usage_provider(matrix_service_on_disk: MatrixService, ad
         dataset_a = MatrixDataSetUpdateDTO(
             name="datasetA",
             public=True,
-            groups=[group.name],
+            groups=[group.name or ""],
         )
 
         matrix_a = matrix_service.create(pl.DataFrame([[0]]))

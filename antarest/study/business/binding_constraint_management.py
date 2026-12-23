@@ -401,13 +401,12 @@ class BindingConstraintManager:
         if study.version >= STUDY_VERSION_8_7:
             _check_matrices_coherence(new_constraint, matrices)
 
-        args = {
-            "parameters": data,
-            "matrices": matrices,
-            "command_context": self._command_context,
-            "study_version": study.version,
-        }
-        command = CreateBindingConstraint(**args)
+        command = CreateBindingConstraint(
+            parameters=data,
+            matrices=matrices,
+            command_context=self._command_context,
+            study_version=study.version,
+        )
         study.add_commands([command])
 
         return new_constraint

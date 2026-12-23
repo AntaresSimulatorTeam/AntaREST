@@ -55,7 +55,8 @@ class DatabaseRenewableDao(RenewableDao, DatabaseDaoBase):
 
     def _convert_renewable_cluster_to_row(self, area_id: str, cluster: RenewableCluster) -> dict[str, Any]:
         values = dict(study_data_id=self._study_data_id, area_id=area_id, **cluster.model_dump())
-        values["renewable_id"] = values.pop("id").lower()
+        del values["id"]
+        values["renewable_id"] = cluster.id.lower()
         return values
 
     def _raise_the_right_renewable_exception(

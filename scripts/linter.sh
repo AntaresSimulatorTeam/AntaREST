@@ -21,10 +21,10 @@ printf "\n"
 
 
 printf "%s======\n" "$grn"
-printf " mypy"
+printf " ty"
 printf "\n======\n %s \n" "$end"
 
-uv run mypy
+uv run ty check --error-on-warning
 
 printf "\n"
 

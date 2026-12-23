@@ -12,7 +12,11 @@
 import pytest
 
 from antarest.study.business.model.reserve_certification_model import ThermalReserveCertification
-from antarest.study.business.model.reserve_definition_model import ReserveDefinitionCreation, ReserveType
+from antarest.study.business.model.reserve_definition_model import (
+    ReserveDefinitionCreation,
+    ReserveDefinitionId,
+    ReserveType,
+)
 from antarest.study.business.model.thermal_cluster_model import ThermalClusterCreation
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.model import STUDY_VERSION_9_3, STUDY_VERSION_10_2
@@ -63,7 +67,7 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
 
     cmd = ReplaceThermalReserveCertifications(
         area_id="fr",
-        certifications={"r1": {"th1": ThermalReserveCertification()}},
+        certifications={ReserveDefinitionId("r1"): {"th1": ThermalReserveCertification()}},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )
@@ -75,13 +79,13 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
     assert all_result == {"fr": {"r1": {"th1": ThermalReserveCertification()}}}
 
     new_certifications = {
-        "r1": {
+        ReserveDefinitionId("r1"): {
             "th1": ThermalReserveCertification(
                 participation_cost_off=10.4, participation_cost=10.5, max_power_off=6, max_power=21
             ),
             "th2": ThermalReserveCertification(),
         },
-        "r2": {"th2": ThermalReserveCertification(participation_cost=1000, max_power=1)},
+        ReserveDefinitionId("r2"): {"th2": ThermalReserveCertification(participation_cost=1000, max_power=1)},
     }
 
     cmd = ReplaceThermalReserveCertifications(
@@ -98,7 +102,9 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
     assert result == new_certifications
 
     # Ensures replacing existing data with new one erases the old values
-    new_certifications = {"r2": {"th1": ThermalReserveCertification(participation_cost=4, max_power=1.2)}}
+    new_certifications = {
+        ReserveDefinitionId("r2"): {"th1": ThermalReserveCertification(participation_cost=4, max_power=1.2)}
+    }
 
     cmd = ReplaceThermalReserveCertifications(
         area_id="fr",
@@ -133,7 +139,7 @@ def test_error_cases(dao_10_2: StudyDao, command_context: CommandContext) -> Non
     with pytest.raises(ValueError, match="study version before 10.2"):
         ReplaceThermalReserveCertifications(
             area_id="fr",
-            certifications={"r1": {"th1": ThermalReserveCertification()}},
+            certifications={ReserveDefinitionId("r1"): {"th1": ThermalReserveCertification()}},
             command_context=command_context,
             study_version=STUDY_VERSION_9_3,
         )
@@ -141,7 +147,7 @@ def test_error_cases(dao_10_2: StudyDao, command_context: CommandContext) -> Non
     # Wrong area
     cmd = ReplaceThermalReserveCertifications(
         area_id="fake_area",
-        certifications={"r1": {"th1": ThermalReserveCertification()}},
+        certifications={ReserveDefinitionId("r1"): {"th1": ThermalReserveCertification()}},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )
@@ -152,7 +158,7 @@ def test_error_cases(dao_10_2: StudyDao, command_context: CommandContext) -> Non
     # Wrong reserve
     cmd = ReplaceThermalReserveCertifications(
         area_id="fr",
-        certifications={"fake_reserve": {"th1": ThermalReserveCertification()}},
+        certifications={ReserveDefinitionId("fake_reserve"): {"th1": ThermalReserveCertification()}},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )
@@ -163,7 +169,7 @@ def test_error_cases(dao_10_2: StudyDao, command_context: CommandContext) -> Non
     # Wrong cluster
     cmd = ReplaceThermalReserveCertifications(
         area_id="fr",
-        certifications={"r1": {"fake_thermal": ThermalReserveCertification()}},
+        certifications={ReserveDefinitionId("r1"): {"fake_thermal": ThermalReserveCertification()}},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )

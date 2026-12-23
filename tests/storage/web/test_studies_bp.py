@@ -14,7 +14,7 @@ import io
 import json
 import shutil
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path, PurePosixPath
 from unittest.mock import Mock, call
@@ -224,8 +224,8 @@ def test_list_studies(tmp_path: str) -> None:
             id="a",
             name="study1",
             version=STUDY_VERSION_7_0,
-            created=str(datetime.utcfromtimestamp(0)),
-            updated=str(datetime.utcfromtimestamp(0)),
+            created=str(datetime.fromtimestamp(0, UTC)),
+            updated=str(datetime.fromtimestamp(0, UTC)),
             type=StudyType.RAW,
             owner=OwnerInfo(name="foo"),
             groups=[],
@@ -239,8 +239,8 @@ def test_list_studies(tmp_path: str) -> None:
             id="b",
             name="study2",
             version=STUDY_VERSION_7_0,
-            created=str(datetime.utcfromtimestamp(0)),
-            updated=str(datetime.utcfromtimestamp(0)),
+            created=str(datetime.fromtimestamp(0, UTC)),
+            updated=str(datetime.fromtimestamp(0, UTC)),
             type=StudyType.RAW,
             owner=OwnerInfo(name="foo"),
             groups=[],
@@ -266,8 +266,8 @@ def test_study_metadata(tmp_path: str) -> None:
         id="a",
         name="b",
         version=STUDY_VERSION_7_0,
-        created=str(datetime.utcfromtimestamp(0)),
-        updated=str(datetime.utcfromtimestamp(0)),
+        created=str(datetime.fromtimestamp(0, UTC)),
+        updated=str(datetime.fromtimestamp(0, UTC)),
         type=StudyType.RAW,
         owner=OwnerInfo(name="foo"),
         groups=[],

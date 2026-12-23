@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 import numpy as np
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
 from antarest.core.exceptions import IncorrectPathError
 from antarest.matrixstore.service import ISimpleMatrixService
@@ -90,167 +91,167 @@ def test_get_matrix_from_path(dao_93: StudyDao) -> None:
     mapper = RawPathToMatrixMapper(dao)
 
     load = mapper.get_matrix_from_path(PurePosixPath(f"input/load/series/load_{area_id}"))
-    pl.testing.assert_frame_equal(load, load_df, check_dtypes=False)
+    assert_frame_equal(load, load_df, check_dtypes=False)
 
     solar = mapper.get_matrix_from_path(PurePosixPath(f"input/solar/series/solar_{area_id}"))
-    pl.testing.assert_frame_equal(solar, solar_df, check_dtypes=False)
+    assert_frame_equal(solar, solar_df, check_dtypes=False)
 
     wind = mapper.get_matrix_from_path(PurePosixPath(f"input/wind/series/wind_{area_id}"))
-    pl.testing.assert_frame_equal(wind, wind_df, check_dtypes=False)
+    assert_frame_equal(wind, wind_df, check_dtypes=False)
 
     misc_gen = mapper.get_matrix_from_path(PurePosixPath(f"input/misc-gen/miscgen-{area_id}"))
-    pl.testing.assert_frame_equal(misc_gen, misc_gen_df, check_dtypes=False)
+    assert_frame_equal(misc_gen, misc_gen_df, check_dtypes=False)
 
     reserves = mapper.get_matrix_from_path(PurePosixPath(f"input/reserves/{area_id}"))
-    pl.testing.assert_frame_equal(reserves, reserves_df, check_dtypes=False)
+    assert_frame_equal(reserves, reserves_df, check_dtypes=False)
 
     link_series = mapper.get_matrix_from_path(PurePosixPath(f"input/links/{area_id}/{area2}_parameters"))
-    pl.testing.assert_frame_equal(link_series, link_series_df, check_dtypes=False)
+    assert_frame_equal(link_series, link_series_df, check_dtypes=False)
 
     link_direct_capacity = mapper.get_matrix_from_path(
         PurePosixPath(f"input/links/{area_id}/capacities/{area2}_direct")
     )
-    pl.testing.assert_frame_equal(link_direct_capacity, link_direct_df, check_dtypes=False)
+    assert_frame_equal(link_direct_capacity, link_direct_df, check_dtypes=False)
 
     link_indirect_capacity = mapper.get_matrix_from_path(
         PurePosixPath(f"input/links/{area_id}/capacities/{area2}_indirect")
     )
-    pl.testing.assert_frame_equal(link_indirect_capacity, link_indirect_df, check_dtypes=False)
+    assert_frame_equal(link_indirect_capacity, link_indirect_df, check_dtypes=False)
 
     thermal_prepro = mapper.get_matrix_from_path(PurePosixPath(f"input/thermal/prepro/{area_id}/{thermal_id}/data"))
-    pl.testing.assert_frame_equal(thermal_prepro, thermal_prepro_df, check_dtypes=False)
+    assert_frame_equal(thermal_prepro, thermal_prepro_df, check_dtypes=False)
 
     thermal_modulation = mapper.get_matrix_from_path(
         PurePosixPath(f"input/thermal/prepro/{area_id}/{thermal_id}/modulation")
     )
-    pl.testing.assert_frame_equal(thermal_modulation, thermal_modulation_df, check_dtypes=False)
+    assert_frame_equal(thermal_modulation, thermal_modulation_df, check_dtypes=False)
 
     thermal_series = mapper.get_matrix_from_path(PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/series"))
-    pl.testing.assert_frame_equal(thermal_series, thermal_series_df, check_dtypes=False)
+    assert_frame_equal(thermal_series, thermal_series_df, check_dtypes=False)
 
     thermal_fuel_cost = mapper.get_matrix_from_path(
         PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/fuelCost")
     )
-    pl.testing.assert_frame_equal(thermal_fuel_cost, thermal_fuel_cost_df, check_dtypes=False)
+    assert_frame_equal(thermal_fuel_cost, thermal_fuel_cost_df, check_dtypes=False)
 
     thermal_co2_cost = mapper.get_matrix_from_path(
         PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/CO2Cost")
     )
-    pl.testing.assert_frame_equal(thermal_co2_cost, thermal_co2_cost_df, check_dtypes=False)
+    assert_frame_equal(thermal_co2_cost, thermal_co2_cost_df, check_dtypes=False)
 
     renewable_series = mapper.get_matrix_from_path(
         PurePosixPath(f"input/renewables/series/{area_id}/{renewable_id}/series")
     )
-    pl.testing.assert_frame_equal(renewable_series, renewable_series_df, check_dtypes=False)
+    assert_frame_equal(renewable_series, renewable_series_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/pmax_injection")
     sts_pmax_injection = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_pmax_injection, sts_pmax_injection_df, check_dtypes=False)
+    assert_frame_equal(sts_pmax_injection, sts_pmax_injection_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/pmax_withdrawal")
     sts_pmax_withdrawal = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_pmax_withdrawal, sts_pmax_withdrawal_df, check_dtypes=False)
+    assert_frame_equal(sts_pmax_withdrawal, sts_pmax_withdrawal_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/lower_rule_curve")
     sts_lower_rule_curve = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_lower_rule_curve, sts_lower_rule_curve_df, check_dtypes=False)
+    assert_frame_equal(sts_lower_rule_curve, sts_lower_rule_curve_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/upper_rule_curve")
     sts_upper_rule_curve = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_upper_rule_curve, sts_upper_rule_curve_df, check_dtypes=False)
+    assert_frame_equal(sts_upper_rule_curve, sts_upper_rule_curve_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/inflows")
     sts_inflows = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_inflows, sts_inflows_df, check_dtypes=False)
+    assert_frame_equal(sts_inflows, sts_inflows_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_injection")
     sts_cost_injection = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_cost_injection, sts_cost_injection_df, check_dtypes=False)
+    assert_frame_equal(sts_cost_injection, sts_cost_injection_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_withdrawal")
     sts_cost_withdrawal = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_cost_withdrawal, sts_cost_withdrawal_df, check_dtypes=False)
+    assert_frame_equal(sts_cost_withdrawal, sts_cost_withdrawal_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_level")
     sts_cost_level = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_cost_level, sts_cost_level_df, check_dtypes=False)
+    assert_frame_equal(sts_cost_level, sts_cost_level_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_variation_injection")
     sts_cost_variation_injection = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_cost_variation_injection, sts_cost_variation_injection_df, check_dtypes=False)
+    assert_frame_equal(sts_cost_variation_injection, sts_cost_variation_injection_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_variation_withdrawal")
     sts_cost_variation_withdrawal = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_cost_variation_withdrawal, sts_cost_variation_withdrawal_df, check_dtypes=False)
+    assert_frame_equal(sts_cost_variation_withdrawal, sts_cost_variation_withdrawal_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/constraints/{area_id}/{st_storage_id}/rhs_{constraint_id}")
     sts_constraint_matrix = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(sts_constraint_matrix, sts_constraint_matrix_df, check_dtypes=False)
+    assert_frame_equal(sts_constraint_matrix, sts_constraint_matrix_df, check_dtypes=False)
 
     hydro_maxpower = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/common/capacity/maxpower_{area_id}"))
-    pl.testing.assert_frame_equal(hydro_maxpower, hydro_maxpower_df, check_dtypes=False)
+    assert_frame_equal(hydro_maxpower, hydro_maxpower_df, check_dtypes=False)
 
     hydro_reservoir = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/common/capacity/reservoir_{area_id}"))
-    pl.testing.assert_frame_equal(hydro_reservoir, hydro_reservoir_df, check_dtypes=False)
+    assert_frame_equal(hydro_reservoir, hydro_reservoir_df, check_dtypes=False)
 
     hydro_energy = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/prepro/{area_id}/energy"))
-    pl.testing.assert_frame_equal(hydro_energy, hydro_energy_df, check_dtypes=False)
+    assert_frame_equal(hydro_energy, hydro_energy_df, check_dtypes=False)
 
     hydro_run_of_river = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/series/{area_id}/ror"))
-    pl.testing.assert_frame_equal(hydro_run_of_river, hydro_run_of_river_df, check_dtypes=False)
+    assert_frame_equal(hydro_run_of_river, hydro_run_of_river_df, check_dtypes=False)
 
     hydro_modulation = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/series/{area_id}/mod"))
-    pl.testing.assert_frame_equal(hydro_modulation, hydro_modulation_df, check_dtypes=False)
+    assert_frame_equal(hydro_modulation, hydro_modulation_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/creditmodulations_{area_id}")
     hydro_credit_modulations = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(hydro_credit_modulations, hydro_credit_modulations_df, check_dtypes=False)
+    assert_frame_equal(hydro_credit_modulations, hydro_credit_modulations_df, check_dtypes=False)
 
     hydro_inflow_pattern = mapper.get_matrix_from_path(
         PurePosixPath(f"input/hydro/common/capacity/inflowPattern_{area_id}")
     )
-    pl.testing.assert_frame_equal(hydro_inflow_pattern, hydro_inflow_pattern_df, check_dtypes=False)
+    assert_frame_equal(hydro_inflow_pattern, hydro_inflow_pattern_df, check_dtypes=False)
 
     hydro_water_values = mapper.get_matrix_from_path(
         PurePosixPath(f"input/hydro/common/capacity/waterValues_{area_id}")
     )
-    pl.testing.assert_frame_equal(hydro_water_values, hydro_water_values_df, check_dtypes=False)
+    assert_frame_equal(hydro_water_values, hydro_water_values_df, check_dtypes=False)
 
     hydro_mingen = mapper.get_matrix_from_path(PurePosixPath(f"input/hydro/series/{area_id}/mingen"))
-    pl.testing.assert_frame_equal(hydro_mingen, hydro_mingen_df, check_dtypes=False)
+    assert_frame_equal(hydro_mingen, hydro_mingen_df, check_dtypes=False)
 
     hydro_max_hourly_gen_power = mapper.get_matrix_from_path(
         PurePosixPath(f"input/hydro/series/{area_id}/maxHourlyGenPower")
     )
-    pl.testing.assert_frame_equal(hydro_max_hourly_gen_power, hydro_max_hourly_gen_power_df, check_dtypes=False)
+    assert_frame_equal(hydro_max_hourly_gen_power, hydro_max_hourly_gen_power_df, check_dtypes=False)
 
     hydro_max_hourly_pump_power = mapper.get_matrix_from_path(
         PurePosixPath(f"input/hydro/series/{area_id}/maxHourlyPumpPower")
     )
-    pl.testing.assert_frame_equal(hydro_max_hourly_pump_power, hydro_max_hourly_pump_power_df, check_dtypes=False)
+    assert_frame_equal(hydro_max_hourly_pump_power, hydro_max_hourly_pump_power_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/maxDailyGenEnergy_{area_id}")
     hydro_max_daily_gen_energy = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(hydro_max_daily_gen_energy, hydro_max_daily_gen_energy_df, check_dtypes=False)
+    assert_frame_equal(hydro_max_daily_gen_energy, hydro_max_daily_gen_energy_df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/maxDailyPumpEnergy_{area_id}")
     hydro_max_daily_pump_energy = mapper.get_matrix_from_path(path)
-    pl.testing.assert_frame_equal(hydro_max_daily_pump_energy, hydro_max_daily_pump_energy_df, check_dtypes=False)
+    assert_frame_equal(hydro_max_daily_pump_energy, hydro_max_daily_pump_energy_df, check_dtypes=False)
 
     xpansion_capacity = mapper.get_matrix_from_path(PurePosixPath("user/expansion/capa/link_capa.txt"))
-    pl.testing.assert_frame_equal(xpansion_capacity, xpansion_capacity_df, check_dtypes=False)
+    assert_frame_equal(xpansion_capacity, xpansion_capacity_df, check_dtypes=False)
 
     xpansion_weight = mapper.get_matrix_from_path(PurePosixPath("user/expansion/weights/mc_weights.csv"))
-    pl.testing.assert_frame_equal(xpansion_weight, xpansion_weight_df, check_dtypes=False)
+    assert_frame_equal(xpansion_weight, xpansion_weight_df, check_dtypes=False)
 
     bc_lt = mapper.get_matrix_from_path(PurePosixPath(f"input/bindingconstraints/{bc_both_id}_lt"))
-    pl.testing.assert_frame_equal(bc_lt, bc_lt_df, check_dtypes=False)
+    assert_frame_equal(bc_lt, bc_lt_df, check_dtypes=False)
 
     bc_gt = mapper.get_matrix_from_path(PurePosixPath(f"input/bindingconstraints/{bc_both_id}_gt"))
-    pl.testing.assert_frame_equal(bc_gt, bc_gt_df, check_dtypes=False)
+    assert_frame_equal(bc_gt, bc_gt_df, check_dtypes=False)
 
     bc_eq = mapper.get_matrix_from_path(PurePosixPath(f"input/bindingconstraints/{bc_eq_id}_eq"))
-    pl.testing.assert_frame_equal(bc_eq, bc_eq_df, check_dtypes=False)
+    assert_frame_equal(bc_eq, bc_eq_df, check_dtypes=False)
 
 
 def test_save_matrix_from_path(dao_93: StudyDao) -> None:
@@ -281,131 +282,127 @@ def test_save_matrix_from_path(dao_93: StudyDao) -> None:
     path = PurePosixPath(f"input/load/series/load_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_load(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_load(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/solar/series/solar_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_solar(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_solar(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/wind/series/wind_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_wind(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_wind(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/misc-gen/miscgen-{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_misc_gen(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_misc_gen(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/reserves/{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_reserves(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_reserves(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/links/{area_id}/{area2}_parameters")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_link_series(area_id, area2), df, check_dtypes=False)
+    assert_frame_equal(dao.get_link_series(area_id, area2), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/links/{area_id}/capacities/{area2}_direct")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_link_direct_capacities(area_id, area2), df, check_dtypes=False)
+    assert_frame_equal(dao.get_link_direct_capacities(area_id, area2), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/links/{area_id}/capacities/{area2}_indirect")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_link_indirect_capacities(area_id, area2), df, check_dtypes=False)
+    assert_frame_equal(dao.get_link_indirect_capacities(area_id, area2), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/thermal/prepro/{area_id}/{thermal_id}/data")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_thermal_prepro(area_id, thermal_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_prepro(area_id, thermal_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/thermal/prepro/{area_id}/{thermal_id}/modulation")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_thermal_modulation(area_id, thermal_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_modulation(area_id, thermal_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/series")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_thermal_series(area_id, thermal_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_series(area_id, thermal_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/fuelCost")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_thermal_fuel_cost(area_id, thermal_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_fuel_cost(area_id, thermal_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/thermal/series/{area_id}/{thermal_id}/CO2Cost")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_thermal_co2_cost(area_id, thermal_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_thermal_co2_cost(area_id, thermal_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/renewables/series/{area_id}/{renewable_id}/series")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_renewable_series(area_id, renewable_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_renewable_series(area_id, renewable_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/pmax_injection")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_pmax_injection(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_pmax_injection(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/pmax_withdrawal")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_pmax_withdrawal(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_pmax_withdrawal(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/lower_rule_curve")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_lower_rule_curve(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_lower_rule_curve(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/upper_rule_curve")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_upper_rule_curve(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_upper_rule_curve(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/inflows")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_inflows(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_inflows(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_injection")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_cost_injection(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_injection(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_withdrawal")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_cost_withdrawal(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_withdrawal(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_level")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_st_storage_cost_level(area_id, st_storage_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_st_storage_cost_level(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_variation_injection")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_cost_variation_injection(area_id, st_storage_id), df, check_dtypes=False
-    )
+    assert_frame_equal(dao.get_st_storage_cost_variation_injection(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/series/{area_id}/{st_storage_id}/cost_variation_withdrawal")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(
-        dao.get_st_storage_cost_variation_withdrawal(area_id, st_storage_id), df, check_dtypes=False
-    )
+    assert_frame_equal(dao.get_st_storage_cost_variation_withdrawal(area_id, st_storage_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/st-storage/constraints/{area_id}/{st_storage_id}/rhs_{constraint_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(
+    assert_frame_equal(
         dao.get_st_storage_additional_constraint_matrix(area_id, st_storage_id, constraint_id),
         df,
         check_dtypes=False,
@@ -414,96 +411,96 @@ def test_save_matrix_from_path(dao_93: StudyDao) -> None:
     path = PurePosixPath(f"input/hydro/common/capacity/maxpower_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_maxpower(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_maxpower(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/reservoir_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_reservoir(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_reservoir(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/prepro/{area_id}/energy")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_energy(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_energy(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/series/{area_id}/ror")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_run_of_river(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_run_of_river(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/series/{area_id}/mod")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_modulation(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_modulation(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/creditmodulations_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_credit_modulations(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_credit_modulations(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/inflowPattern_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_inflow_pattern(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_inflow_pattern(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/waterValues_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_water_values(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_water_values(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/series/{area_id}/mingen")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_mingen(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_mingen(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/series/{area_id}/maxHourlyGenPower")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_max_hourly_gen_power(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_max_hourly_gen_power(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/series/{area_id}/maxHourlyPumpPower")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_max_hourly_pump_power(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_max_hourly_pump_power(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/maxDailyGenEnergy_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_max_daily_gen_energy(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_max_daily_gen_energy(area_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/hydro/common/capacity/maxDailyPumpEnergy_{area_id}")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_hydro_max_daily_pump_energy(area_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_hydro_max_daily_pump_energy(area_id), df, check_dtypes=False)
 
     path = PurePosixPath("user/expansion/capa/link_capa.txt")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
     result_df = dao.get_xpansion_resource(XpansionResourceFileType.CAPACITIES, "link_capa.txt")
     assert isinstance(result_df, pl.DataFrame)
-    pl.testing.assert_frame_equal(result_df, df, check_dtypes=False)
+    assert_frame_equal(result_df, df, check_dtypes=False)
 
     path = PurePosixPath("user/expansion/weights/mc_weights.csv")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
     result_df = dao.get_xpansion_resource(XpansionResourceFileType.WEIGHTS, "mc_weights.csv")
     assert isinstance(result_df, pl.DataFrame)
-    pl.testing.assert_frame_equal(result_df, df, check_dtypes=False)
+    assert_frame_equal(result_df, df, check_dtypes=False)
 
     path = PurePosixPath(f"input/bindingconstraints/{bc_both_id}_lt")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_constraint_less_term_matrix(bc_both_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_constraint_less_term_matrix(bc_both_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/bindingconstraints/{bc_both_id}_gt")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_constraint_greater_term_matrix(bc_both_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_constraint_greater_term_matrix(bc_both_id), df, check_dtypes=False)
 
     path = PurePosixPath(f"input/bindingconstraints/{bc_eq_id}_eq")
     series_id, df = _build_random_dataframe()
     mapper.save_matrix_from_path(path, series_id)
-    pl.testing.assert_frame_equal(dao.get_constraint_equal_term_matrix(bc_eq_id), df, check_dtypes=False)
+    assert_frame_equal(dao.get_constraint_equal_term_matrix(bc_eq_id), df, check_dtypes=False)
 
 
 @pytest.mark.parametrize(
@@ -602,6 +599,6 @@ def test_reserve_need_path_get_and_save(dao_10_2: StudyDao, matrix_service: ISim
     mapper.save_matrix_from_path(PurePosixPath(f"input/reserves/{area_id}/{reserve_id}"), series_id)
 
     fetched = mapper.get_matrix_from_path(PurePosixPath(f"input/reserves/{area_id}/{reserve_id}"))
-    pl.testing.assert_frame_equal(fetched, matrix_df, check_dtypes=False)
+    assert_frame_equal(fetched, matrix_df, check_dtypes=False)
 
-    pl.testing.assert_frame_equal(dao_10_2.get_reserve_need(area_id, reserve_id), matrix_df, check_dtypes=False)
+    assert_frame_equal(dao_10_2.get_reserve_need(area_id, reserve_id), matrix_df, check_dtypes=False)

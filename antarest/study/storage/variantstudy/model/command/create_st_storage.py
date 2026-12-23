@@ -267,11 +267,15 @@ class CreateSTStorage(ICommand):
         }
 
         matrices = self._get_matrices()
+        resolved: dict[str, str] = {}
         for matrix_name, matrix_data in matrices.items():
             if matrix_data is None:
                 if self.study_version >= STUDY_VERSION_8_8:
-                    matrices[matrix_name] = empty_matrix
+                    resolved[matrix_name] = empty_matrix
                 else:
-                    matrices[matrix_name] = v_8_6_matrices[matrix_name]()
+                    resolved[matrix_name] = v_8_6_matrices[matrix_name]()
+            else:
+                assert isinstance(matrix_data, str)
+                resolved[matrix_name] = matrix_data
 
-        return cast(dict[str, str], matrices)
+        return resolved

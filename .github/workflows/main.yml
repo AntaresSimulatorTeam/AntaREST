@@ -25,8 +25,8 @@ jobs:
         run: |
           uv run --frozen ruff check antarest/ tests/
           uv run --frozen ruff format --check antarest/ tests/
-      - name: Check Typing (mypy)
-        run: uv run --frozen mypy --install-types --non-interactive antarest/ tests/
+      - name: Check Typing (ty)
+        run: uv run --frozen ty check --error-on-warning
 
   python-test:
     runs-on: ${{ matrix.os }}

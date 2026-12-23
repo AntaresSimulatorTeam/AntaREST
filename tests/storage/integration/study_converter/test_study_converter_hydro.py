@@ -12,6 +12,7 @@
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 from sqlalchemy.orm import Session
 
 from antarest.matrixstore.service import ISimpleMatrixService
@@ -88,16 +89,10 @@ class TestConvertHydroPmaxMatrices:
         converter._convert_hydro()
 
         # Verify pmax matrices were copied
-        pl.testing.assert_frame_equal(
-            target_dao.get_hydro_max_hourly_gen_power(area_id), hourly_gen, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(
-            target_dao.get_hydro_max_hourly_pump_power(area_id), hourly_pump, check_dtypes=False
-        )
-        pl.testing.assert_frame_equal(target_dao.get_hydro_max_daily_gen_energy(area_id), daily_gen, check_dtypes=False)
-        pl.testing.assert_frame_equal(
-            target_dao.get_hydro_max_daily_pump_energy(area_id), daily_pump, check_dtypes=False
-        )
+        assert_frame_equal(target_dao.get_hydro_max_hourly_gen_power(area_id), hourly_gen, check_dtypes=False)
+        assert_frame_equal(target_dao.get_hydro_max_hourly_pump_power(area_id), hourly_pump, check_dtypes=False)
+        assert_frame_equal(target_dao.get_hydro_max_daily_gen_energy(area_id), daily_gen, check_dtypes=False)
+        assert_frame_equal(target_dao.get_hydro_max_daily_pump_energy(area_id), daily_pump, check_dtypes=False)
 
     def test_convert_hydro_with_daily_pmax_skips_matrices(
         self, db_session: Session, matrix_service: ISimpleMatrixService

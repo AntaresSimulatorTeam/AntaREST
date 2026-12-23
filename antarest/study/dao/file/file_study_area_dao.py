@@ -556,7 +556,8 @@ class FileStudyAreaDao(AreaDao):
         for section in ["layerX", "layerY", "layerColor"]:
             current_area.setdefault(section, {})
         if "ui" not in current_area:
-            current_area["ui"] = {"layers": 0}
+            ui: dict[str, Any] = {"layers": 0}
+            current_area["ui"] = ui
 
         # Save all UI properties
         current_area["layerX"][layer] = area_ui.x

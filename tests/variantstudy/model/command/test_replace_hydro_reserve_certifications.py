@@ -12,7 +12,11 @@
 import pytest
 
 from antarest.study.business.model.reserve_certification_model import StorageReserveCertification
-from antarest.study.business.model.reserve_definition_model import ReserveDefinitionCreation, ReserveType
+from antarest.study.business.model.reserve_definition_model import (
+    ReserveDefinitionCreation,
+    ReserveDefinitionId,
+    ReserveType,
+)
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.model import STUDY_VERSION_9_3, STUDY_VERSION_10_2
 from antarest.study.storage.variantstudy.model.command.create_area import CreateArea
@@ -49,7 +53,7 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
 
     cmd = ReplaceHydroReserveCertifications(
         area_id="fr",
-        certifications={"r1": StorageReserveCertification()},
+        certifications={ReserveDefinitionId("r1"): StorageReserveCertification()},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )
@@ -59,8 +63,8 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
     assert dao_10_2.get_all_hydro_reserve_certifications() == {"fr": {"r1": StorageReserveCertification()}}
 
     new_certifications = {
-        "r1": StorageReserveCertification(participation_cost=10.5, max_release=6, max_store=21),
-        "r2": StorageReserveCertification(participation_cost=1000, max_release=1),
+        ReserveDefinitionId("r1"): StorageReserveCertification(participation_cost=10.5, max_release=6, max_store=21),
+        ReserveDefinitionId("r2"): StorageReserveCertification(participation_cost=1000, max_release=1),
     }
 
     cmd = ReplaceHydroReserveCertifications(
@@ -75,7 +79,7 @@ def test_nominal_case(dao_10_2: StudyDao, command_context: CommandContext) -> No
     assert dao_10_2.get_hydro_reserve_certifications("fr") == new_certifications
 
     # Ensures replacing existing data with new one erases the old values
-    new_certifications = {"r2": StorageReserveCertification(participation_cost=4, max_release=1.2)}
+    new_certifications = {ReserveDefinitionId("r2"): StorageReserveCertification(participation_cost=4, max_release=1.2)}
 
     cmd = ReplaceHydroReserveCertifications(
         area_id="fr",
@@ -110,7 +114,7 @@ def test_study_version_should_be_at_least_10_2_for_reserves(
     with pytest.raises(ValueError, match="study version before 10.2"):
         ReplaceHydroReserveCertifications(
             area_id="fr",
-            certifications={"r1": StorageReserveCertification()},
+            certifications={ReserveDefinitionId("r1"): StorageReserveCertification()},
             command_context=command_context,
             study_version=STUDY_VERSION_9_3,
         )
@@ -121,7 +125,7 @@ def test_area_should_be_valid(dao_10_2: StudyDao, command_context: CommandContex
 
     cmd = ReplaceHydroReserveCertifications(
         area_id="fake_area",
-        certifications={"r1": StorageReserveCertification()},
+        certifications={ReserveDefinitionId("r1"): StorageReserveCertification()},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )
@@ -135,7 +139,7 @@ def test_reserve_should_be_valid(dao_10_2: StudyDao, command_context: CommandCon
 
     cmd = ReplaceHydroReserveCertifications(
         area_id="fr",
-        certifications={"fake_reserve": StorageReserveCertification()},
+        certifications={ReserveDefinitionId("fake_reserve"): StorageReserveCertification()},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )

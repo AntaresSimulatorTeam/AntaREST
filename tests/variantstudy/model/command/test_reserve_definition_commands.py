@@ -133,8 +133,8 @@ class TestUpdateReserveDefinitions:
         command = UpdateReserveDefinitions(
             reserve_properties={
                 "paris": {
-                    "r1": ReserveDefinitionUpdate(failure_cost=999.0),
-                    "r2": ReserveDefinitionUpdate(spillage_cost=5.0),
+                    ReserveDefinitionId("r1"): ReserveDefinitionUpdate(failure_cost=999.0),
+                    ReserveDefinitionId("r2"): ReserveDefinitionUpdate(spillage_cost=5.0),
                 }
             },
             command_context=command_context,
@@ -150,7 +150,7 @@ class TestUpdateReserveDefinitions:
         _seed_two_reserves(dao_10_2, command_context)
 
         command = UpdateReserveDefinitions(
-            reserve_properties={"paris": {"unknown": ReserveDefinitionUpdate(failure_cost=1.0)}},
+            reserve_properties={"paris": {ReserveDefinitionId("unknown"): ReserveDefinitionUpdate(failure_cost=1.0)}},
             command_context=command_context,
             study_version=STUDY_VERSION_10_2,
         )
@@ -161,14 +161,14 @@ class TestUpdateReserveDefinitions:
     def test_version_check(self, command_context: CommandContext) -> None:
         with pytest.raises(ValidationError, match="study version before 10.2"):
             UpdateReserveDefinitions(
-                reserve_properties={"paris": {"R1": ReserveDefinitionUpdate(failure_cost=1.0)}},
+                reserve_properties={"paris": {ReserveDefinitionId("R1"): ReserveDefinitionUpdate(failure_cost=1.0)}},
                 command_context=command_context,
                 study_version=StudyVersion.parse("9.2"),
             )
 
     def test_to_dto(self, command_context: CommandContext) -> None:
         command = UpdateReserveDefinitions(
-            reserve_properties={"paris": {"R1": ReserveDefinitionUpdate(failure_cost=999.0)}},
+            reserve_properties={"paris": {ReserveDefinitionId("R1"): ReserveDefinitionUpdate(failure_cost=999.0)}},
             command_context=command_context,
             study_version=STUDY_VERSION_10_2,
         )

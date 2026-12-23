@@ -31,7 +31,10 @@ IdentityValidator: TypeAlias = Callable[[AuthJWT], JWTUser]
 def get_user_from_token(token: str, jwt_manager: AuthJWT) -> JWTUser | None:
     try:
         token_data = jwt_manager._verified_token(token)
-        return JWTUser.model_validate(from_json(token_data["sub"]))
+        subject = token_data["sub"]
+        if not isinstance(subject, str):
+            return None
+        return JWTUser.model_validate(from_json(subject))
     except Exception as e:
         logger.debug("Failed to retrieve user from token", exc_info=e)
     return None

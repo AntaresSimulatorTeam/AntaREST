@@ -150,7 +150,7 @@ def init_db_engine(
     return engine
 
 
-def new_redis_instance(config: RedisConfig) -> redis.Redis:  # type: ignore
+def new_redis_instance(config: RedisConfig) -> "redis.Redis[Any]":
     redis_client = redis.Redis(
         host=config.host,
         port=config.port,
@@ -161,7 +161,7 @@ def new_redis_instance(config: RedisConfig) -> redis.Redis:  # type: ignore
     return redis_client
 
 
-def create_event_bus(config: Config) -> tuple[IEventBus, redis.Redis | None]:  # type: ignore
+def create_event_bus(config: Config) -> "tuple[IEventBus, redis.Redis[Any] | None]":
     redis_client = new_redis_instance(config.redis) if config.redis is not None else None
     return (
         build_eventbus(True, redis_client),

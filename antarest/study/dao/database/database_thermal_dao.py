@@ -69,7 +69,8 @@ class DatabaseThermalDao(ThermalDao, DatabaseDaoBase):
 
     def _convert_thermal_cluster_to_row(self, area_id: str, cluster: ThermalCluster) -> dict[str, Any]:
         values = dict(study_data_id=self._study_data_id, area_id=area_id, **cluster.model_dump())
-        values["thermal_id"] = values.pop("id").lower()
+        del values["id"]
+        values["thermal_id"] = cluster.id.lower()
         return values
 
     def _get_thermal_matrix_row(self, area_id: str, thermal_id: str, table: Table) -> Row[Any] | None:

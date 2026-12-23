@@ -163,14 +163,16 @@ def dao_10_3(
 
 
 def build_reserve_definition(reserve_name: str) -> ReserveDefinition:
-    return ReserveDefinition(
-        name=reserve_name,
-        type=ReserveType.UP,
-        failure_cost=10.0,
-        spillage_cost=5.0,
-        reference_activation_duration=3,
-        power_activation_ratio=0.4,
-        energy_activation_ratio=0.9,
+    return ReserveDefinition.model_validate(
+        {
+            "name": reserve_name,
+            "type": ReserveType.UP,
+            "failure_cost": 10.0,
+            "spillage_cost": 5.0,
+            "reference_activation_duration": 3,
+            "power_activation_ratio": 0.4,
+            "energy_activation_ratio": 0.9,
+        }
     )
 
 

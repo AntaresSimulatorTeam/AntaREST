@@ -359,7 +359,7 @@ class MatrixContentRepository:
 
         # IMPORTANT: Deleting the lock file under Linux can make locking unreliable.
         # Abandoned lock files are deleted here to maintain consistent behavior.
-        lock_file = matrix_path.with_suffix(LOCK_SUFFIX)
+        lock_file = self.bucket_dir.joinpath(f"{matrix_hash}{LOCK_SUFFIX}")
         lock_file.unlink(missing_ok=True)
 
     def get_matrix_disk_usage(self, matrix_hash: str) -> int:

@@ -169,7 +169,7 @@ class Identity(Base):
     owned_jobs: Mapped[list["TaskJob"]] = relationship("TaskJob", back_populates="owner", cascade="save-update, merge")
 
     def to_dto(self) -> UserInfo:
-        return UserInfo(id=self.id, name=self.name)
+        return UserInfo(id=self.id, name=self.name or "")
 
     __mapper_args__ = {
         "polymorphic_identity": "identities",
@@ -269,7 +269,7 @@ class Bot(Identity):
     def to_dto(self) -> BotDTO:
         return BotDTO(
             id=self.id,
-            name=self.name,
+            name=self.name or "",
             owner=self.owner,
             is_author=self.is_author,
         )
@@ -294,7 +294,7 @@ class Group(Base):
     name: Mapped[str | None] = mapped_column(String(255))
 
     def to_dto(self) -> GroupDTO:
-        return GroupDTO(id=self.id, name=self.name)
+        return GroupDTO(id=self.id, name=self.name or "")
 
     # Implementing a `__eq__` method is superfluous, since the default implementation
     # is to compare the identity of the objects using the primary key.

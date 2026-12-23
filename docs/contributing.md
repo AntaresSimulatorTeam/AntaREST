@@ -86,10 +86,10 @@ ruff format antarest/ tests/
 
 ### Type Checking
 
-We use **mypy** for static type checking:
+We use **ty** for static type checking:
 
 ```bash
-mypy
+uv run ty check
 ```
 
 All Python code should include type hints. Configuration is in `pyproject.toml`.
@@ -190,7 +190,7 @@ Ensure your changes meet all requirements:
 
 - [ ] All tests pass
 - [ ] Code is properly formatted (ruff)
-- [ ] Type checking passes (mypy)
+- [ ] Type checking passes (ty)
 - [ ] Commit messages follow conventional commits
 - [ ] Branch is rebased on latest upstream/dev
 

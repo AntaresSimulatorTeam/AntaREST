@@ -37,6 +37,7 @@ from antarest.core.api_types import FileNameStr
 from antarest.core.persistence import Base
 from antarest.core.serde import AntaresBaseModel
 from antarest.core.serde.json import from_json
+from antarest.core.utils.utils import current_time
 from antarest.login.model import Identity, UserInfo
 from antarest.study.model import STUDY_VERSION_9_2
 from antarest.study.storage.rawstudy.model.filesystem.config.validation import ItemName
@@ -220,7 +221,7 @@ class JobResult(Base):
     launcher: Mapped[str | None] = mapped_column(String)
     launcher_params: Mapped[str | None] = mapped_column(String, nullable=True)
     job_status: Mapped[JobStatus | None] = mapped_column(Enum(JobStatus), nullable=True)
-    creation_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    creation_date: Mapped[datetime] = mapped_column(DateTime, default=current_time)
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completion_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     msg: Mapped[str | None] = mapped_column(String())

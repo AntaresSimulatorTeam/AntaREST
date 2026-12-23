@@ -11,13 +11,12 @@
 # This file is part of the Antares project.
 
 import contextlib
-import io
 import logging
 import time
 from collections.abc import Callable
 from pathlib import Path
 from threading import Thread
-from typing import cast
+from typing import TextIO
 
 logger = logging.getLogger(__name__)
 
@@ -73,11 +72,11 @@ class LogTailManager:
         # especially because of windows error messages
         with open(log_file, encoding="utf-8", errors="replace") as fh:
             logger.info(f"Scanning {log_file}")
-            follow(cast(io.StringIO, fh), handler, stop, str(log_file))
+            follow(fh, handler, stop, str(log_file))
 
 
 def follow(
-    file: io.StringIO,
+    file: TextIO,
     handler: Callable[[str], None],
     stop: Callable[[], bool],
     log_file: str | None,

@@ -45,8 +45,8 @@ def test_basic_xpress_solver_only(base_solver_presets: Dict[str, Any]) -> None:
 
 
 def test_xpress_nobasis_flags(base_solver_presets: Dict[str, Any]) -> None:
-    solver_presets = SolverPresets(
-        **{**base_solver_presets, "use_optim_1_basis_next_week": False, "use_optim_1_basis_optim_2": False}
+    solver_presets = SolverPresets.model_validate(
+        {**base_solver_presets, "use_optim_1_basis_next_week": False, "use_optim_1_basis_optim_2": False}
     )
     result = solver_presets.to_cli_options()
     # order should be deterministic
@@ -54,20 +54,22 @@ def test_xpress_nobasis_flags(base_solver_presets: Dict[str, Any]) -> None:
 
 
 def test_xpress_single_nobasis1(base_solver_presets: Dict[str, Any]) -> None:
-    solver_presets = SolverPresets(**{**base_solver_presets, "use_optim_1_basis_next_week": False})
+    solver_presets = SolverPresets.model_validate({**base_solver_presets, "use_optim_1_basis_next_week": False})
     assert solver_presets.to_cli_options() == "xpress nobasis1"
 
 
 def test_xpress_with_common_params(base_solver_presets: Dict[str, Any]) -> None:
-    solver_presets = SolverPresets(**{**base_solver_presets, "linear_solver_param": {"THREADS": 4, "FEASTOL": 1}})
+    solver_presets = SolverPresets.model_validate(
+        {**base_solver_presets, "linear_solver_param": {"THREADS": 4, "FEASTOL": 1}}
+    )
     result = solver_presets.to_cli_options()
     assert 'param-optim1="THREADS 4 FEASTOL 1"' in result
     assert 'param-optim2="THREADS 4 FEASTOL 1"' in result
 
 
 def test_xpress_combined_common_and_specific_params(base_solver_presets: Dict[str, Any]) -> None:
-    solver_presets = SolverPresets(
-        **{
+    solver_presets = SolverPresets.model_validate(
+        {
             **base_solver_presets,
             "linear_solver_param": {"THREADS": 4},
             "linear_solver_param_optim_1": {"PRESOLVE": 1},
@@ -80,8 +82,8 @@ def test_xpress_combined_common_and_specific_params(base_solver_presets: Dict[st
 
 
 def test_presolve_detected_in_optim2_only(base_solver_presets: Dict[str, Any]) -> None:
-    solver_presets = SolverPresets(
-        **{**base_solver_presets, "linear_solver_param_optim_2": {"PRESOLVE": 100, "THREADS": 2}}
+    solver_presets = SolverPresets.model_validate(
+        {**base_solver_presets, "linear_solver_param_optim_2": {"PRESOLVE": 100, "THREADS": 2}}
     )
     result = solver_presets.to_cli_options()
     assert result == 'xpress param-optim2="PRESOLVE 100 THREADS 2"'
@@ -113,6 +115,7 @@ def test_min_version_must_not_exceed_max() -> None:
 def test_invalid_key_in_solver_params() -> None:
     with pytest.raises(ValidationError, match="Invalid key"):
         SolverPresets(
+            id="123",
             name="valid",
             linear_solver="xpress",
             linear_solver_param={"INVALID-KEY!": "1"},
@@ -122,6 +125,7 @@ def test_invalid_key_in_solver_params() -> None:
 def test_invalid_value_in_solver_params() -> None:
     with pytest.raises(ValidationError, match="Invalid value"):
         SolverPresets(
+            id="123",
             name="valid",
             linear_solver="xpress",
             linear_solver_param={"KEY": "1.2.3"},

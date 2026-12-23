@@ -63,9 +63,6 @@ def test_create() -> None:
 def test_get() -> None:
     matrix = MatrixDTO(
         id="123",
-        width=2,
-        height=2,
-        created_at=0,
         index=[0, 1],
         columns=["a", "b"],
         data=[[1, 2], [3, 4]],

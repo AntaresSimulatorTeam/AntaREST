@@ -11,6 +11,8 @@
 # This file is part of the Antares project.
 
 
+from typing import Any
+
 from redis import Redis
 
 from antarest.eventbus.business.local_eventbus import LocalEventBus
@@ -20,7 +22,7 @@ from antarest.eventbus.service import EventBusService
 
 def build_eventbus(
     autostart: bool = True,
-    redis_client: Redis | None = None,  # type: ignore
+    redis_client: "Redis[Any] | None" = None,
 ) -> EventBusService:
     return EventBusService(
         RedisEventBus(redis_client) if redis_client is not None else LocalEventBus(),

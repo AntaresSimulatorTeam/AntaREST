@@ -34,6 +34,7 @@ from antarest.study.business.model.xpansion_model import (
     XpansionAdequacyCriterion,
     XpansionAdequacyPattern,
     XpansionCandidate,
+    XpansionLink,
     XpansionResourceFileType,
     XpansionSensitivitySettings,
     XpansionSettings,
@@ -75,9 +76,10 @@ def _assert_tables_have_row(db_session: Session, tables: list[Table], study_id: 
 
 def _make_candidate(name: str, area_from: str, area_to: str, cost: float = 1000.0) -> XpansionCandidate:
     """Helper to build a minimal XpansionCandidate using the max_investment format."""
+    a1, a2 = sorted([area_from, area_to])
     return XpansionCandidate(
         name=name,
-        link=f"{area_from} - {area_to}",
+        link=XpansionLink(area_from=a1, area_to=a2),
         annual_cost_per_mw=cost,
         max_investment=5000.0,
     )
@@ -332,12 +334,14 @@ class TestXpansionCandidates:
         save_area(dao, "Lyon")
         dao.save_links([Link(area1="paris", area2="lyon")])
 
-        candidate = XpansionCandidate(
-            name="cand",
-            link="lyon - paris",
-            annual_cost_per_mw=100.0,
-            max_investment=1000.0,
-            **{profile_field: "missing_capa.txt"},
+        candidate = XpansionCandidate.model_validate(
+            {
+                "name": "cand",
+                "link": "lyon - paris",
+                "annual_cost_per_mw": 100.0,
+                "max_investment": 1000.0,
+                profile_field: "missing_capa.txt",
+            }
         )
 
         # --- profile file absent: raises ---
@@ -677,12 +681,14 @@ class TestXpansionResources:
         save_area(dao, "Lyon")
         dao.save_links([Link(area1="paris", area2="lyon")])
 
-        candidate = XpansionCandidate(
-            name="cand",
-            link="lyon - paris",
-            annual_cost_per_mw=100.0,
-            max_investment=1000.0,
-            **{profile_field: "used_capa.txt"},
+        candidate = XpansionCandidate.model_validate(
+            {
+                "name": "cand",
+                "link": "lyon - paris",
+                "annual_cost_per_mw": 100.0,
+                "max_investment": 1000.0,
+                profile_field: "used_capa.txt",
+            }
         )
         dao.save_xpansion_candidate(candidate)
 
@@ -697,7 +703,9 @@ def test_conversion_with_projections(fs_dao: FileStudyTreeDao, db_session: Sessi
     fs_dao.create_xpansion_configuration()
     fs_dao.save_areas_with_properties({"at": AreaProperties(), "be": AreaProperties()})
     fs_dao.save_links([Link(area1="at", area2="be")])
-    fs_dao.save_xpansion_candidate(XpansionCandidate(name="cdt1", link="at - be", annual_cost_per_mw=100))
+    fs_dao.save_xpansion_candidate(
+        XpansionCandidate(name="cdt1", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=100)
+    )
     fs_dao.save_xpansion_settings(XpansionSettings(sensitivity_config=XpansionSensitivitySettings(projection=["cdt1"])))
 
     # Create a DB Dao

@@ -200,9 +200,9 @@ ruff check antarest/ tests/ --fix
 ruff format antarest/ tests/
 ```
 
-**Type checking (with mypy):**
+**Type checking (with ty):**
 ```bash
-mypy
+uv run ty check
 ```
 
 ---

@@ -107,7 +107,7 @@ def build_study_service(
 def study_to_dto(study: Study) -> StudyMetadataDTO:
     return StudyMetadataDTO(
         id=study.id,
-        name=study.name,
+        name=study.name or "",
         version=study.version,
         created=str(study.created_at),
         updated=str(study.updated_at),
@@ -120,13 +120,10 @@ def study_to_dto(study: Study) -> StudyMetadataDTO:
             if study.owner is not None
             else OwnerInfo(name="Unknown")
         ),
-        groups=[GroupDTO(id=group.id, name=group.name) for group in study.groups],
+        groups=[GroupDTO(id=group.id, name=group.name or "") for group in study.groups],
         public_mode=study.public_mode or PublicMode.NONE,
         horizon=study.horizon,
         storage_mode=study.storage_mode,
-        scenario=None,
-        status=None,
-        doc=None,
         folder=None,
     )
 

@@ -10,14 +10,14 @@
 #
 # This file is part of the Antares project.
 from abc import ABC, abstractmethod
-from typing import Generic
+from typing import Any, Generic
 
 from typing_extensions import override
 
 from antarest.study.storage.rawstudy.model.filesystem.inode import G, INode, S, V
 
 
-class LazyNode(INode, ABC, Generic[G, S, V]):  # type: ignore
+class LazyNode(INode[Any, Any, Any], ABC, Generic[G, S, V]):
     """
     A "lazy" node does not return its full content but a summarized, short representation
     when in the context of a tree expansion (typically getting children of a folder node).

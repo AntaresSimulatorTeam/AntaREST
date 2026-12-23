@@ -501,6 +501,8 @@ class DatabaseBindingConstraintDao(ConstraintDao, DatabaseDaoBase):
                 deletion(lt_matrice)
                 deletion(gt_matrice)
                 insertion(eq_matrice)
+            case (OP.LESS, OP.LESS) | (OP.GREATER, OP.GREATER) | (OP.EQUAL, OP.EQUAL) | (OP.BOTH, OP.BOTH):
+                pass
 
     def _compute_matrix_changes(
         self,
@@ -548,14 +550,14 @@ class DatabaseBindingConstraintDao(ConstraintDao, DatabaseDaoBase):
             elif study_version >= STUDY_VERSION_8_7 and bc.operator != old.operator:
                 operator_changed.append((old, bc))
 
+        for old, bc in time_step_changed:
+            self._handle_time_step_change(changes, bc, old, study_version, null_matrix_id)
+
         # avoid doing unnecessary work if no operator changed
         if operator_changed:
             existing_matrix_ids = self._fetch_existing_matrix_ids(constraint_ids)
-
-        for old, bc in time_step_changed:
-            self._handle_time_step_change(changes, bc, old, study_version, null_matrix_id)
-        for old, bc in operator_changed:
-            self._handle_operator_change(changes, bc, old, existing_matrix_ids)
+            for old, bc in operator_changed:
+                self._handle_operator_change(changes, bc, old, existing_matrix_ids)
 
         return changes
 

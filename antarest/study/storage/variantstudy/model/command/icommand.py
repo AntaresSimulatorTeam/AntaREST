@@ -47,7 +47,7 @@ class ICommand(ABC, AntaresBaseModel, extra="forbid", arbitrary_types_allowed=Tr
     command_context: CommandContext
     study_version: StudyVersionStr
 
-    def _apply_dao(self, study_dao: StudyDao, listener: ICommandListener | None = None) -> CommandOutput[Any]:
+    def _apply_dao(self, study_dao: StudyDao, /, listener: ICommandListener | None = None) -> CommandOutput[Any]:
         """
         Applies configuration changes to the study data.
 

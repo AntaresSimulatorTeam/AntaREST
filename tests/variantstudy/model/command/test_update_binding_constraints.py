@@ -39,28 +39,24 @@ from tests.helpers import build_dao_from_file_study
 
 
 @pytest.fixture
-def bc_props_by_id() -> dict[str, BindingConstraintUpdate]:
+def bc_props_by_id() -> dict[ConstraintId, BindingConstraintUpdate]:
     return {
-        "bc_1": BindingConstraintUpdate(
-            **{
-                "group": "new_group1",
-                "operator": BindingConstraintOperator.GREATER,
-                "time_step": BindingConstraintFrequency.DAILY,
-            }
+        ConstraintId("bc_1"): BindingConstraintUpdate(
+            group="new_group1",
+            operator=BindingConstraintOperator.GREATER,
+            time_step=BindingConstraintFrequency.DAILY,
         ),
-        "bc_2": BindingConstraintUpdate(
-            **{
-                "group": "new_group2",
-                "operator": BindingConstraintOperator.LESS,
-                "time_step": BindingConstraintFrequency.HOURLY,
-            }
+        ConstraintId("bc_2"): BindingConstraintUpdate(
+            group="new_group2",
+            operator=BindingConstraintOperator.LESS,
+            time_step=BindingConstraintFrequency.HOURLY,
         ),
     }
 
 
 @pytest.fixture
 def update_binding_constraints_command(
-    bc_props_by_id: dict[str, BindingConstraintUpdate], command_context: CommandContext
+    bc_props_by_id: dict[ConstraintId, BindingConstraintUpdate], command_context: CommandContext
 ) -> UpdateBindingConstraints:
     return UpdateBindingConstraints(
         study_version=STUDY_VERSION_8_7,
@@ -98,8 +94,8 @@ def study_data(file_study_tree_config: FileStudyTreeConfig) -> Any:
 def file_study_tree_config() -> Any:
     file_study_tree_config = Mock(spec=FileStudyTreeConfig)
     file_study_tree_config.bindings = [
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bc_0",
                 "group": "old_group1",
                 "terms": [ConstraintTerm(weight=4, data=ClusterTerm(area="area1", cluster="cluster1"))],
@@ -107,8 +103,8 @@ def file_study_tree_config() -> Any:
                 "time_step": BindingConstraintFrequency.DAILY,
             }
         ),
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bc_1",
                 "group": "old_group1",
                 "terms": [ConstraintTerm(weight=12, data=ClusterTerm(area="area1", cluster="cluster1"))],
@@ -116,8 +112,8 @@ def file_study_tree_config() -> Any:
                 "time_step": BindingConstraintFrequency.DAILY,
             }
         ),
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bc_2",
                 "group": "old_group2",
                 "terms": [ConstraintTerm(weight=2.1, offset=3, data=ClusterTerm(area="area2", cluster="cluster2"))],
@@ -125,8 +121,8 @@ def file_study_tree_config() -> Any:
                 "time_step": BindingConstraintFrequency.HOURLY,
             }
         ),
-        BindingConstraint(
-            **{
+        BindingConstraint.model_validate(
+            {
                 "name": "bc_3",
                 "group": "old_group2",
                 "terms": [ConstraintTerm(weight=1, data=ClusterTerm(area="area2", cluster="cluster2"))],
@@ -205,7 +201,7 @@ def test_update_time_step_via_table_mode(empty_study_880: FileStudy, command_con
     assert data["0"]["type"] == "hourly"
     assert data["0"]["operator"] == "less"
     # Update the time_step to daily with the UpdateBindingConstraintS command
-    new_props = {"bc1": BindingConstraintUpdate(**{"time_step": BindingConstraintFrequency.DAILY})}
+    new_props = {ConstraintId("bc1"): BindingConstraintUpdate(time_step=BindingConstraintFrequency.DAILY)}
     cmd = UpdateBindingConstraints(
         study_version=study_version,
         bc_props_by_id=new_props,

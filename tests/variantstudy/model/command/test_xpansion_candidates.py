@@ -19,6 +19,7 @@ from antarest.study.business.model.link_model import LinkCreation
 from antarest.study.business.model.xpansion_model import (
     XpansionCandidate,
     XpansionCandidateCreation,
+    XpansionLink,
     validate_xpansion_candidate,
 )
 from antarest.study.dao.file.file_study_dao import FileStudyTreeDao
@@ -72,7 +73,7 @@ class TestXpansionCandidate:
         # Creates 2 candidates
         cmd: ICommand = CreateXpansionCandidate(
             candidate=XpansionCandidateCreation(
-                name="cdt_1", link="at - be", annual_cost_per_mw=12, max_investment=100
+                name="cdt_1", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=12, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -82,7 +83,11 @@ class TestXpansionCandidate:
 
         cmd = CreateXpansionCandidate(
             candidate=XpansionCandidateCreation(
-                name="cdt_2", link="at - be", annual_cost_per_mw=156, max_units=7, unit_size=19
+                name="cdt_2",
+                link=XpansionLink(area_from="at", area_to="be"),
+                annual_cost_per_mw=156,
+                max_units=7,
+                unit_size=19,
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -113,7 +118,11 @@ max-units = 7
         cmd = ReplaceXpansionCandidate(
             candidate_name="cdt_1",
             properties=XpansionCandidateCreation(
-                name="cdt_1", link="at - be", annual_cost_per_mw=30, max_investment=100, direct_link_profile="capa1.txt"
+                name="cdt_1",
+                link=XpansionLink(area_from="at", area_to="be"),
+                annual_cost_per_mw=30,
+                max_investment=100,
+                direct_link_profile="capa1.txt",
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -166,7 +175,7 @@ max-units = 7
 
         # Wrongly formatted candidates
         with pytest.raises(ValidationError, match="Field required"):
-            XpansionCandidate(name="cdt_1", link="at - be")
+            XpansionCandidate.model_validate({"name": "cdt_1", "link": "at - be"})
 
         with pytest.raises(
             BadCandidateFormatError,
@@ -174,14 +183,18 @@ max-units = 7
                 "The candidate is not well formatted.\nIt should either contain max-investment or (max-units and unit-size)."
             ),
         ):
-            candidate = XpansionCandidate(name="cdt_1", link="at - be", annual_cost_per_mw=12)
+            candidate = XpansionCandidate(
+                name="cdt_1", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=12
+            )
             validate_xpansion_candidate(candidate)
 
         with pytest.raises(WrongLinkFormatError, match="The link must be in the format 'area1 - area2'"):
-            XpansionCandidate(name="cdt_1", link="fake link")
+            XpansionCandidate.model_validate({"name": "cdt_1", "link": "fake link"})
 
         # Create a candidate on a fake area
-        cdt = XpansionCandidateCreation(name="cdt_1", link="fake - link", annual_cost_per_mw=12, max_investment=100)
+        cdt = XpansionCandidateCreation(
+            name="cdt_1", link=XpansionLink(area_from="fake", area_to="link"), annual_cost_per_mw=12, max_investment=100
+        )
         cmd: ICommand = CreateXpansionCandidate(
             candidate=cdt, command_context=command_context, study_version=STUDY_VERSION_8_7
         )
@@ -190,7 +203,9 @@ max-units = 7
         assert "Area is not found: 'fake'" in output.message
 
         # Create a candidate on a fake link
-        cdt = XpansionCandidateCreation(name="cdt_1", link="at - fake", annual_cost_per_mw=12, max_investment=100)
+        cdt = XpansionCandidateCreation(
+            name="cdt_1", link=XpansionLink(area_from="at", area_to="fake"), annual_cost_per_mw=12, max_investment=100
+        )
         cmd = CreateXpansionCandidate(candidate=cdt, command_context=command_context, study_version=STUDY_VERSION_8_7)
         output = cmd.apply(study_dao=dao)
         assert output.status is False
@@ -198,7 +213,11 @@ max-units = 7
 
         # Create a candidate with a fake capa registered
         cdt = XpansionCandidateCreation(
-            name="cdt_1", link="at - be", annual_cost_per_mw=12, max_investment=100, direct_link_profile="fake_capa"
+            name="cdt_1",
+            link=XpansionLink(area_from="at", area_to="be"),
+            annual_cost_per_mw=12,
+            max_investment=100,
+            direct_link_profile="fake_capa",
         )
         cmd = CreateXpansionCandidate(candidate=cdt, command_context=command_context, study_version=STUDY_VERSION_8_7)
         output = cmd.apply(study_dao=dao)
@@ -208,7 +227,7 @@ max-units = 7
         # Create a candidate with an already taken name
         cmd = CreateXpansionCandidate(
             candidate=XpansionCandidateCreation(
-                name="cdt_1", link="at - be", annual_cost_per_mw=12, max_investment=100
+                name="cdt_1", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=12, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -218,7 +237,7 @@ max-units = 7
 
         cmd = CreateXpansionCandidate(
             candidate=XpansionCandidateCreation(
-                name="cdt_1", link="at - be", annual_cost_per_mw=12, max_investment=100
+                name="cdt_1", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=12, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -230,7 +249,7 @@ max-units = 7
         # Rename a candidate with an already taken name
         cmd = CreateXpansionCandidate(
             candidate=XpansionCandidateCreation(
-                name="cdt_2", link="at - be", annual_cost_per_mw=12, max_investment=100
+                name="cdt_2", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=12, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -241,7 +260,7 @@ max-units = 7
         cmd = ReplaceXpansionCandidate(
             candidate_name="cdt_1",
             properties=XpansionCandidateCreation(
-                name="cdt_2", link="at - be", annual_cost_per_mw=30, max_investment=100
+                name="cdt_2", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=30, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,
@@ -270,7 +289,7 @@ max-units = 7
         cmd = ReplaceXpansionCandidate(
             candidate_name="cdt_1",
             properties=XpansionCandidateCreation(
-                name="cdt_3", link="at - be", annual_cost_per_mw=30, max_investment=100
+                name="cdt_3", link=XpansionLink(area_from="at", area_to="be"), annual_cost_per_mw=30, max_investment=100
             ),
             command_context=command_context,
             study_version=STUDY_VERSION_8_7,

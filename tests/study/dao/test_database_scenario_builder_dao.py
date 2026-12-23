@@ -280,12 +280,17 @@ def test_get_scenario_by_type_includes_unsaved_binding_constraints(dao: StudyDao
     from antarest.study.business.model.binding_constraint_model import (
         BindingConstraint,
         BindingConstraintFrequency,
+        ConstraintId,
     )
 
     dao.save_constraints(
         [
-            BindingConstraint(name="bc1", group="group1", time_step=BindingConstraintFrequency.HOURLY),
-            BindingConstraint(name="bc2", group="group2", time_step=BindingConstraintFrequency.HOURLY),
+            BindingConstraint(
+                id=ConstraintId("bc1"), name="bc1", group="group1", time_step=BindingConstraintFrequency.HOURLY
+            ),
+            BindingConstraint(
+                id=ConstraintId("bc2"), name="bc2", group="group2", time_step=BindingConstraintFrequency.HOURLY
+            ),
         ]
     )
     dao.save_scenario_builder(Ruleset(binding_constraints={"group1": {"0": 5}}))

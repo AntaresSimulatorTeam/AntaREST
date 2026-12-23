@@ -3,7 +3,8 @@ class AuthJWTException(Exception):
     Base except which all fastapi_jwt_auth errors extend
     """
 
-    pass
+    status_code: int
+    message: str
 
 
 class InvalidHeaderError(AuthJWTException):

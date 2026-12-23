@@ -13,7 +13,7 @@
 """Tests for Celery app configuration."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
@@ -67,7 +67,7 @@ class TestCeleryAppConfig:
 
 
 @contextmanager
-def env_var(name: str, value: str) -> Iterator[None]:
+def env_var(name: str, value: str) -> Generator[None, None, None]:
     prev_value = os.environ.get(name)
     os.environ[name] = value
     yield

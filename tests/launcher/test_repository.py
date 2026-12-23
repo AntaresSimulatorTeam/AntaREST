@@ -38,8 +38,8 @@ def test_job_result() -> None:
         id=str(uuid4()),
         study_id=study_id,
         job_status=JobStatus.FAILED,
-        creation_date=datetime.datetime.utcfromtimestamp(1655136710),
-        completion_date=datetime.datetime.utcfromtimestamp(1655136720),
+        creation_date=datetime.datetime.fromtimestamp(1655136710, datetime.UTC).replace(tzinfo=None),
+        completion_date=datetime.datetime.fromtimestamp(1655136720, datetime.UTC).replace(tzinfo=None),
         msg="You failed !!",
         exit_code=1,
     )
@@ -47,7 +47,7 @@ def test_job_result() -> None:
         id=str(uuid4()),
         study_id=study_id,
         job_status=JobStatus.FAILED,
-        creation_date=datetime.datetime.utcfromtimestamp(1655136740),
+        creation_date=datetime.datetime.fromtimestamp(1655136740, datetime.UTC).replace(tzinfo=None),
         msg="You failed !!",
         exit_code=1,
     )
@@ -55,7 +55,7 @@ def test_job_result() -> None:
         id=str(uuid4()),
         study_id="other_study",
         job_status=JobStatus.FAILED,
-        creation_date=datetime.datetime.utcfromtimestamp(1655136729),
+        creation_date=datetime.datetime.fromtimestamp(1655136729, datetime.UTC).replace(tzinfo=None),
         msg="You failed !!",
         exit_code=1,
     )

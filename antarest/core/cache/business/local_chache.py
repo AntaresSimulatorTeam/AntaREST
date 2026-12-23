@@ -68,14 +68,14 @@ class LocalCache(ICache):
             )
 
     @override
-    def get(self, id: str, refresh_duration: int | None = None) -> JSON | None:
+    def get(self, id: str, refresh_timeout: int | None = None) -> JSON | None:
         res = None
         with self.lock:
             logger.info(f"Trying to retrieve cache key {id}")
             if id in self.cache:
                 logger.info(f"Cache key {id} found")
-                if refresh_duration:
-                    self.cache[id].duration = refresh_duration
+                if refresh_timeout:
+                    self.cache[id].duration = refresh_timeout
                 self.cache[id].timeout = int(time.time()) + self.cache[id].duration
                 res = self.cache[id].data
         return res

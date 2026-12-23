@@ -43,7 +43,7 @@ def config() -> FileStudyTreeConfig:
             "a": AreaConfig(
                 name="a",
                 links={},
-                thermals=[ThermalCluster(name="cluster")],
+                thermals=[ThermalCluster(id="cluster", name="cluster")],
                 renewables=[],
                 filters_synthesis=[],
                 filters_year=[],

@@ -10,6 +10,7 @@
 #
 # This file is part of the Antares project.
 
+import builtins
 import datetime
 from http import HTTPStatus
 
@@ -57,7 +58,7 @@ class TaskJobRepository:
             raise HTTPException(HTTPStatus.NOT_FOUND, f"Task {id} not found")
         return task
 
-    def list(self, filter: TaskListFilter, user: int | None = None) -> list[TaskJob]:
+    def list(self, filter: TaskListFilter, user: int | None = None) -> builtins.list[TaskJob]:
         stmt = select(TaskJob)
         if user:
             stmt = stmt.where(TaskJob.owner_id == user)

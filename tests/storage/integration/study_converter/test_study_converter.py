@@ -14,6 +14,7 @@ from unittest.mock import MagicMock
 
 import numpy as np
 import polars as pl
+from polars.testing import assert_frame_equal
 
 from antarest.core.cache.business.local_chache import LocalCache
 from antarest.core.utils.polars import create_polars_dataframe
@@ -129,7 +130,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
     expected_series = expected_series.with_columns(
         [pl.lit(100000).alias("0"), pl.lit(100000).alias("1"), pl.lit(0.01).alias("2"), pl.lit(0.01).alias("3")]
     )
-    pl.testing.assert_frame_equal(series, expected_series, check_dtypes=False)
+    assert_frame_equal(series, expected_series, check_dtypes=False)
 
     # Binding constraints
     assert new_dao.get_all_constraints() == {}
@@ -276,7 +277,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
     # Load
     load = new_dao.get_load("fr")
     expected_load = create_polars_dataframe(np.array(53 * list(range(0, 168 * 100, 100)))[:8760])
-    pl.testing.assert_frame_equal(load, expected_load, check_dtypes=False)
+    assert_frame_equal(load, expected_load, check_dtypes=False)
 
     # Thermal series
     thermal_series = new_dao.get_thermal_series("fr", "01_solar")
@@ -285,6 +286,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
     # Thermal clusters
     expected_clusters = {
         "01_solar": ThermalCluster(
+            id="01_solar",
             name="01_solar",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -292,6 +294,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=10.0,
         ),
         "02_wind_on": ThermalCluster(
+            id="02_wind_on",
             name="02_wind_on",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -299,6 +302,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=20.0,
         ),
         "03_wind_off": ThermalCluster(
+            id="03_wind_off",
             name="03_wind_off",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -306,6 +310,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=30.0,
         ),
         "04_res": ThermalCluster(
+            id="04_res",
             name="04_res",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -313,6 +318,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=40.0,
         ),
         "05_nuclear": ThermalCluster(
+            id="05_nuclear",
             name="05_nuclear",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -320,6 +326,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=50.0,
         ),
         "06_coal": ThermalCluster(
+            id="06_coal",
             name="06_coal",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -327,6 +334,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=60.0,
         ),
         "07_gas": ThermalCluster(
+            id="07_gas",
             name="07_gas",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -334,6 +342,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=70.0,
         ),
         "08_non-res": ThermalCluster(
+            id="08_non-res",
             name="08_non-res",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,
@@ -341,6 +350,7 @@ def test_nominal_case(storage_service: StudyService, tmp_path: Path, command_con
             market_bid_cost=80.0,
         ),
         "09_hydro_pump": ThermalCluster(
+            id="09_hydro_pump",
             name="09_hydro_pump",
             nominal_capacity=1000000.0,
             group=ThermalClusterGroup.OTHER1,

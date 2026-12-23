@@ -19,7 +19,7 @@ from typing_extensions import override
 
 
 class CaseInsensitiveDict(MutableMapping[str, Any]):  # copy of the requests class to avoid importing the package
-    def __init__(self, data=None, **kwargs) -> None:  # type: ignore
+    def __init__(self, data: Any = None, **kwargs: Any) -> None:
         self._store: OrderedDict[str, Any] = OrderedDict()
         if data is None:
             data = {}

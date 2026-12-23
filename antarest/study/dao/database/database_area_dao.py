@@ -214,8 +214,8 @@ class DatabaseAreaDao(AreaDao, DatabaseDaoBase):
             values.append(self._convert_area_properties_to_row(properties, area_id, area_name))
 
         stmt = insert(AREA_TABLE).values(values)
+        session = self._db_session
         try:
-            session = self._db_session
             session.execute(stmt)
             session.commit()
         except IntegrityError as e:

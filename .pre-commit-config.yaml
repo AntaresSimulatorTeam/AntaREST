@@ -1,12 +1,14 @@
 repos:
 -   repo: local
     hooks:
-    -   id: mypy
-        name: Run mypy
-        entry: mypy
+    -   id: ty
+        name: Run ty
+        entry: ty
+        args: ["check", "--error-on-warning"]
         language: system
-        files: ^antarest/
+        files: ^(antarest|tests)/
         types: [python]
+        pass_filenames: false
 
 -   repo: local
     hooks:

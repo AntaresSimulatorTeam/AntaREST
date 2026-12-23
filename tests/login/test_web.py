@@ -84,7 +84,7 @@ def create_auth_token(
             authjwt_denylist_enabled=False,
         )
 
-    AuthJWT.load_config(get_config)
+    AuthJWT.load_config(get_config)  # ty: ignore[invalid-argument-type]
 
     create_token = jwt_manager.create_access_token if type == TokenType.ACCESS else jwt_manager.create_refresh_token
     token = create_token(
@@ -370,7 +370,6 @@ def test_bot_create() -> None:
     bot = Bot(id=2, owner=3, name="bot", is_author=False)
     create = BotCreateDTO(
         name="bot",
-        group="group",
         roles=[BotRoleCreateDTO(group="group", role=40)],
     )
 

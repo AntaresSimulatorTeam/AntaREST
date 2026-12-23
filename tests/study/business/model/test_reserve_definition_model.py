@@ -29,7 +29,7 @@ from antarest.study.storage.rawstudy.model.filesystem.config.reserve_definition 
 
 class TestReserveDefinition:
     def test_defaults_applied(self) -> None:
-        reserve = ReserveDefinition(name="Reserve 1", type=ReserveType.UP)
+        reserve = ReserveDefinition.model_validate({"name": "Reserve 1", "type": ReserveType.UP})
         assert reserve.id == "reserve 1"
         assert reserve.name == "Reserve 1"
         assert reserve.type == ReserveType.UP
@@ -40,9 +40,9 @@ class TestReserveDefinition:
         assert reserve.energy_activation_ratio == 1.0
 
     def test_type_is_case_insensitive(self) -> None:
-        reserve = ReserveDefinition(name="R", type="UP")
+        reserve = ReserveDefinition.model_validate({"name": "R", "type": "UP"})
         assert reserve.type == ReserveType.UP
-        reserve = ReserveDefinition(name="R", type="Down")
+        reserve = ReserveDefinition.model_validate({"name": "R", "type": "Down"})
         assert reserve.type == ReserveType.DOWN
 
     @pytest.mark.parametrize(
@@ -63,10 +63,10 @@ class TestReserveDefinition:
     def test_bounds(self, field: str, value: float, valid: bool) -> None:
         kwargs = {"name": "r", "type": ReserveType.UP, field: value}
         if valid:
-            ReserveDefinition(**kwargs)
+            ReserveDefinition.model_validate(kwargs)
         else:
             with pytest.raises(ValidationError):
-                ReserveDefinition(**kwargs)
+                ReserveDefinition.model_validate(kwargs)
 
 
 class TestReserveDefinitionCreation:
@@ -85,7 +85,7 @@ class TestReserveDefinitionCreation:
 
     def test_missing_type_invalid(self) -> None:
         with pytest.raises(ValidationError):
-            ReserveDefinitionCreation(name="R1")
+            ReserveDefinitionCreation.model_validate({"name": "R1"})
 
 
 class TestReserveDefinitionUpdate:
@@ -109,7 +109,9 @@ class TestCreateAndUpdateHelpers:
         assert reserve.id == "r1"
 
     def test_update_partial(self) -> None:
-        reserve = ReserveDefinition(name="R1", type=ReserveType.UP, failure_cost=100.0, reference_activation_duration=5)
+        reserve = ReserveDefinition.model_validate(
+            {"name": "R1", "type": ReserveType.UP, "failure_cost": 100.0, "reference_activation_duration": 5}
+        )
         update = ReserveDefinitionUpdate(failure_cost=200.0)
         result = update_reserve_definition(reserve, update)
         assert result.failure_cost == 200.0
@@ -119,7 +121,9 @@ class TestCreateAndUpdateHelpers:
 
 class TestFileDataRoundTrip:
     def test_serialize_excludes_id(self) -> None:
-        reserve = ReserveDefinition(name="Reserve 1", type=ReserveType.DOWN, failure_cost=500.0)
+        reserve = ReserveDefinition.model_validate(
+            {"name": "Reserve 1", "type": ReserveType.DOWN, "failure_cost": 500.0}
+        )
         data = serialize_reserve_definitions([reserve])[0]
         assert "id" not in data
         assert data["name"] == "Reserve 1"
@@ -145,14 +149,16 @@ class TestFileDataRoundTrip:
         assert reserve.reference_activation_duration == 10
 
     def test_round_trip(self) -> None:
-        original = ReserveDefinition(
-            name="Reserve A",
-            type=ReserveType.UP,
-            failure_cost=10.0,
-            spillage_cost=5.0,
-            reference_activation_duration=3,
-            power_activation_ratio=0.4,
-            energy_activation_ratio=0.9,
+        original = ReserveDefinition.model_validate(
+            {
+                "name": "Reserve A",
+                "type": ReserveType.UP,
+                "failure_cost": 10.0,
+                "spillage_cost": 5.0,
+                "reference_activation_duration": 3,
+                "power_activation_ratio": 0.4,
+                "energy_activation_ratio": 0.9,
+            }
         )
         data = serialize_reserve_definitions([original])[0]
         restored = parse_reserve_definition(data)

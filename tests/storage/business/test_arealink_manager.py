@@ -86,7 +86,7 @@ def test_get_all_area(area_manager: AreaManager, link_manager: LinkManager) -> N
                     "a2": LinkConfig(filters_synthesis=[], filters_year=[]),
                     "a3": LinkConfig(filters_synthesis=[], filters_year=[]),
                 },
-                thermals=[ThermalCluster(name="a", enabled=True)],
+                thermals=[ThermalCluster(id="a", name="a", enabled=True)],
                 renewables=[],
                 filters_synthesis=[],
                 filters_year=[],

@@ -12,8 +12,9 @@
 
 import contextlib
 import shlex
+from collections.abc import Generator
 from dataclasses import dataclass
-from typing import Any, Iterator
+from typing import Any
 
 import paramiko
 
@@ -23,7 +24,7 @@ NOT_RUNNING_STATE_SUFFIXES = ("~", "#", "%")
 
 
 @contextlib.contextmanager
-def ssh_client(ssh_config: SSHConfigDTO) -> Iterator[paramiko.SSHClient]:
+def ssh_client(ssh_config: SSHConfigDTO) -> Generator[paramiko.SSHClient, None, None]:
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     client.connect(

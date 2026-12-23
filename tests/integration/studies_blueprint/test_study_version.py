@@ -63,13 +63,13 @@ class TestStudyVersions:
             # Gets study information
             res = client.get(f"v1/studies/{study_id}")
             res.raise_for_status()
-            assert res.json()["version"] == "9.2" if f == final_path else "7.0"
+            assert res.json()["version"] == ("9.2" if f == final_path else "7.0")
 
             # Reads `study.version` file
             res = client.get(f"v1/studies/{study_id}/raw?path=study")
             res.raise_for_status()
             version = str(res.json()["antares"]["version"])
-            assert version == "9.2" if f == final_path else "700"
+            assert version == ("9.2" if f == final_path else "700")
 
             # Delete the study
             res = client.delete(f"v1/studies/{study_id}")

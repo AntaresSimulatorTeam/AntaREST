@@ -957,7 +957,7 @@ def test_get_all__non_admin_permissions_filter(
     db_session.commit()
 
     access_permissions = (
-        AccessPermissions(user_id=user_id, user_groups=user_groups_mapping.get(user_id))
+        AccessPermissions(user_id=user_id, user_groups=user_groups_mapping.get(user_id) or [])
         if user_id
         else AccessPermissions()
     )

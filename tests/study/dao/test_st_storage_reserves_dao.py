@@ -28,14 +28,14 @@ R4 = ReserveDefinitionId("r4")
 def _set_up(dao: StudyDao) -> None:
     # Create 1 area with 2 short-term storages and 4 reserves
     dao.save_areas_with_properties({"fr": AreaProperties()})
-    sts1 = STStorage(name="sts1")
-    sts2 = STStorage(name="sts2")
+    sts1 = STStorage(id="sts1", name="sts1")
+    sts2 = STStorage(id="sts2", name="sts2")
     initialize_st_storage(sts1, dao.get_version())
     initialize_st_storage(sts2, dao.get_version())
     dao.save_st_storages({"fr": [sts1, sts2]})
     reserves = []
     for reserve_name in [R1, R2, R3, R4]:
-        reserves.append(ReserveDefinition(name=reserve_name, type=ReserveType.DOWN))
+        reserves.append(ReserveDefinition.model_validate({"name": reserve_name, "type": ReserveType.DOWN}))
     dao.save_reserve_definitions({"fr": reserves})
 
 
@@ -144,7 +144,7 @@ def test_symmetries_removal_when_deleting_st_storage_or_certification(dao_10_2: 
     dao.save_st_storage_reserve_symmetries({"fr": {"sts1": [[R1, R2]], "sts2": [[R1, R2]]}})
 
     # Removes the short-term storage `sts1`.
-    dao.delete_st_storage("fr", STStorage(name="sts1"))
+    dao.delete_st_storage("fr", STStorage(id="sts1", name="sts1"))
 
     # The certifications of the deleted st-storage are gone, sts2 is untouched.
     assert dao.get_st_storage_reserve_certifications("fr") == {

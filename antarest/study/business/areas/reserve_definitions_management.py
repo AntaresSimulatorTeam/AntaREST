@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from antarest.study.business.model.reserve_definition_model import (
     ReserveDefinition,
     ReserveDefinitionCreation,
+    ReserveDefinitionId,
     ReserveDefinitionUpdate,
     create_reserve_definition,
     update_reserve_definition,
@@ -59,7 +60,7 @@ class ReserveDefinitionsManager:
         updated = update_reserve_definition(reserve, data)
 
         command = UpdateReserveDefinitions(
-            reserve_properties={area_id: {reserve_id: data}},
+            reserve_properties={area_id: {ReserveDefinitionId(reserve_id): data}},
             study_version=study.version,
             command_context=self._command_context,
         )

@@ -23,7 +23,7 @@ ADAPTER: pydantic.TypeAdapter[Any] = pydantic.TypeAdapter(
 
 
 def from_json(data: str | bytes | bytearray) -> dict[str, Any]:
-    return ADAPTER.validate_json(data)  # type: ignore
+    return ADAPTER.validate_json(data)
 
 
 def to_json(data: Any, indent: int | None = None) -> bytes:

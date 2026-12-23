@@ -12,7 +12,11 @@
 import pytest
 
 from antarest.study.business.model.reserve_certification_model import StorageReserveCertification
-from antarest.study.business.model.reserve_definition_model import ReserveDefinitionCreation, ReserveType
+from antarest.study.business.model.reserve_definition_model import (
+    ReserveDefinitionCreation,
+    ReserveDefinitionId,
+    ReserveType,
+)
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.model import STUDY_VERSION_9_3, STUDY_VERSION_10_2
 from antarest.study.storage.variantstudy.model.command.create_area import CreateArea
@@ -44,7 +48,7 @@ def _set_up(dao: StudyDao, command_context: CommandContext) -> None:
     # Symmetries are only valid on certified reserves
     cmd = ReplaceHydroReserveCertifications(
         area_id="fr",
-        certifications={r: StorageReserveCertification() for r in ["r1", "r2", "r3"]},
+        certifications={ReserveDefinitionId(r): StorageReserveCertification() for r in ["r1", "r2", "r3"]},
         command_context=command_context,
         study_version=version,
     )
@@ -149,7 +153,7 @@ def test_reserve_should_be_certified(dao_10_2: StudyDao, command_context: Comman
     # Drop `r3`'s certification, then try to build a symmetry on it
     cmd: ICommand = ReplaceHydroReserveCertifications(
         area_id="fr",
-        certifications={r: StorageReserveCertification() for r in ["r1", "r2"]},
+        certifications={ReserveDefinitionId(r): StorageReserveCertification() for r in ["r1", "r2"]},
         command_context=command_context,
         study_version=STUDY_VERSION_10_2,
     )

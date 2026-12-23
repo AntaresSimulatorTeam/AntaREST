@@ -170,13 +170,12 @@ def create_launcher_api() -> APIRouter:
             return service.get_load(launcher_id)
         except SlurmError as e:
             logger.warning(e, exc_info=e)
-            args = {
-                "allocatedCpuRate": 0.0,
-                "clusterLoadRate": 0.0,
-                "nbQueuedJobs": 0,
-                "launcherStatus": f"FAILED: {e}",
-            }
-            return LauncherLoadDTO(**args)
+            return LauncherLoadDTO(
+                allocated_cpu_rate=0.0,
+                cluster_load_rate=0.0,
+                nb_queued_jobs=0,
+                launcher_status=f"FAILED: {e}",
+            )
 
     @bp.get(
         "/versions",

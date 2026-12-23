@@ -106,7 +106,7 @@ class FileStudySTStorageDao(STStorageDao, ABC):
         path = _ALL_STORAGE_PATH
         try:
             # may raise KeyError if the path is missing
-            storages = study_data.tree.get(path.split("/"), depth=5)
+            storages = study_data.tree.get(["input", "st-storage", "clusters"], depth=5)
             # may raise KeyError if "list" is missing
             storages = {area_id: cluster_list["list"] for area_id, cluster_list in storages.items()}
         except KeyError:

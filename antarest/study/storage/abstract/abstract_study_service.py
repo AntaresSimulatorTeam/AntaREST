@@ -81,7 +81,7 @@ class AbstractStudyService(IStudyService, ABC):
         # replaced mentions of additional data by study."author/editor/horizon"
         return StudyMetadataDTO(
             id=study.id,
-            name=study.name,
+            name=study.name or "",
             version=study.version,
             author=study.author,
             editor=study.editor,
@@ -93,7 +93,7 @@ class AbstractStudyService(IStudyService, ABC):
             archived=study.archived if study.archived is not None else False,
             storage_mode=study.storage_mode,
             owner=owner_info,
-            groups=[GroupDTO(id=group.id, name=group.name) for group in study.groups],
+            groups=[GroupDTO(id=group.id, name=group.name or "") for group in study.groups],
             public_mode=study.public_mode or PublicMode.NONE,
             horizon=study.horizon,
             folder=folder_path or study.folder,

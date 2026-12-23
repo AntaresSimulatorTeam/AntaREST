@@ -1709,18 +1709,18 @@ class StudyService:
         try:
             # A ChildNotFoundError is raised if the file does not exist.
             tree_node = file_study.tree.get_node(list(file_relpath.parts))
-            # A ResourceCreationNotAllowed is raised if the path isn't located inside the user folder
-            _get_path_inside_user_folder(str(file_relpath), ResourceCreationNotAllowed)
-            # We're modifying an existing resource inside the user folder.
-            command = self._create_replace_user_resource_command(version, data, file_relpath)
-
         except ChildNotFoundError:
             # We're creating a resource
             command = self._create_replace_user_resource_command(version, data, file_relpath)
-
-        except ResourceCreationNotAllowed:
-            # We're modifying an existing resource outside the user folder
-            command = self._create_edit_study_command(tree_node, url, data, version)
+        else:
+            try:
+                # A ResourceCreationNotAllowed is raised if the path isn't located inside the user folder
+                _get_path_inside_user_folder(str(file_relpath), ResourceCreationNotAllowed)
+                # We're modifying an existing resource inside the user folder.
+                command = self._create_replace_user_resource_command(version, data, file_relpath)
+            except ResourceCreationNotAllowed:
+                # We're modifying an existing resource outside the user folder
+                command = self._create_edit_study_command(tree_node, url, data, version)
 
         commands = [command]
         self.get_study_interface(study).add_commands(commands)

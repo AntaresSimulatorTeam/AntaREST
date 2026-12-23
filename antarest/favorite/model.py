@@ -63,7 +63,7 @@ class FavoriteStudy(Base):
     study: Mapped["Study"] = relationship(Study)
 
     def to_dto(self) -> FavoriteStudyDTO:
-        return FavoriteStudyDTO(study_id=self.study_id, study_name=self.study.name)
+        return FavoriteStudyDTO(study_id=self.study_id, study_name=self.study.name or "")
 
 
 class FavoriteDirectoryDTO(AntaresBaseModel, extra="forbid", alias_generator=to_camel, populate_by_name=True):

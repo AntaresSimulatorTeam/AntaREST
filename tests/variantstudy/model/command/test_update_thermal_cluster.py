@@ -81,7 +81,7 @@ class TestUpdateThermalCluster:
             "min_up_time": 10,
         }
 
-        properties = ThermalClusterUpdate(**args)
+        properties = ThermalClusterUpdate.model_validate(args)
 
         command = UpdateThermalClusters(
             cluster_properties={area_name: {thermal_cluster_name: properties}},

@@ -281,8 +281,8 @@ class LoginService:
             for role in roles:
                 user = self.get_identity(role.identity_id)
                 if user:
-                    user_list.append(UserRoleDTO(id=user.id, name=user.name, role=role.type))
-            return GroupDetailDTO(id=group.id, name=group.name, users=user_list)
+                    user_list.append(UserRoleDTO(id=user.id, name=user.name or "", role=role.type))
+            return GroupDetailDTO(id=group.id, name=group.name or "", users=user_list)
         else:
             logger.error("group %s not found by user %s", id, get_user_id())
             raise GroupNotFoundError()
@@ -354,11 +354,11 @@ class LoginService:
         if user:
             return IdentityDTO(
                 id=user.id,
-                name=user.name,
+                name=user.name or "",
                 roles=[
                     RoleDTO(
                         group_id=role.group_id,
-                        group_name=role.group.name,
+                        group_name=role.group.name or "",
                         identity_id=id,
                         type=role.type.value,
                     )
@@ -408,12 +408,12 @@ class LoginService:
         bot = self.get_bot(id)
         return BotIdentityDTO(
             id=bot.id,
-            name=bot.name,
+            name=bot.name or "",
             isAuthor=bot.is_author,
             roles=[
                 RoleDTO(
                     group_id=role.group_id,
-                    group_name=role.group.name,
+                    group_name=role.group.name or "",
                     identity_id=id,
                     type=role.type.value,
                 )
@@ -499,9 +499,10 @@ class LoginService:
             return JWTUser(
                 id=user.id,
                 impersonator=user.get_impersonator(),
-                type=user.type,
+                type=user.type or "",
                 groups=[
-                    JWTGroup(id=r.group.id, name=r.group.name, role=r.type) for r in self.roles.get_all_by_user(user_id)
+                    JWTGroup(id=r.group.id, name=r.group.name or "", role=r.type)
+                    for r in self.roles.get_all_by_user(user_id)
                 ],
             )
 
@@ -594,7 +595,7 @@ class LoginService:
             if not groups:
                 # The user has no groups, he can only fetch himself
                 user_id = user.id
-                user_name = next(iter(identity.name for identity in all_users if identity.id == user_id))
+                user_name = next(iter(identity.name for identity in all_users if identity.id == user_id)) or ""
                 if details:
                     return [IdentityDTO(id=user_id, name=user_name, roles=[])]
                 return [UserInfo(id=user_id, name=user_name)]
@@ -607,7 +608,7 @@ class LoginService:
             roles_per_user.setdefault(role.identity_id, []).append(
                 RoleDTO(
                     group_id=role.group_id,
-                    group_name=role.group.name,
+                    group_name=role.group.name or "",
                     identity_id=role.identity_id,
                     type=role.type,
                 )
@@ -616,12 +617,12 @@ class LoginService:
         # For the admin, loop through every user and build the return containing role information
         if user.is_site_admin():
             return [
-                IdentityDTO(id=identity.id, name=identity.name, roles=roles_per_user.get(identity.id, []))
+                IdentityDTO(id=identity.id, name=identity.name or "", roles=roles_per_user.get(identity.id, []))
                 for identity in all_users
             ]
 
         # For other users, we need to loop on the map we built earlier to avoid accessing info the user shouldn't have
-        user_mapping_id_to_name = {user.id: user.name for user in all_users}
+        user_mapping_id_to_name = {user.id: user.name or "" for user in all_users}
         if details:
             return [
                 IdentityDTO(id=id, name=user_mapping_id_to_name[id], roles=roles_per_user[id]) for id in roles_per_user

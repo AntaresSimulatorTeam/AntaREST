@@ -11,6 +11,7 @@
 # This file is part of the Antares project.
 
 import logging
+from typing import Any
 
 from redis.client import Redis
 from typing_extensions import override
@@ -29,7 +30,7 @@ class RedisCacheElement(AntaresBaseModel):
 
 
 class RedisCache(ICache):
-    def __init__(self, redis_client: Redis):  # type: ignore
+    def __init__(self, redis_client: "Redis[Any]"):
         self.redis = redis_client
 
     @override

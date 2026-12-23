@@ -22,7 +22,7 @@ uv run pytest -n auto                     # full test suite (parallel)
 uv run pytest tests/study/test_x.py::test_name   # a single test
 uv run ruff check antarest/ tests/ --fix  # lint + autofix
 uv run ruff format antarest/ tests/       # format (line-length 120, double quotes)
-uv run mypy                               # strict type check (config in pyproject.toml)
+uv run ty check --error-on-warning        # type check (config in pyproject.toml)
 ```
 
 Frontend (run from `webapp/`):
@@ -39,8 +39,8 @@ npm run build                             # tsc + vite build
 Run the backend dev server:
 `python antarest/main.py -c resources/application.yaml --auto-upgrade-db --no-front`
 
-Full checks (pytest + mypy + ruff) can be run via `scripts/linter.sh`. `pre-commit` hooks
-enforce mypy, ruff, and license headers.
+Full checks (pytest + ty + ruff) can be run via `scripts/linter.sh`. `pre-commit` hooks
+enforce ty, ruff, and license headers.
 
 ## Backend architecture
 
@@ -117,7 +117,7 @@ MSW — mock API modules with `vi.mock`.
 - **License headers**: every `.py`/`.ts`/`.tsx` file under `antarest/`, `tests/`, and
   `webapp/` must start with the MPL-2.0 header (see top of `antarest/main.py`). It is
   checked in pre-commit and CI via `scripts/license_checker_and_adder.py`.
-- **Typing**: mypy runs in `strict` mode with `explicit-override` required; all backend
+- **Typing**: ty enforces static type checking with `missing-override-decorator = "error"`; all backend
   code must be fully type-hinted.
 - **Database changes**: modify SQLAlchemy models (e.g. `study/model.py`), register new
   model files in `antarest/dbmodel.py`, then generate a migration with

@@ -16,6 +16,7 @@ Unit tests for RenewableDao — run on both database and filesystem backends.
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
 from antarest.core.exceptions import AreaNotFound, RenewableClusterNotFound
 from antarest.study.business.model.renewable_cluster_model import (
@@ -192,7 +193,7 @@ def test_renewable_matrix_round_trip(dao: StudyDao) -> None:
     series_id = dao.matrix_service.create(dataframe)
 
     dao.save_renewable_series({"paris": {"battery": series_id}})
-    pl.testing.assert_frame_equal(dao.get_renewable_series("paris", "battery"), dataframe, check_dtypes=False)
+    assert_frame_equal(dao.get_renewable_series("paris", "battery"), dataframe, check_dtypes=False)
 
     dao.delete_renewable("paris", renewable)
 

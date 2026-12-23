@@ -567,8 +567,8 @@ class RegisterNotification(ITaskNotifier):
         self.notifications: list[dict[str, object]] = []
 
     @override
-    def notify_message(self, notification: str) -> None:
-        self.notifications.append(json.loads(notification))
+    def notify_message(self, message: str) -> None:
+        self.notifications.append(json.loads(message))
 
     @override
     def notify_progress(self, progress: int) -> None:
@@ -580,7 +580,7 @@ class FailingNotifier(ITaskNotifier):
         pass
 
     @override
-    def notify_message(self, notification: str) -> None:
+    def notify_message(self, message: str) -> None:
         logger.warning("Something went wrong")
 
     @override

@@ -169,7 +169,7 @@ def create_user_api() -> APIRouter:
                 raise UserHasNotPermissionError()
             jwt_group = JWTGroup(
                 id=group.id,
-                name=group.name,
+                name=group.name or "",
                 role=RoleType(role.role),
             )
             groups.append(jwt_group)
@@ -177,7 +177,7 @@ def create_user_api() -> APIRouter:
         jwt = JWTUser(
             id=bot.id,
             impersonator=bot.get_impersonator(),
-            type=bot.type,
+            type=bot.type or "",
             groups=groups,
         )
         tokens = _generate_tokens(jwt, jwt_manager, expire=timedelta(days=368 * 200))
@@ -237,7 +237,10 @@ def create_login_api() -> APIRouter:
     )
     def refresh(service: LoginServiceDep, jwt_manager: AuthDep) -> CredentialsDTO:
         jwt_manager.jwt_refresh_token_required()
-        identity = from_json(jwt_manager.get_jwt_subject())
+        subject = jwt_manager.get_jwt_subject()
+        if not isinstance(subject, str):
+            raise HTTPException(status_code=403, detail="Token invalid")
+        identity = from_json(subject)
         logger.debug(f"Refreshing access token for {identity['id']}")
         user = service.get_jwt(identity["id"])
         if user:

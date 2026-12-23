@@ -235,13 +235,13 @@ def test_list_dir_several_subfolders(config_scenario_a: Config) -> None:
             workspace="diese",
             name="study_folder",
             has_children=False,
-            isStudyFolder=True,
+            is_study_folder=True,
         )
         in result
     )
     assert (
         FolderDTO(
-            path=(folder_path / "studyC"), workspace="diese", name="studyC", has_children=False, isStudyFolder=True
+            path=(folder_path / "studyC"), workspace="diese", name="studyC", has_children=False, is_study_folder=True
         )
         in result
     )

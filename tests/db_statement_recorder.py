@@ -23,7 +23,7 @@ from sqlalchemy.engine import Connection, Engine
 from typing_extensions import override
 
 
-class DBStatementRecorder(contextlib.AbstractContextManager):  # type: ignore
+class DBStatementRecorder(contextlib.AbstractContextManager["DBStatementRecorder"]):
     """
     Record SQL statements in memory to diagnose the queries performed by the application.
 

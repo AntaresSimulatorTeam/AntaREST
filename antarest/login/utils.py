@@ -10,7 +10,7 @@
 #
 # This file is part of the Antares project.
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from re import escape
@@ -50,7 +50,7 @@ def get_user_impersonator() -> int:
 
 
 @contextmanager
-def current_user_context(token: JWTUser | None) -> Iterator[JWTUser | None]:
+def current_user_context(token: JWTUser | None) -> Generator[JWTUser | None, None, None]:
     reset_token = _current_user.set(token)
     try:
         yield _current_user.get()

@@ -248,7 +248,7 @@ class CreateBindingConstraint(AbstractBindingConstraintCommand):
 
                 # Validate parameters
                 parameters_keys = get_parameters_keys()
-                args = {}
+                args: dict[str, Any] = {}
                 for key in list(values.keys()):
                     if key in parameters_keys:
                         args[key] = values.pop(key)

@@ -31,10 +31,9 @@ class LocalLoad(AbstractLoad):
         # The cluster load is approximated by the percentage of used CPUs.
         cluster_load_approx = min(100.0, 100 * local_used_cpus / (os.cpu_count() or 1))
 
-        args = {
-            "allocatedCpuRate": cluster_load_approx,
-            "clusterLoadRate": cluster_load_approx,
-            "nbQueuedJobs": 0,
-            "launcherStatus": "SUCCESS",
-        }
-        return LauncherLoadDTO(**args)
+        return LauncherLoadDTO(
+            allocated_cpu_rate=cluster_load_approx,
+            cluster_load_rate=cluster_load_approx,
+            nb_queued_jobs=0,
+            launcher_status="SUCCESS",
+        )
