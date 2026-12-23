@@ -1846,3 +1846,54 @@ def test_parse_legacy_create_user_resource_command(command_factory: CommandFacto
     assert dto.version == 2
     # Ensures the content was transformed into a blob_id when saving it inside the blob store.
     assert dto.args == {"data": {"blob_id": "created_blob_id", "path": "folder_1", "resource_type": "file"}}
+
+
+def test_parse_update_model_command(command_factory: CommandFactory) -> None:
+    model_conf = {
+        "id": "my_model",
+        "description": "description",
+        "taxonomyCategory": "taxonomy_category",
+        "properties": [{"id": "property_id"}],
+        "parameters": [{"id": "parameter_id", "timeDependent": True, "scenarioDependent": False}],
+        "ports": [{"id": "port_id", "type": "port_type"}],
+        "constraints": [{"id": "constraint_id", "expression": "x <= 1"}],
+        "objectiveContributions": [{"id": "objective_id", "expression": "x"}],
+        "variables": [{"id": "variable_id", "variableType": "continuous", "lowerBound": 0.0, "upperBound": 10.0}],
+    }
+    dto = CommandDTO(
+        action=CommandName.UPDATE_GEMS_MODEL.value,
+        args={"library_id": "my_library", "model": model_conf},
+        study_version=STUDY_VERSION_10_2,
+        version=1,
+    )
+    commands = command_factory.to_command(dto)
+    assert len(commands) == 1
+    new_dto = commands[0].to_dto()
+    assert new_dto.action == "update_gems_model"
+    assert new_dto.version == 1
+    assert new_dto.args == {"library_id": "my_library", "model": model_conf}
+
+def test_parse_create_model_command(command_factory: CommandFactory) -> None:
+    model_conf = {
+        "id": "my_model",
+        "description": "description",
+        "taxonomyCategory": "taxonomy_category",
+        "properties": [{"id": "property_id"}],
+        "parameters": [{"id": "parameter_id", "timeDependent": True, "scenarioDependent": False}],
+        "ports": [{"id": "port_id", "type": "port_type"}],
+        "constraints": [{"id": "constraint_id", "expression": "x <= 1"}],
+        "objectiveContributions": [{"id": "objective_id", "expression": "x"}],
+        "variables": [{"id": "variable_id", "variableType": "continuous", "lowerBound": 0.0, "upperBound": 10.0}],
+    }
+    dto = CommandDTO(
+        action=CommandName.CREATE_GEMS_MODEL.value,
+        args={"library_id": "my_library", "model": model_conf},
+        study_version=STUDY_VERSION_10_2,
+        version=1,
+    )
+    commands = command_factory.to_command(dto)
+    assert len(commands) == 1
+    new_dto = commands[0].to_dto()
+    assert new_dto.action == "create_gems_model"
+    assert new_dto.version == 1
+    assert new_dto.args == {"library_id": "my_library", "model": model_conf}
