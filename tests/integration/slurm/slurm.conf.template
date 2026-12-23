@@ -1,0 +1,21 @@
+ClusterName=antares-test
+SlurmctldHost=__HOSTNAME__
+SlurmUser=slurm
+SlurmctldPort=6817
+SlurmdPort=6818
+AuthType=auth/munge
+StateSaveLocation=/var/spool/slurmctld
+SlurmdSpoolDir=/var/spool/slurmd
+SlurmctldPidFile=/run/slurmctld.pid
+SlurmdPidFile=/run/slurmd.pid
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+ProctrackType=proctrack/linuxproc
+TaskPlugin=task/none
+ReturnToService=2
+MinJobAge=300
+SelectType=select/cons_tres
+SelectTypeParameters=CR_Core
+SlurmdParameters=config_overrides
+NodeName=__HOSTNAME__ CPUs=4 RealMemory=2048 State=UNKNOWN
+PartitionName=debug Nodes=__HOSTNAME__ Default=YES MaxTime=INFINITE State=UP OverSubscribe=YES
