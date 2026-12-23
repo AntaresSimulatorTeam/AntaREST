@@ -30,6 +30,7 @@ from prometheus_client import (
 )
 from sqlalchemy import Engine, Pool, PoolProxiedConnection
 from sqlalchemy.event import listens_for
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 from starlette.requests import Request
@@ -39,8 +40,10 @@ from antarest.core.config import Config
 from antarest.core.exceptions import ConfigurationError
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.tasks.service import TaskServiceListener
+from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.globals import ANTAREST_WORKER_ID
 from antarest.launcher.model import JobStatus
+from antarest.launcher.repository import JobResultRepository
 
 logger = logging.getLogger(__name__)
 
@@ -413,13 +416,12 @@ class SimulationMetricsRecorder:
     Exports metrics for simulations
     """
 
-    def __init__(self, registry: CollectorRegistry) -> None:
-        self._running_jobs: set[str] = set()
+    def __init__(self, registry: CollectorRegistry, job_result_repository: JobResultRepository) -> None:
+        self.job_result_repository = job_result_repository
         self.simulations_running = Gauge(
             "simulations_running",
             "Numbers of running simulations",
-            ["worker_id"],
-            multiprocess_mode="liveall",
+            multiprocess_mode="livemostrecent",
             registry=registry,
         )
 
@@ -430,23 +432,26 @@ class SimulationMetricsRecorder:
             registry=registry,
         )
 
+        threading.Thread(target=self._update_gauge_thread_loop, daemon=True).start()
+
+    def _update_gauge_thread(self) -> None:
+        try:
+            with db():
+                count = self.job_result_repository.count_running_jobs()
+                self.simulations_running.set(count)
+        except SQLAlchemyError:
+            logger.warning("Unable to update simulation gauge", exc_info=True)
+
+    def _update_gauge_thread_loop(self) -> None:
+        while True:
+            time.sleep(5)
+            self._update_gauge_thread()
+
     def on_simulation_start(self) -> None:
         self.simulations_events.labels(WORKER_ID, "launch").inc()
 
-    def on_simulation_running(self, job_id: str) -> None:
-        if job_id not in self._running_jobs:
-            self._running_jobs.add(job_id)
-            self.simulations_running.labels(WORKER_ID).inc()
-
-    def on_simulation_end(self, job_id: str, status: JobStatus) -> None:
-        self._remove_running_job(job_id)
+    def on_simulation_end(self, status: JobStatus) -> None:
         self.simulations_events.labels(WORKER_ID, status).inc()
 
-    def on_simulation_cancel(self, job_id: str) -> None:
-        self._remove_running_job(job_id)
+    def on_simulation_cancel(self) -> None:
         self.simulations_events.labels(WORKER_ID, "cancel").inc()
-
-    def _remove_running_job(self, job_id: str) -> None:
-        if job_id in self._running_jobs:
-            self._running_jobs.remove(job_id)
-            self.simulations_running.labels(WORKER_ID).dec()

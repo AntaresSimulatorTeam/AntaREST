@@ -11,6 +11,7 @@
 # This file is part of the Antares project.
 import time
 from collections.abc import Callable
+from unittest.mock import MagicMock
 
 import prometheus_client
 import pytest
@@ -457,16 +458,18 @@ def test_process_metrics() -> None:
     assert _get_value(registry, "worker_memory_percent", {"worker_id": WORKER_ID}) is not None
 
 
+@pytest.mark.usefixtures("db_middleware")
 def test_simulation_metrics_recorder() -> None:
     registry = CollectorRegistry()
-    recorder = SimulationMetricsRecorder(registry)
+    repository = MagicMock()
+    repository.count_running_jobs.return_value = 1
+    recorder = SimulationMetricsRecorder(registry, repository)
 
+    recorder._update_gauge_thread()
+    assert _get_value(registry, "simulations_running") == 1
     recorder.on_simulation_start()
     assert _get_value(registry, "simulations_events", {"event_type": "launch"}) == 1
-
-    recorder.on_simulation_running("job_id")
-    assert _get_value(registry, "simulations_running") == 1
-
-    recorder.on_simulation_end("job_id", JobStatus.SUCCESS)
-    assert _get_value(registry, "simulations_running") == 0
+    recorder.on_simulation_end(JobStatus.SUCCESS)
     assert _get_value(registry, "simulations_events", {"event_type": "success"}) == 1
+    recorder.on_simulation_cancel()
+    assert _get_value(registry, "simulations_events", {"event_type": "cancel"}) == 1

@@ -188,15 +188,13 @@ class LauncherService:
                 job_result.msg = msg
                 job_result.output_id = output_id
                 final_status = status in [JobStatus.SUCCESS, JobStatus.FAILED]
-                if self.simulation_metrics_recorder and status == JobStatus.RUNNING:
-                    self.simulation_metrics_recorder.on_simulation_running(job_uuid)
                 if final_status:
                     if (
                         self.simulation_metrics_recorder
                         and previous_status in [JobStatus.RUNNING, JobStatus.PENDING]
                         and job_uuid not in self._cancelling_jobs
                     ):
-                        self.simulation_metrics_recorder.on_simulation_end(job_uuid, status)
+                        self.simulation_metrics_recorder.on_simulation_end(status)
                     job_result.completion_date = current_time()
                 self.job_result_repository.save(job_result)
                 self.event_bus.push(
@@ -342,7 +340,7 @@ class LauncherService:
         finally:
             self._cancelling_jobs.discard(job_id)
         if self.simulation_metrics_recorder and is_in_progress:
-            self.simulation_metrics_recorder.on_simulation_cancel(job_id)
+            self.simulation_metrics_recorder.on_simulation_cancel()
         owner_id = 0
         if user := get_current_user():
             owner_id = user.impersonator if user.type == "bots" else user.id

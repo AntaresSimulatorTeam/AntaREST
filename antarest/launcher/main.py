@@ -47,7 +47,7 @@ def build_launcher(
         # study_service.add_on_deletion_callback(repository.delete_by_study_id)
         simulation_metrics_recorder = None
         if config.metrics.prometheus:
-            simulation_metrics_recorder = SimulationMetricsRecorder(prometheus_client.REGISTRY)
+            simulation_metrics_recorder = SimulationMetricsRecorder(prometheus_client.REGISTRY, job_repository)
         service_launcher = LauncherService(
             config=config,
             study_service=study_service,
