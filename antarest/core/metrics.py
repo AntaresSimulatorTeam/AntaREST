@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 
 _PROMETHEUS_MULTIPROCESS_ENV_VAR = "PROMETHEUS_MULTIPROC_DIR"
+_METRICS_UPDATE_INTERVAL_SECONDS = 5
 
 WORKER_ID = str(ANTAREST_WORKER_ID)
 
@@ -305,7 +306,7 @@ def _update_process_thread(process: psutil.Process, cpu_percent_gauge: Gauge, me
 def _update_process_thread_loop(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
     process.cpu_percent()  # first call always return 0.0
     while True:
-        time.sleep(5)
+        time.sleep(_METRICS_UPDATE_INTERVAL_SECONDS)
         _update_process_thread(process, cpu_percent_gauge, memory_percent_gauge)
 
 
@@ -444,7 +445,7 @@ class SimulationMetricsRecorder:
 
     def _update_gauge_thread_loop(self) -> None:
         while True:
-            time.sleep(5)
+            time.sleep(_METRICS_UPDATE_INTERVAL_SECONDS)
             self._update_gauge_thread()
 
     def on_simulation_start(self) -> None:
