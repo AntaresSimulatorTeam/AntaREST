@@ -17,6 +17,7 @@ import re
 import typing as t
 import uuid
 import zipfile
+from pathlib import Path
 from unittest.mock import Mock
 
 import numpy as np
@@ -27,7 +28,7 @@ from fastapi import UploadFile
 from sqlalchemy import select
 from starlette.datastructures import Headers
 
-from antarest.core.config import InternalMatrixFormat
+from antarest.core.config import Config, InternalMatrixFormat, StorageConfig
 from antarest.core.jwt import JWTGroup, JWTUser
 from antarest.core.requests import UserHasNotPermissionError
 from antarest.core.roles import RoleType
@@ -745,3 +746,33 @@ def test_infer_matrix_characteristics(matrix_service: MatrixService) -> None:
     assert matrix.version == 1
     assert matrix.height == 2
     assert matrix.width == 2
+
+
+@with_db_context
+def test_create_matrix_files(matrix_service: MatrixService, tmp_path: Path) -> None:
+    matrix_service.config = Config(storage=StorageConfig(tmp_dir=tmp_path))
+    matrix_id = matrix_service.create(create_polars_dataframe(TEST_MATRIX))
+    empty_id = matrix_service.create(pl.DataFrame())
+    export_path = tmp_path / "export.zip"
+
+    result = matrix_service.create_matrix_files([matrix_id, empty_id], export_path)
+
+    assert result == str(export_path)
+    assert export_path.exists()
+    with zipfile.ZipFile(export_path) as zf:
+        assert set(zf.namelist()) == {f"matrix-{matrix_id}.txt", f"matrix-{empty_id}.txt"}
+        exported = np.loadtxt(io.BytesIO(zf.read(f"matrix-{matrix_id}.txt")), delimiter="\t")
+        np.testing.assert_allclose(exported, TEST_MATRIX)
+        assert zf.read(f"matrix-{empty_id}.txt") == b""
+
+
+@with_db_context
+def test_create_matrix_files_raises_on_missing_matrix(matrix_service: MatrixService, tmp_path: Path) -> None:
+    matrix_service.config = Config(storage=StorageConfig(tmp_dir=tmp_path))
+    matrix_id = matrix_service.create(create_polars_dataframe(TEST_MATRIX))
+    export_path = tmp_path / "export.zip"
+
+    with pytest.raises(MatrixNotFound):
+        matrix_service.create_matrix_files([matrix_id, "missing-matrix-id"], export_path)
+
+    assert not export_path.exists()

@@ -506,10 +506,7 @@ class MatrixService(ISimpleMatrixService):
         with tempfile.TemporaryDirectory(dir=self.config.storage.tmp_dir) as tmpdir:
             stopwatch = StopWatch()
             for mid in matrix_ids:
-                try:
-                    mtx = self.get(mid)
-                except MatrixNotFound:
-                    continue
+                mtx = self.get(mid)
                 name = f"matrix-{mid}.txt"
                 filepath = Path(tmpdir).joinpath(name)
                 array = mtx.to_numpy().astype(np.float64, copy=False)
