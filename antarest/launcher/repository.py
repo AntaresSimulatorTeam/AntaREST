@@ -12,11 +12,12 @@
 
 import logging
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.launcher.model import (
     JobResult,
+    JobStatus,
     LauncherLoad,
     LauncherRuntimeConfig,
     SlurmRuntimeConfigDB,
@@ -71,6 +72,10 @@ class JobResultRepository:
     def get_running(self) -> list[JobResult]:
         stmt = select(JobResult).where(JobResult.completion_date.is_(None))
         return list(db.session.scalars(stmt).all())
+
+    def count_running_jobs(self) -> int:
+        stmt = select(func.count(JobResult.id)).where(JobResult.job_status == JobStatus.RUNNING)
+        return db.session.scalar(stmt) or 0
 
     def find_by_study(self, study_id: str) -> list[JobResult]:
         logger.debug(f"Retrieving JobResults from study {study_id}")

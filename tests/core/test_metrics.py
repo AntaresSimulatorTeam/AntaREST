@@ -11,6 +11,7 @@
 # This file is part of the Antares project.
 import time
 from collections.abc import Callable
+from unittest.mock import MagicMock
 
 import prometheus_client
 import pytest
@@ -25,6 +26,7 @@ from starlette.testclient import TestClient
 
 from antarest.core.metrics import (
     WORKER_ID,
+    SimulationMetricsRecorder,
     TasksMetricsRecorder,
     _add_db_connection_metrics,
     _add_db_session_metrics,
@@ -33,6 +35,7 @@ from antarest.core.metrics import (
 )
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.utils.fastapi_sqlalchemy import db
+from antarest.launcher.model import JobStatus
 from antarest.main import add_exception_handlers
 
 
@@ -453,3 +456,20 @@ def test_process_metrics() -> None:
 
     assert _get_value(registry, "worker_cpu_percent", {"worker_id": WORKER_ID}) is not None
     assert _get_value(registry, "worker_memory_percent", {"worker_id": WORKER_ID}) is not None
+
+
+@pytest.mark.usefixtures("db_middleware")
+def test_simulation_metrics_recorder() -> None:
+    registry = CollectorRegistry()
+    repository = MagicMock()
+    repository.count_running_jobs.return_value = 1
+    recorder = SimulationMetricsRecorder(registry, repository)
+
+    recorder._update_gauge_thread()
+    assert _get_value(registry, "simulations_running") == 1
+    recorder.on_simulation_start()
+    assert _get_value(registry, "simulations_events", {"event_type": "launch"}) == 1
+    recorder.on_simulation_end(JobStatus.SUCCESS)
+    assert _get_value(registry, "simulations_events", {"event_type": "success"}) == 1
+    recorder.on_simulation_cancel()
+    assert _get_value(registry, "simulations_events", {"event_type": "cancel"}) == 1

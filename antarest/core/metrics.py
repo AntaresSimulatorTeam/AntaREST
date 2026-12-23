@@ -30,6 +30,7 @@ from prometheus_client import (
 )
 from sqlalchemy import Engine, Pool, PoolProxiedConnection
 from sqlalchemy.event import listens_for
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 from starlette.requests import Request
@@ -39,12 +40,16 @@ from antarest.core.config import Config
 from antarest.core.exceptions import ConfigurationError
 from antarest.core.tasks.model import TaskStatus, TaskType
 from antarest.core.tasks.service import TaskServiceListener
+from antarest.core.utils.fastapi_sqlalchemy import db
 from antarest.globals import ANTAREST_WORKER_ID
+from antarest.launcher.model import JobStatus
+from antarest.launcher.repository import JobResultRepository
 
 logger = logging.getLogger(__name__)
 
 
 _PROMETHEUS_MULTIPROCESS_ENV_VAR = "PROMETHEUS_MULTIPROC_DIR"
+_METRICS_UPDATE_INTERVAL_SECONDS = 5
 
 WORKER_ID = str(ANTAREST_WORKER_ID)
 
@@ -301,7 +306,7 @@ def _update_process_thread(process: psutil.Process, cpu_percent_gauge: Gauge, me
 def _update_process_thread_loop(process: psutil.Process, cpu_percent_gauge: Gauge, memory_percent_gauge: Gauge) -> None:
     process.cpu_percent()  # first call always return 0.0
     while True:
-        time.sleep(5)
+        time.sleep(_METRICS_UPDATE_INTERVAL_SECONDS)
         _update_process_thread(process, cpu_percent_gauge, memory_percent_gauge)
 
 
@@ -405,3 +410,49 @@ class TasksMetricsRecorder(TaskServiceListener):
                 time.time() - self._start_times[task_id]
             )
             del self._start_times[task_id]
+
+
+class SimulationMetricsRecorder:
+    """
+    Exports metrics for simulations
+    """
+
+    def __init__(self, registry: CollectorRegistry, job_result_repository: JobResultRepository) -> None:
+        self.job_result_repository = job_result_repository
+        self.simulations_running = Gauge(
+            "simulations_running",
+            "Numbers of running simulations",
+            multiprocess_mode="livemostrecent",
+            registry=registry,
+        )
+
+        self.simulations_events = Counter(
+            "simulations_events",
+            "Count different events",
+            ["worker_id", "event_type"],
+            registry=registry,
+        )
+
+        threading.Thread(target=self._update_gauge_thread_loop, daemon=True).start()
+
+    def _update_gauge_thread(self) -> None:
+        try:
+            with db():
+                count = self.job_result_repository.count_running_jobs()
+                self.simulations_running.set(count)
+        except SQLAlchemyError:
+            logger.warning("Unable to update simulation gauge", exc_info=True)
+
+    def _update_gauge_thread_loop(self) -> None:
+        while True:
+            time.sleep(_METRICS_UPDATE_INTERVAL_SECONDS)
+            self._update_gauge_thread()
+
+    def on_simulation_start(self) -> None:
+        self.simulations_events.labels(WORKER_ID, "launch").inc()
+
+    def on_simulation_end(self, status: JobStatus) -> None:
+        self.simulations_events.labels(WORKER_ID, status).inc()
+
+    def on_simulation_cancel(self) -> None:
+        self.simulations_events.labels(WORKER_ID, "cancel").inc()
