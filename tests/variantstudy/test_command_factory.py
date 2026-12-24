@@ -1873,6 +1873,7 @@ def test_parse_update_model_command(command_factory: CommandFactory) -> None:
     assert new_dto.version == 1
     assert new_dto.args == {"library_id": "my_library", "model": model_conf}
 
+
 def test_parse_create_model_command(command_factory: CommandFactory) -> None:
     model_conf = {
         "id": "my_model",

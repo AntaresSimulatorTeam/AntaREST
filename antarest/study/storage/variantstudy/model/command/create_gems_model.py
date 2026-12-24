@@ -46,10 +46,11 @@ class CreateGemsModel(ICommand):
 
     @override
     def _apply_dao(self, study_dao: StudyDao, listener: ICommandListener | None = None) -> CommandOutput[None]:
-        if study_dao.get_library().id != self.library_id:
+        library = study_dao.get_library()
+        if library is None or library.id != self.library_id:
             raise GemsLibraryNotFound(f"Library {self.library_id} does not exist for study {study_dao.get_study_id()}")
 
-        if any(m.id == self.model.id for m in study_dao.get_library().models):
+        if any(m.id == self.model.id for m in library.models):
             raise GemsModelAlreadyExists(f"Model {self.model.id} already exists in library {self.library_id}")
 
         study_dao.save_model(self.library_id, self.model)
