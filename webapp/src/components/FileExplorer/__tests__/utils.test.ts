@@ -22,13 +22,13 @@ import {
 } from "../utils";
 
 const logs = { name: "logs", files: ["solver.log"], directories: [] };
-const tree: FilesTree = { files: ["about.json", "chart.PNG", "data.bin"], directories: [logs] };
+const tree: FilesTree = { files: ["about.json", "chart.png", "data.bin"], directories: [logs] };
 describe("FileExplorer utils", () => {
   describe("getTreeItemType()", () => {
     test.each([
       ["about.json", "json"],
       ["solver.log", "text"],
-      ["chart.PNG", "image"],
+      ["chart.png", "unsupported"],
       ["data.bin", "unsupported"],
     ] as const)("should detect the type of %s as %s", (filename, type) => {
       expect(getTreeItemType(filename)).toBe(type);

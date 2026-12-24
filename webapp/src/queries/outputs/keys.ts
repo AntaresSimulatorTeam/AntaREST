@@ -28,9 +28,9 @@ export const outputKeys = {
     [...outputKeys.gemsViews({ studyId, outputId }), "matrix", selection] as const,
   materializeGemsViews: (output: OutputParams) =>
     [...outputKeys.gemsViews(output), "materialize"] as const,
-  rawFiles: (output: OutputParams) => [...outputKeys.detail(output), "rawFiles"] as const,
-  rawFileContent: ({ studyId, outputId, path }: OutputFileParams) =>
-    [...outputKeys.detail({ studyId, outputId }), "rawFileContent", path] as const,
+  fileTree: (output: OutputParams) => [...outputKeys.detail(output), "fileTree"] as const,
+  fileContent: ({ studyId, outputId, path }: OutputFileParams) =>
+    [...outputKeys.detail({ studyId, outputId }), "fileContent", path] as const,
   delete: (studyId: Study["id"]) => [...outputKeys.list(studyId), "deleteOutput"] as const,
   archive: (studyId: Study["id"]) => [...outputKeys.list(studyId), "archiveOutput"] as const,
   unarchive: (studyId: Study["id"]) => [...outputKeys.list(studyId), "unarchiveOutput"] as const,

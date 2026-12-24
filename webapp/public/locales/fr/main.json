@@ -865,7 +865,6 @@
   "study.outputs.gems.searchMetrics": "Filtrer les métriques",
   "study.outputs.gems.searchMetricsHint": "Filtrer les métriques par nom ou par unité. Appuyez sur Entrée pour ajouter un autre terme.",
   "study.outputs.gems.noMatchingMetrics": "Aucune métrique ne correspond aux filtres",
-  "study.outputs.gems.filesUnavailable": "Il n’est pas encore possible de parcourir les fichiers de sortie.",
   "study.outputs.gems.mcYear": "Année MC",
   "study.outputs.gems.invalidMatrix": "La matrice de résultats n’a pas le format attendu.",
   "study.outputs.gems.noCategoryViews": "Cette catégorie de résultats ne contient aucune vue.",
