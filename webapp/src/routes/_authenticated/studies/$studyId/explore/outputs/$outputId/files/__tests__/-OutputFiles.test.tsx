@@ -16,9 +16,12 @@ import "../../../-shared/__tests__/setup";
 
 import { outputQueries } from "@/queries/outputs/queries";
 import { getOutputFileContent, getOutputFilesTree } from "@/services/api/studies/outputs/rawFiles";
+import type { JSONEditorProps } from "@/components/JSONEditor";
+import { mockBlob } from "@/tests/mocks/mockBlob";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
+import { downloadFile } from "@/utils/fileUtils";
 import { RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   createOutputTestRouter,
@@ -26,12 +29,13 @@ import {
 } from "../../../-shared/__tests__/createOutputTestRouter";
 import { output } from "../../../-shared/__tests__/fixtures";
 
-vi.mock("@/services/api/studies/outputs/gemsViews", () => ({
-  getGemsViews: vi.fn().mockResolvedValue({ status: "READY", views: [] }),
-}));
 vi.mock("@/services/api/studies/outputs/rawFiles");
+vi.mock("@/utils/fileUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/fileUtils")>()),
+  downloadFile: vi.fn(),
+}));
 vi.mock("@/components/JSONEditor", () => ({
-  default: ({ json, mode }: { json: unknown; mode?: string }) => (
+  default: ({ json, mode }: Pick<JSONEditorProps, "json" | "mode">) => (
     <pre data-mode={mode}>{JSON.stringify(json)}</pre>
   ),
 }));
@@ -42,6 +46,7 @@ const contentByPath: Record<string, string> = {
   "about.json": '{"name":"Winter"}',
   "logs/solver.log": "Solver started",
 };
+const dataBlob = new Blob(["binary data"]);
 
 function openFiles(href = filesPath) {
   const client = createQueryClient();
@@ -57,56 +62,63 @@ describe("OutputFiles", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockBlob();
     vi.mocked(getOutputFilesTree).mockResolvedValue({
       files: ["about.json", "data.bin"],
       directories: [{ name: "logs", files: ["solver.log"], directories: [] }],
     });
     vi.mocked(getOutputFileContent).mockImplementation(({ path }) => {
-      const content = contentByPath[path] ?? "";
-      // jsdom's Blob does not implement `text()`
-      return Promise.resolve(
-        Object.assign(new Blob([content]), { text: () => Promise.resolve(content) }),
-      );
+      if (path === "data.bin") {
+        return Promise.resolve(dataBlob);
+      }
+
+      return Promise.resolve(new Blob([contentByPath[path] ?? ""]));
     });
   });
 
   describe("browsing", () => {
     test("should list the output files and show the content of the selected file", async () => {
-      const { router, user } = openFiles();
+      // The results selection, kept in the URL to restore it when going back to results
+      const resultsSearch = {
+        category: "balance",
+        view: "view_area",
+        location: "area2_node",
+        mcYear: 2,
+      };
+      const { router, user } = openFiles(
+        `${filesPath}?category=balance&view=view_area&location=area2_node&mcYear=2`,
+      );
 
-      // The root folder lists its items next to the tree
-      expect(await screen.findAllByText("about.json")).toHaveLength(2);
+      const tree = await screen.findByRole("tree");
+
       expect(screen.queryByRole("button", { name: "global.delete" })).not.toBeInTheDocument();
       expect(getOutputFilesTree).toHaveBeenCalledWith(
         { studyId, outputId: output.id },
         expect.anything(),
       );
 
-      const [treeItem] = screen.getAllByText("about.json");
-      await user.click(treeItem);
+      await user.click(within(tree).getByText("about.json"));
 
       // Output files are read-only
       expect(await screen.findByText('{"name":"Winter"}')).toHaveAttribute("data-mode", "view");
-      expect(router.state.location.search).toEqual({ path: "about.json" });
+      expect(router.state.location.search).toEqual({ ...resultsSearch, path: "about.json" });
     });
 
     test("should open a nested file from the URL with its parent folder expanded", async () => {
       openFiles(`${filesPath}?path=logs%2Fsolver.log`);
 
       expect(await screen.findByText("Solver started")).toBeVisible();
-      // Query the tree items by text: jsdom fails to match selectors on ids containing "/"
-      const [solverItem] = screen.getAllByText("solver.log");
 
-      expect(screen.getByText("logs").closest("li")).toHaveAttribute("aria-expanded", "true");
-      expect(solverItem.closest(".MuiTreeItem-content")).toHaveClass("Mui-selected");
+      const tree = screen.getByRole("tree");
+      const treeItem = (name: string) => within(tree).getByText(name).closest('[role="treeitem"]');
+
+      expect(treeItem("logs")).toHaveAttribute("aria-expanded", "true");
+      expect(treeItem("solver.log")).toHaveAttribute("aria-checked", "true");
     });
   });
 
   describe("download", () => {
     test("should not read unsupported files until they are downloaded", async () => {
-      // jsdom does not implement object URLs, used by `downloadFile`
-      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-      Object.assign(URL, { createObjectURL: vi.fn(() => "blob:data"), revokeObjectURL: vi.fn() });
       const { user } = openFiles(`${filesPath}?path=data.bin`);
 
       expect(await screen.findByText("study.fileExplorer.file.unsupported")).toBeVisible();
@@ -118,6 +130,13 @@ describe("OutputFiles", () => {
         { studyId, outputId: output.id, path: "data.bin" },
         expect.anything(),
       );
+      expect(downloadFile).toHaveBeenCalledTimes(1);
+
+      const [content, fileName] = vi.mocked(downloadFile).mock.calls[0];
+
+      // The downloaded content is the one read from the server
+      expect(content).toBe(dataBlob);
+      expect(fileName).toBe("data.bin");
     });
   });
 });

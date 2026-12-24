@@ -22,7 +22,6 @@ import { useTranslation } from "react-i18next";
 import type { FileExplorerHandlers } from "../types";
 import type { TreeItemInfo } from "../utils";
 import FolderViewer from "./FolderViewer";
-import ImageViewer from "./ImageViewer";
 import JsonViewer from "./JsonViewer";
 import TextViewer from "./TextViewer";
 import UnsupportedViewer from "./UnsupportedViewer";
@@ -77,8 +76,6 @@ function FileViewer({
         return <JsonViewer {...viewerProps} />;
       case "text":
         return <TextViewer {...viewerProps} />;
-      case "image":
-        return <ImageViewer {...viewerProps} />;
       case "unsupported":
         return <UnsupportedViewer {...viewerProps} />;
     }

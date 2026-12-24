@@ -15,6 +15,7 @@
 import DialogProvider from "@/components/dialogs/DialogProvider";
 import type { JSONEditorProps } from "@/components/JSONEditor";
 import type { FilesTree } from "@/services/api/files/types";
+import { mockBlob } from "@/tests/mocks/mockBlob";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
@@ -51,27 +52,14 @@ vi.mock("@/components/JSONEditor", () => ({
 }));
 
 const tree: FilesTree = {
-  files: ["config.json", "chart.svg", "photo.png"],
+  files: ["config.json"],
   directories: [{ name: "docs", files: ["readme.txt"], directories: [] }],
 };
 
 let jsonContent = '{"a":1}';
-const svgContent = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1" /></svg>';
-const pngBlob = new Blob(["png"]);
-
-function createTextBlob(content: string) {
-  // jsdom's Blob does not implement `text()`
-  return Object.assign(new Blob([content]), { text: () => Promise.resolve(content) });
-}
 
 function getFileContent(path: string) {
-  const contentByPath: Record<string, Blob> = {
-    "config.json": createTextBlob(jsonContent),
-    "chart.svg": createTextBlob(svgContent),
-    "photo.png": pngBlob,
-  };
-
-  return Promise.resolve(contentByPath[path] ?? createTextBlob("Hello"));
+  return Promise.resolve(new Blob([path === "config.json" ? jsonContent : "Hello"]));
 }
 
 type EditionProps = Pick<FileExplorerProps, "onSaveFile" | "onDelete" | "renderActions">;
@@ -127,6 +115,7 @@ function renderExplorer(href: string, props: EditionProps = {}) {
 
 describe("FileExplorer", () => {
   beforeEach(() => {
+    mockBlob();
     jsonContent = '{"a":1}';
   });
 
@@ -155,40 +144,6 @@ describe("FileExplorer", () => {
       expect(await screen.findByText("Hello")).toBeVisible();
       expect(screen.queryByRole("textbox", { name: "readme.txt" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "global.save" })).not.toBeInTheDocument();
-    });
-  });
-
-  describe("images", () => {
-    const { createObjectURL, revokeObjectURL } = URL;
-
-    // After all tests, as the rendered images still revoke their URL on unmount
-    afterAll(() => {
-      Object.assign(URL, { createObjectURL, revokeObjectURL });
-    });
-
-    // jsdom does not implement object URLs: keep the Blob given to the image
-    function mockObjectURL() {
-      const createObjectURLMock = vi.fn((_blob: Blob) => "blob:image");
-      Object.assign(URL, { createObjectURL: createObjectURLMock, revokeObjectURL: vi.fn() });
-      return createObjectURLMock;
-    }
-
-    test("should display SVG files with a data URL, which cannot access the app", async () => {
-      renderExplorer("/?path=chart.svg");
-
-      expect(await screen.findByRole("img", { name: "chart.svg" })).toHaveAttribute(
-        "src",
-        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`,
-      );
-    });
-
-    test("should display other images with the Blob read from the server", async () => {
-      const createObjectURLMock = mockObjectURL();
-      renderExplorer("/?path=photo.png");
-
-      expect(await screen.findByRole("img", { name: "photo.png" })).toBeVisible();
-      // The Blob read from the server is used as is
-      expect(createObjectURLMock.mock.calls[0][0]).toBe(pngBlob);
     });
   });
 
