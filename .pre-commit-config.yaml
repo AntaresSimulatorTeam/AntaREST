@@ -4,7 +4,7 @@ repos:
     -   id: ty
         name: Run ty
         entry: ty
-        args: ["check", "--error-on-warning"]
+        args: ["check"]
         language: system
         files: ^(antarest|tests)/
         types: [python]

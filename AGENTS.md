@@ -22,7 +22,7 @@ uv run pytest -n auto                     # full test suite (parallel)
 uv run pytest tests/study/test_x.py::test_name   # a single test
 uv run ruff check antarest/ tests/ --fix  # lint + autofix
 uv run ruff format antarest/ tests/       # format (line-length 120, double quotes)
-uv run ty check --error-on-warning        # type check (config in pyproject.toml)
+uv run ty check                           # type check (config in pyproject.toml)
 ```
 
 Frontend (run from `webapp/`):

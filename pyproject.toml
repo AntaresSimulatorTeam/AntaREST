@@ -111,6 +111,9 @@ exclude = [
     "antarest/desktop/win10toast/**",
 ]
 
+[tool.ty.terminal]
+error-on-warning = true
+
 [tool.ty.rules]
 missing-override-decorator = "error"
 missing-type-argument = "error"

@@ -114,21 +114,6 @@ class MountPointDTO(AntaresBaseModel):
 
 
 class FileInfoDTO(AntaresBaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        json_schema_extra={
-            "example": {
-                "path": "/path/to/workspaces/internal_studies/5a503c20-24a3-4734-9cf8-89565c9db5ec/study.antares",
-                "file_type": "file",
-                "file_count": 1,
-                "size_bytes": 126,
-                "created": "2023-12-07T17:59:43",
-                "modified": "2023-12-07T17:59:43",
-                "accessed": "2024-01-11T17:54:09",
-                "message": "OK",
-            },
-        },
-    )
     """
     File information of a file or directory.
 
@@ -144,6 +129,22 @@ class FileInfoDTO(AntaresBaseModel):
     - `accessed`: last access date of the file or directory (local time).
     - `message`: a message describing the status of the file.
     """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "path": "/path/to/workspaces/internal_studies/5a503c20-24a3-4734-9cf8-89565c9db5ec/study.antares",
+                "file_type": "file",
+                "file_count": 1,
+                "size_bytes": 126,
+                "created": "2023-12-07T17:59:43",
+                "modified": "2023-12-07T17:59:43",
+                "accessed": "2024-01-11T17:54:09",
+                "message": "OK",
+            },
+        },
+    )
 
     path: Path = Field(description="Full path of the file or directory in Antares Web Server")
     file_type: str = Field(description="Type of the file or directory")

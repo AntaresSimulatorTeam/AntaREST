@@ -24,7 +24,7 @@ printf "%s======\n" "$grn"
 printf " ty"
 printf "\n======\n %s \n" "$end"
 
-uv run ty check --error-on-warning
+uv run ty check
 
 printf "\n"
 

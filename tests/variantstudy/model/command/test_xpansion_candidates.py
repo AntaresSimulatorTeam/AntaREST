@@ -191,6 +191,16 @@ max-units = 7
         with pytest.raises(WrongLinkFormatError, match="The link must be in the format 'area1 - area2'"):
             XpansionCandidate.model_validate({"name": "cdt_1", "link": "fake link"})
 
+        with pytest.raises(WrongLinkFormatError, match="The link must be in the format 'area1 - area2'"):
+            XpansionCandidate.model_validate(
+                {"name": "cdt_1", "link": {"area_from": "be", "area_to": "at"}, "annual_cost_per_mw": 12}
+            )
+
+        reversed_link = XpansionCandidate(
+            name="cdt_1", link=XpansionLink(area_from="be", area_to="at"), annual_cost_per_mw=12
+        )
+        assert reversed_link.link == XpansionLink(area_from="at", area_to="be")
+
         # Create a candidate on a fake area
         cdt = XpansionCandidateCreation(
             name="cdt_1", link=XpansionLink(area_from="fake", area_to="link"), annual_cost_per_mw=12, max_investment=100

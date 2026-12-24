@@ -10,9 +10,9 @@
 #
 # This file is part of the Antares project.
 from collections import Counter
-from typing import Annotated, TypeAlias
+from typing import Annotated, Self, TypeAlias
 
-from pydantic import BeforeValidator, Field, PlainSerializer, field_validator
+from pydantic import BeforeValidator, Field, PlainSerializer, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 from antarest.core.exceptions import (
@@ -177,14 +177,19 @@ class XpansionLink(AntaresBaseModel):
     area_from: str
     area_to: str
 
+    @model_validator(mode="after")
+    def _sort_areas(self) -> Self:
+        self.area_from, self.area_to = sorted((self.area_from, self.area_to))
+        return self
+
     def serialize(self) -> str:
         return f"{self.area_from} - {self.area_to}"
 
 
-def split_areas(x: str | XpansionLink | dict[str, str]) -> XpansionLink | dict[str, str]:
-    if isinstance(x, (XpansionLink, dict)):
+def split_areas(x: object) -> XpansionLink | dict[str, str]:
+    if isinstance(x, XpansionLink):
         return x
-    if " - " not in x:
+    if not isinstance(x, str) or " - " not in x:
         raise WrongLinkFormatError(f"The link must be in the format 'area1 - area2'. Currently: {x}")
     area_list = sorted(x.split(" - "))
     return {"area_from": area_list[0], "area_to": area_list[1]}
