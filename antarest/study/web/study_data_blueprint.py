@@ -76,6 +76,7 @@ from antarest.study.business.model.district_model import (
     DistrictDTO,
     DistrictUpdate,
 )
+from antarest.study.business.model.gems.library import GemsModel
 from antarest.study.business.model.gems.scenario_builder import (
     GemsScBuilderMappings,
     GemsScenarioBuilder,
@@ -2539,5 +2540,35 @@ def create_study_data_routes() -> APIRouter:
         study_service.gems_system_manager.set_component_matrix(
             study_interface, component_id, parameter_id, time_dependent, scenario_dependent, matrix
         )
+
+    @bp.get(
+        "/studies/{uuid}/libraries/{library_id}/models/{model_id}",
+        summary="Fetches a GEMS model (parameters, variables, ports, constraints...) of a given library",
+    )
+    def get_gems_model(study_service: StudyServiceDep, uuid: UuidStr, library_id: str, model_id: str) -> GemsModel:
+        study = study_service.check_study_access(uuid, StudyPermissionType.READ)
+        study_interface = study_service.get_study_interface(study)
+        return study_service.gems_library_manager.get_model(study_interface, library_id, model_id)
+
+    @bp.put(
+        "/studies/{uuid}/libraries/{library_id}/models",
+        summary="Edits a GEMS model (parameters, variables, ports, constraints...) of a given library",
+    )
+    def edit_gems_model(study_service: StudyServiceDep, uuid: UuidStr, library_id: str, model: GemsModel) -> GemsModel:
+
+        study = study_service.check_study_access(uuid, StudyPermissionType.WRITE)
+        study_interface = study_service.get_study_interface(study)
+        return study_service.gems_library_manager.edit_model(study_interface, library_id, model)
+
+    @bp.post(
+        "/studies/{uuid}/libraries/{library_id}/models",
+        summary="Creates a GEMS model (parameters, variables, ports, constraints...) inside a given library",
+    )
+    def create_gems_model(
+        study_service: StudyServiceDep, uuid: UuidStr, library_id: str, model: GemsModel
+    ) -> GemsModel:
+        study = study_service.check_study_access(uuid, StudyPermissionType.WRITE)
+        study_interface = study_service.get_study_interface(study)
+        return study_service.gems_library_manager.create_model(study_interface, library_id, model)
 
     return bp
