@@ -12,10 +12,11 @@
  * This file is part of the Antares project.
  */
 
-import EmptyView from "@/components/page/EmptyView";
-import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
-import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import FileExplorer from "@/components/FileExplorer";
+import { outputQueries } from "@/queries/outputs/queries";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, linkOptions } from "@tanstack/react-router";
+import type { GemsOutputSearch } from "../-searchParams";
 
 export const Route = createFileRoute(
   "/_authenticated/studies/$studyId/explore/outputs/$outputId/files/",
@@ -24,14 +25,26 @@ export const Route = createFileRoute(
 });
 
 function OutputFiles() {
-  const { t } = useTranslation();
+  const params = Route.useParams();
+  const { path } = Route.useSearch();
+  const treeQuery = useQuery(outputQueries.fileTree(params));
 
-  ////////////////////////////////////////////////////////////////
-  // JSX
-  ////////////////////////////////////////////////////////////////
-
-  // TODO: Mount the output file browser here with the study and output IDs from Route.useParams().
   return (
-    <EmptyView icon={FolderOpenOutlinedIcon} title={t("study.outputs.gems.filesUnavailable")} />
+    <FileExplorer
+      splitId="output-files"
+      treeQuery={treeQuery}
+      selectedPath={path}
+      getItemLinkOptions={(itemPath) =>
+        linkOptions({
+          to: "/studies/$studyId/explore/outputs/$outputId/files",
+          params,
+          // Keep the results selection, to restore it when going back to results
+          search: (prev: GemsOutputSearch) => ({ ...prev, path: itemPath || undefined }),
+        })
+      }
+      getFileContentQueryOptions={(itemPath) =>
+        outputQueries.fileContent({ ...params, path: itemPath })
+      }
+    />
   );
 }

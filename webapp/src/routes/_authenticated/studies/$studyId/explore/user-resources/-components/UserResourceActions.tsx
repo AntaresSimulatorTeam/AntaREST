@@ -64,10 +64,6 @@ function UserResourceActions({ studyId, item }: Props) {
   // JSX
   ////////////////////////////////////////////////////////////////
 
-  if (item.type === "image") {
-    return null;
-  }
-
   if (!folder) {
     const extension = getFileExtension(item.path);
 
@@ -75,13 +71,8 @@ function UserResourceActions({ studyId, item }: Props) {
       <UploadFileButton
         upload={createOrReplaceFile.mutateAsync}
         path={item.path}
-        accept={
-          item.type === "json"
-            ? { "application/json": [".json"] }
-            : item.type === "text"
-              ? { "*/*": [`.${extension}`] }
-              : undefined
-        }
+        // A file can only be replaced by a file of the same type
+        accept={extension ? { "*/*": [`.${extension}`] } : undefined}
       />
     );
   }

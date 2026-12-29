@@ -18,7 +18,6 @@ import type { SvgIconComponent } from "@mui/icons-material";
 import BlockIcon from "@mui/icons-material/Block";
 import DataObjectIcon from "@mui/icons-material/DataObject";
 import FolderIcon from "@mui/icons-material/Folder";
-import ImageIcon from "@mui/icons-material/Image";
 import TextSnippetIcon from "@mui/icons-material/TextSnippet";
 
 ////////////////////////////////////////////////////////////////
@@ -27,7 +26,7 @@ import TextSnippetIcon from "@mui/icons-material/TextSnippet";
 
 export type TreeItemData = FolderTree | string;
 
-export type TreeItemType = "json" | "text" | "image" | "folder" | "unsupported";
+export type TreeItemType = "json" | "text" | "folder" | "unsupported";
 
 export interface TreeItemInfo {
   type: TreeItemType;
@@ -56,12 +55,9 @@ const SUPPORTED_TEXT_EXTENSIONS = [
   "json",
 ] as const;
 
-const SUPPORTED_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "svg"] as const;
-
 const iconByTreeItemType: Record<TreeItemType, SvgIconComponent> = {
   json: DataObjectIcon,
   text: TextSnippetIcon,
-  image: ImageIcon,
   folder: FolderIcon,
   unsupported: BlockIcon,
 } as const;
@@ -108,10 +104,6 @@ export function getTreeItemType(treeItem: TreeItemData): TreeItemType {
       return "json";
     }
     return "text";
-  }
-
-  if (SUPPORTED_IMAGE_EXTENSIONS.some((ext) => fileExtension === ext.toLowerCase())) {
-    return "image";
   }
 
   return "unsupported";

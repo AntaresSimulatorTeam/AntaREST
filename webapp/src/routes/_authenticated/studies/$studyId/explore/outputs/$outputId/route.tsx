@@ -13,6 +13,7 @@
  */
 
 import { isQueryListItemOptimistic } from "@/queries/utils";
+import { buildKey } from "@/utils/reactUtils";
 import { createFileRoute, Navigate, useMatch } from "@tanstack/react-router";
 import GemsOutput from "./-components/GemsOutput";
 import LegacyOutput from "./-components/LegacyOutput";
@@ -26,8 +27,9 @@ export const Route = createFileRoute("/_authenticated/studies/$studyId/explore/o
 });
 
 function OutputViewer() {
-  const { studyId, outputId } = Route.useParams();
-  const output = useOutput({ studyId, outputId });
+  const params = Route.useParams();
+  const { studyId } = params;
+  const output = useOutput(params);
 
   const showFiles = !!useMatch({
     from: "/_authenticated/studies/$studyId/explore/outputs/$outputId/files/",
@@ -44,28 +46,17 @@ function OutputViewer() {
 
   if (output.outputType === "GEMS_VIEWS") {
     return (
-      <GemsOutput
-        key={`${studyId}/${output.id}`}
-        studyId={studyId}
-        output={output}
-        showFiles={showFiles}
-      />
+      <GemsOutput key={buildKey(params)} studyId={studyId} output={output} showFiles={showFiles} />
     );
   }
 
   if (showFiles) {
-    return (
-      <Navigate
-        to="/studies/$studyId/explore/outputs/$outputId"
-        params={{ studyId, outputId }}
-        replace
-      />
-    );
+    return <Navigate to="/studies/$studyId/explore/outputs/$outputId" params={params} replace />;
   }
 
   return (
     <OutputWorkspace studyId={studyId} outputName={output.name || output.id}>
-      <LegacyOutput key={`${studyId}/${output.id}`} studyId={studyId} output={output} />
+      <LegacyOutput key={buildKey(params)} studyId={studyId} output={output} />
     </OutputWorkspace>
   );
 }

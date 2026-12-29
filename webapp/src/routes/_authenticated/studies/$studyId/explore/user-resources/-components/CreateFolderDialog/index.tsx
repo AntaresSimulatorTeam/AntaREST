@@ -39,7 +39,7 @@ type DefaultValues = typeof defaultValues;
 
 function CreateFolderDialog({ open, onCancel, studyId, currentPath, currentFolder }: Props) {
   const { t } = useTranslation();
-  const { mutateAsync: createFolder } = useCreateUserResourceFolder({ studyId });
+  const createFolder = useCreateUserResourceFolder({ studyId });
   const navigate = useNavigate();
 
   ////////////////////////////////////////////////////////////////
@@ -83,7 +83,7 @@ function CreateFolderDialog({ open, onCancel, studyId, currentPath, currentFolde
 
   const handleSubmit = ({ values: { folder } }: SubmitHandlerPlus<DefaultValues>) => {
     // Resolves once the tree is reloaded, so the new folder can be opened
-    return createFolder({ path: toPath(folder) });
+    return createFolder.mutateAsync({ path: toPath(folder) });
   };
 
   const handleSubmitSuccessful = ({

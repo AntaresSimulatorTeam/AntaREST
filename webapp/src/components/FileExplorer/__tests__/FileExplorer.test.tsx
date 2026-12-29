@@ -12,7 +12,10 @@
  * This file is part of the Antares project.
  */
 
+import DialogProvider from "@/components/dialogs/DialogProvider";
+import type { JSONEditorProps } from "@/components/JSONEditor";
 import type { FilesTree } from "@/services/api/files/types";
+import { mockBlob } from "@/tests/mocks/mockBlob";
 import { createQueryClient, createQueryWrapper } from "@/tests/queryUtils";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
@@ -26,8 +29,6 @@ import {
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useImperativeHandle } from "react";
-import DialogProvider from "@/components/dialogs/DialogProvider";
-import type { JSONEditorProps } from "@/components/JSONEditor";
 import FileExplorer, { type FileExplorerProps } from "..";
 
 vi.mock("@/components/JSONEditor", () => ({
@@ -58,11 +59,7 @@ const tree: FilesTree = {
 let jsonContent = '{"a":1}';
 
 function getFileContent(path: string) {
-  const content = path === "config.json" ? jsonContent : "Hello";
-  // jsdom's Blob does not implement `text()`
-  return Promise.resolve(
-    Object.assign(new Blob([content]), { text: () => Promise.resolve(content) }),
-  );
+  return Promise.resolve(new Blob([path === "config.json" ? jsonContent : "Hello"]));
 }
 
 type EditionProps = Pick<FileExplorerProps, "onSaveFile" | "onDelete" | "renderActions">;
@@ -118,6 +115,7 @@ function renderExplorer(href: string, props: EditionProps = {}) {
 
 describe("FileExplorer", () => {
   beforeEach(() => {
+    mockBlob();
     jsonContent = '{"a":1}';
   });
 

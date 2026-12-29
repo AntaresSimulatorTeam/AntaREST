@@ -47,6 +47,10 @@ import { output } from "../../../../-shared/__tests__/fixtures";
 
 vi.mock("@/services/api/studies/outputs/gemsViews");
 vi.mock("@/services/api/tasks");
+vi.mock("@/services/api/studies/outputs/rawFiles", () => ({
+  getOutputFilesTree: vi.fn().mockResolvedValue({ files: [], directories: [] }),
+  getOutputFileContent: vi.fn(),
+}));
 
 let editor: DataEditorProps;
 
@@ -103,6 +107,12 @@ function requestError(status: number, description: string) {
   return Object.assign(new AxiosError(`Request failed with status code ${status}`), {
     response: { status, data: { description } },
   });
+}
+
+// Waits for the Files view, using the Matrix link that only shows there.
+// The files content is not checked: it belongs to `FileExplorer` and is not tested here.
+function findFilesView() {
+  return screen.findByRole("link", { name: "global.matrix" });
 }
 
 function openWorkspace(href = outputPath, nbYears = 2) {
@@ -172,7 +182,7 @@ test.each([
 
     await screen.findByRole("button", { name: "global.retry" });
     await user.click(screen.getByRole("link", { name: "global.files" }));
-    await screen.findByRole("link", { name: "global.matrix" });
+    await findFilesView();
     await act(() => router.navigate({ to: "/studies/$studyId/explore/outputs/$outputId", params }));
 
     expect(await screen.findByRole("button", { name: "study.outputs.gems.prepare" })).toBeVisible();
@@ -190,7 +200,7 @@ test("keeps the selection if metadata refresh fails on return from Files", async
 
   await user.click(screen.getByRole("link", { name: "global.files" }));
 
-  expect(await screen.findByText("study.outputs.gems.filesUnavailable")).toBeVisible();
+  expect(await findFilesView()).toBeVisible();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 
   vi.mocked(getGemsViews).mockRejectedValueOnce(requestError(400, "Output is archived"));
@@ -210,7 +220,7 @@ test("keeps the selection if metadata refresh fails on return from Files", async
 
   act(() => router.history.forward());
 
-  expect(await screen.findByText("study.outputs.gems.filesUnavailable")).toBeVisible();
+  expect(await findFilesView()).toBeVisible();
 });
 
 test("opens a copied Files URL with its result selection intact", async () => {
@@ -226,7 +236,7 @@ test("opens a copied Files URL with its result selection intact", async () => {
   await user.clear(year);
   await user.type(year, "2{Enter}");
   await user.click(screen.getByRole("link", { name: "global.files" }));
-  await screen.findByText("study.outputs.gems.filesUnavailable");
+  await findFilesView();
 
   const copiedUrl = router.history.location.href;
 
@@ -672,7 +682,7 @@ test("returning from Files keeps Prepare pending and picks up results completed 
   expect(await screen.findByText("study.outputs.gems.preparing")).toBeVisible();
 
   await user.click(screen.getByRole("link", { name: "global.files" }));
-  await screen.findByText("study.outputs.gems.filesUnavailable");
+  await findFilesView();
   vi.mocked(getGemsViews).mockResolvedValue(ready);
   await act(() => post.resolve(completedTask.id));
   await user.click(screen.getByRole("link", { name: "global.matrix" }));
@@ -746,7 +756,7 @@ test.each([
     await screen.findByText("study.outputs.gems.preparing");
     await act(() => client.invalidateQueries(metadata));
     await user.click(screen.getByRole("link", { name: "global.files" }));
-    await screen.findByText("study.outputs.gems.filesUnavailable");
+    await findFilesView();
 
     await act(() => finalPoll.resolve(task));
     await user.click(screen.getByRole("link", { name: "global.matrix" }));

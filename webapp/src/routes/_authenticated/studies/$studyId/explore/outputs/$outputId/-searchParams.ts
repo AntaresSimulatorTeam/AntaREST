@@ -27,6 +27,8 @@ export const searchSchema = z.object({
   location: selectionId,
   aggregation: selectionId,
   mcYear: z.int().positive().optional().catch(undefined),
+  // File path within the output, used for the file explorer
+  path: z.string().min(1).optional().catch(undefined),
 });
 
 export type GemsOutputSearch = z.infer<typeof searchSchema>;
