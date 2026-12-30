@@ -27,6 +27,7 @@ from antarest.core.jwt import DEFAULT_ADMIN_USER
 from antarest.core.tasks.service import TaskJobService
 from antarest.core.utils.archives import archive_dir
 from antarest.core.utils.fastapi_sqlalchemy import db
+from antarest.launcher.adapters.local_launcher.local_launcher import LocalLauncher
 from antarest.login.utils import current_user_context
 from antarest.main import (
     base_fastapi_app,
@@ -153,10 +154,22 @@ def app_and_services(
         yield app, services
     finally:
         if services is not None:
+            if services.launcher is not None:
+                local_launchers = [
+                    launcher for launcher in services.launcher.launchers.values() if isinstance(launcher, LocalLauncher)
+                ]
+                if any(launcher.submitted_jobs for launcher in local_launchers):
+                    wait_for(
+                        lambda: all(not launcher.submitted_jobs for launcher in local_launchers),
+                        timeout=10,
+                        sleep_time=0.05,
+                    )
+                for launcher in local_launchers:
+                    launcher.log_tail_manager.tracked_logs.clear()
             services.watcher.stop()
-            services.event_bus.stop()
             if isinstance(services.task_service, TaskJobService):
                 services.task_service.threadpool.shutdown(wait=True)
+            services.event_bus.stop()
         engine.dispose()
 
 

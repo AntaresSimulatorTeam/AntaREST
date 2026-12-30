@@ -150,7 +150,9 @@ class PostgresRedisBackend(IntegrationBackend):
             redis_container.start()
             self._redis_container = redis_container
 
-            self._base_url = make_url(pg.get_connection_url())
+            self._base_url = make_url(pg.get_connection_url()).update_query_dict(
+                {"gssencmode": "disable", "sslmode": "disable"}
+            )
             self._admin_engine = create_engine(
                 self._base_url,
                 isolation_level="AUTOCOMMIT",
