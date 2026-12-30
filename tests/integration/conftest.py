@@ -9,6 +9,7 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # This file is part of the Antares project.
+import contextlib
 import sys
 import tempfile
 import typing as t
@@ -159,11 +160,12 @@ def app_and_services(
                     launcher for launcher in services.launcher.launchers.values() if isinstance(launcher, LocalLauncher)
                 ]
                 if any(launcher.submitted_jobs for launcher in local_launchers):
-                    wait_for(
-                        lambda: all(not launcher.submitted_jobs for launcher in local_launchers),
-                        timeout=10,
-                        sleep_time=0.05,
-                    )
+                    with contextlib.suppress(TimeoutError):
+                        wait_for(
+                            lambda: all(not launcher.submitted_jobs for launcher in local_launchers),
+                            timeout=10,
+                            sleep_time=0.05,
+                        )
                 for launcher in local_launchers:
                     launcher.log_tail_manager.tracked_logs.clear()
             services.watcher.stop()

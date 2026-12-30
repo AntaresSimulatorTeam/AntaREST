@@ -10,8 +10,6 @@
 #
 # This file is part of the Antares project.
 
-import sys
-
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.engine.base import Engine
@@ -31,6 +29,7 @@ from antarest.login.model import (
     init_admin_user,
 )
 from antarest.service_creator import SESSION_ARGS
+from tests.integration.backends import use_testcontainers
 
 TEST_ADMIN_PASS_WORD = "test"
 
@@ -80,10 +79,14 @@ class TestInitAdminUser:
             session.commit()
         init_admin_user(db_engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
 
-    @pytest.mark.skipif(sys.platform != "linux", reason="PostgreSQL testcontainer runs on Linux")
-    def test_init_admin_user_synchronizes_postgresql_sequence(self) -> None:
+    def test_init_admin_user_synchronizes_postgresql_sequence(self, request: pytest.FixtureRequest) -> None:
+        if not use_testcontainers(request.config):
+            pytest.skip("PostgreSQL testcontainer runs on Linux unless --sqlite is set")
         with PostgresContainer("postgres:14") as postgres:
-            engine = create_engine(postgres.get_connection_url())
+            engine = create_engine(
+                postgres.get_connection_url(),
+                connect_args={"gssencmode": "disable", "sslmode": "disable"},
+            )
             try:
                 Base.metadata.create_all(engine)
                 init_admin_user(engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
@@ -95,7 +98,6 @@ class TestInitAdminUser:
                     session.commit()
                     assert second_user.id == 2
 
-                # Re-running init_admin_user must not move identity_id_seq backwards.
                 init_admin_user(engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
 
                 with make_session() as session:

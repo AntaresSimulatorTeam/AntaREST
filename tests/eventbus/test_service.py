@@ -20,7 +20,7 @@ from antarest.core.interfaces.eventbus import Event, EventType
 from antarest.core.model import PermissionInfo, PublicMode
 from antarest.eventbus.business.local_eventbus import LocalEventBus
 from antarest.eventbus.main import build_eventbus
-from antarest.eventbus.service import EVENT_LOOP_REST_TIME, EventBusService
+from antarest.eventbus.service import EventBusService
 from tests.helpers import auto_retry_assert
 
 
@@ -103,20 +103,20 @@ def test_stop_wakes_loop_and_closes_backend() -> None:
             self.close_count += 1
 
     backend = TrackingBackend()
-    event_bus = EventBusService(backend, autostart=True)
-    thread = event_bus._thread
-    assert thread is not None
-    auto_retry_assert(lambda: event_bus._async_stop is not None, timeout=2)
+    with patch("antarest.eventbus.service.EVENT_LOOP_REST_TIME", 5.0):
+        event_bus = EventBusService(backend, autostart=True)
+        thread = event_bus._thread
+        assert thread is not None
+        auto_retry_assert(lambda: event_bus._async_stop is not None, timeout=2)
 
-    start = time.monotonic()
-    event_bus.stop()
-    elapsed = time.monotonic() - start
+        start = time.monotonic()
+        event_bus.stop()
+        elapsed = time.monotonic() - start
 
     assert not thread.is_alive()
-    assert elapsed < EVENT_LOOP_REST_TIME / 2
+    assert elapsed < 1.0
     assert backend.close_count == 1
 
-    # Calling stop a second time is safe and idempotent.
     event_bus.stop()
     assert backend.close_count == 2
 
