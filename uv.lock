@@ -156,6 +156,7 @@ windows = [
 [package.dev-dependencies]
 dev = [
     { name = "celery-types" },
+    { name = "complexipy" },
     { name = "jinja2" },
     { name = "mypy" },
     { name = "pandas-stubs" },
@@ -233,6 +234,7 @@ provides-extras = ["desktop", "windows", "doc"]
 [package.metadata.requires-dev]
 dev = [
     { name = "celery-types", specifier = "~=0.26.0" },
+    { name = "complexipy", specifier = "~=9.0.0" },
     { name = "jinja2", specifier = "~=3.1.3" },
     { name = "mypy", specifier = "~=2.4.1" },
     { name = "pandas-stubs", specifier = "~=2.3.3" },
@@ -583,6 +585,36 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d8/53/6f443c9a4a8358a93a6792e2acffb9d9d5cb0a5cfd8802644b7b1c9a02e4/colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44", size = 27697, upload-time = "2022-10-25T02:36:22.414Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
+]
+
+[[package]]
+name = "complexipy"
+version = "9.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/08/4a/51c78b5d6264942ed8ea6f101487b6004891f24953b3004939fd83341b77/complexipy-9.0.0.tar.gz", hash = "sha256:bd4a1f6a109158c334c504eaefb3193d614bd0853034b9c3485f3fcf1ead1fb3", size = 285202, upload-time = "2026-11-13T00:03:21.798Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/15/fcc5f9d76d52c9c63cf3ad1d2443dfe76b0f9709e9eefab64b36cfc4369b/complexipy-9.0.0-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:a6b15cb81aef23df427a8f9822a6eb824e07ea56112a3896a9d297400d948dcb", size = 4740228, upload-time = "2026-11-13T00:01:31.656Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/2b/cc5e36225479e271145b85c42123c67d74cb7c6677764b6dae35ec93883e/complexipy-9.0.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:334fa157415fdbb8334fc21c120b326391ed30e344353177bf48bde983f0a7c1", size = 4630720, upload-time = "2026-11-13T00:01:33.216Z" },
+    { url = "https://files.pythonhosted.org/packages/67/40/056a863ee15365e2ff48c69ff1144d905fcdf42752b9b5b601c877e92f9e/complexipy-9.0.0-cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:7b2e0ea0a57acd531bcec0313945eb46274c64558f5546f07cadf1033de21264", size = 5003934, upload-time = "2026-11-13T00:01:34.817Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/4c/f7d5824a38999558a33f897924ecbeffcfd872adc84314123493c881a382/complexipy-9.0.0-cp314-cp314-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:96d05ee0ce7683ebbaf3c6dfe28e18656b8fcb75569f707814d76ad45d47dd01", size = 4899869, upload-time = "2026-11-13T00:01:36.746Z" },
+    { url = "https://files.pythonhosted.org/packages/39/45/48fad4e7f3b9132281c57fa8d3031cde56b9dedc4451c974141959c20bc7/complexipy-9.0.0-cp314-cp314-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:b670fde53a1fe5a6023f41e644e472e33467f3fea5ec59576988e64e80fae761", size = 5418284, upload-time = "2026-11-13T00:01:38.289Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/44/2db4ae9942462e6e99b1440ceadd96e139d0cc262d1837f23e40a1ec9625/complexipy-9.0.0-cp314-cp314-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:e568d0af103743522d0b6a69c86bd4d5ea7682d5cee74a1d4ef451fc4bead8e0", size = 5643043, upload-time = "2026-11-13T00:01:40.28Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/d6/9a542f8924461823ce26349fb867fc54fa99adc52cda09383526fe130be2/complexipy-9.0.0-cp314-cp314-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:2d9df1199625e8cb9725d4ba104e5cd4ec8ea946a54efda736b84f0f55c549cf", size = 5136905, upload-time = "2026-11-13T00:01:42.428Z" },
+    { url = "https://files.pythonhosted.org/packages/62/73/2ae82fb29fda3132f85aecf2720423276eac8b4b58526d77e31496828ede/complexipy-9.0.0-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:b634845633e560f8d9cc7cab0680f0c3b8dc959e18d563ef228284d4206a2811", size = 5041510, upload-time = "2026-11-13T00:01:44.1Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/60/762eeb2e4c9c278d1a9bedc5c69b54b008c87d5f5bb6a485594cb09fcadf/complexipy-9.0.0-cp314-cp314-manylinux_2_31_riscv64.whl", hash = "sha256:77a2ed19afecc01a4c44f1b6c63d15567928d522cab5c0971362ff19fe9f38bc", size = 5014408, upload-time = "2026-11-13T00:01:45.712Z" },
+    { url = "https://files.pythonhosted.org/packages/79/c3/4def1a5e7d9d7a97c6887f74a406bac6bac541d7019195b5616b0277ddbb/complexipy-9.0.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:f5808116c73845a7459b60cc470fde40415343f6ea17bf728c6d68eda0a6b4c4", size = 5246318, upload-time = "2026-11-13T00:01:47.339Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/66/50deceaaed0bde8c07afddeb8724dac469c111aabbffd6a8d7bc5bf23fb7/complexipy-9.0.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:91ce323f895b93d1fe171282d4077a0db3e279d9e7d993c2035af0d645681f55", size = 5420102, upload-time = "2026-11-13T00:01:48.874Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/9b/54316c2a612678ebfa5223be121395312211166cf034b011195bd9e7f725/complexipy-9.0.0-cp314-cp314-win32.whl", hash = "sha256:42a13851f71f029727f00e62f3cbd3c139f965d52e681f87c0750bca57d346c3", size = 4195935, upload-time = "2026-11-13T00:01:50.805Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/a2/de8215dffa98f36ff49afe47201841ad70bff726535db8aa60c56e859da0/complexipy-9.0.0-cp314-cp314-win_amd64.whl", hash = "sha256:da56f34fc98f80c5ab6947e79db96307074932615798fed6ef49dea6e0f15eee", size = 4529853, upload-time = "2026-11-13T00:01:52.293Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/fe/7c9dd0c73b28d3c47695f12100a16196b4c03ecd532db9cf6c1c316a6939/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:9c743fd0d9a7f104df28ec07b1ab9b6ed6a68dc8e3d46e2dd365d9981e69b9bd", size = 4999903, upload-time = "2026-11-13T00:01:53.864Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/9a/707b1c426f9d119308a6e883101c6a765e762ec452051bb8928ad20b5c97/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:04114fac4b306f1b64c50d5d1609282b895fa5c8814e8e8d644b6febf2ab465d", size = 4896039, upload-time = "2026-11-13T00:01:55.503Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/f2/33c2a38397e9c8d53e6aaaf4932a3313987b14694a8c522a3ff4142b05dd/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:b2faed62a254b78cfce13cafd8b38a121ef576926b8eb83d97011549b526cf5d", size = 5413074, upload-time = "2026-11-13T00:01:58.352Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/3a/6541ebb2e060ab46520c44f6e7bb112def83121031141cd89b5a2c8bdddc/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:55a4f2c1e8c515c9cf50f44c79d72d22ff1f7e9a2e1e2682289fc2ce7a7510c7", size = 5643184, upload-time = "2026-11-13T00:02:00.305Z" },
+    { url = "https://files.pythonhosted.org/packages/17/e5/466d3b00596956cfe9d0ff523087cb31ed1732619dbc83a649b32d9cba11/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:157fa3c61570f4b2ea86357bf34dacd6d1e51ac69a753340bf38dd355fee98ce", size = 5130563, upload-time = "2026-11-13T00:02:02.006Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/36/a585ca0d08e12084d2381a7a2f73188276f54c52957e0c67b60826af3093/complexipy-9.0.0-cp314-cp314t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:982438f6281e7f8453ed2e05e72d9f814c491ebabb9f0679047e7e1f7281ef84", size = 5040661, upload-time = "2026-11-13T00:02:03.834Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/15/456bc4cc5dfc86461b7de822c0aa1dcaadd60e082617b9887e7a538c981e/complexipy-9.0.0-cp314-cp314t-manylinux_2_31_riscv64.whl", hash = "sha256:9d6a6b2b9cbb2706e77bd4dff35f849a22e0803b9aefc57a72b6976df125e6d9", size = 5011449, upload-time = "2026-11-13T00:02:05.424Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/31/c06f3ce1198f2fee8f5cf00a07ff1c03a37d4fd21da504ce3bf054d2e558/complexipy-9.0.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:3c4164cd1019a4b2da985474bce6dd7f39430efd446146b237cc4cfe47cc6296", size = 5244543, upload-time = "2026-11-13T00:02:07.175Z" },
+    { url = "https://files.pythonhosted.org/packages/54/f1/98926ad6665848a351249928d97bd1bc71306a3dae43a4d7124d075a78fa/complexipy-9.0.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:a3ebcde9be5a6446cc98189d1cfeb86161eec7bf932096c9eff710571180231d", size = 5418533, upload-time = "2026-11-13T00:02:08.667Z" },
 ]
 
 [[package]]

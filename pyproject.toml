@@ -59,6 +59,7 @@ dev = [
     "celery-types~=0.26.0",
     "ruff~=0.17.3",
     "mypy~=2.4.1",
+    "complexipy~=9.0.0",
     "pre-commit~=4.7.0",
     "pyinstaller==6.22.3",
     "pyinstaller-hooks-contrib==2026.11",
@@ -172,3 +173,14 @@ skip-magic-trailing-comma = false
 
 # Like Black, automatically detect the appropriate line ending.
 line-ending = "auto"
+
+[tool.complexipy]
+paths = ["antarest"]
+max-complexity-allowed = 25
+exclude = [
+    "antarest/fastapi_jwt_auth/**",
+    "antarest/desktop/win10toast/**",
+]
+force-exclude = true
+failed = true
+sort = "desc"

@@ -1,0 +1,154 @@
+[
+  {
+    "path": "antarest/core/filesystem_blueprint.py",
+    "file_name": "filesystem_blueprint.py",
+    "functions": [
+      {
+        "name": "create_file_system_blueprint",
+        "complexity": 36
+      }
+    ]
+  },
+  {
+    "path": "antarest/launcher/adapters/local_launcher/local_launcher.py",
+    "file_name": "local_launcher.py",
+    "functions": [
+      {
+        "name": "LocalLauncher::_parse_launcher_options",
+        "complexity": 37
+      }
+    ]
+  },
+  {
+    "path": "antarest/login/web.py",
+    "file_name": "web.py",
+    "functions": [
+      {
+        "name": "create_user_api",
+        "complexity": 32
+      }
+    ]
+  },
+  {
+    "path": "antarest/maintenance/tasks/auto_archive.py",
+    "file_name": "auto_archive.py",
+    "functions": [
+      {
+        "name": "_archive_inactive_studies_and_outputs",
+        "complexity": 37
+      }
+    ]
+  },
+  {
+    "path": "antarest/output/filestudy/variables.py",
+    "file_name": "variables.py",
+    "functions": [
+      {
+        "name": "extract_variables_list",
+        "complexity": 43
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/business/binding_constraint_management.py",
+    "file_name": "binding_constraint_management.py",
+    "functions": [
+      {
+        "name": "ConstraintFilters::match_filters",
+        "complexity": 40
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/dao/api/common.py",
+    "file_name": "common.py",
+    "functions": [
+      {
+        "name": "check_hydro_symmetries_integrity",
+        "complexity": 26
+      },
+      {
+        "name": "check_st_storage_symmetries_integrity",
+        "complexity": 43
+      },
+      {
+        "name": "check_thermal_symmetries_integrity",
+        "complexity": 43
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/dao/database/database_hydro_dao.py",
+    "file_name": "database_hydro_dao.py",
+    "functions": [
+      {
+        "name": "DatabaseHydroDao::save_hydro_correlation",
+        "complexity": 29
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/dao/database/database_user_resources.py",
+    "file_name": "database_user_resources.py",
+    "functions": [
+      {
+        "name": "DatabaseUserResourcesDao::save_user_resources",
+        "complexity": 47
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/repository.py",
+    "file_name": "repository.py",
+    "functions": [
+      {
+        "name": "StudyMetadataRepository::_search_studies",
+        "complexity": 31
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/service.py",
+    "file_name": "service.py",
+    "functions": [
+      {
+        "name": "StudyService::sync_studies_on_disk",
+        "complexity": 34
+      },
+      {
+        "name": "StudyService::get_study_data",
+        "complexity": 35
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/storage/rawstudy/model/filesystem/root/output/simulation/simulation.py",
+    "file_name": "simulation.py",
+    "functions": [
+      {
+        "name": "OutputSimulation::build",
+        "complexity": 28
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/web/raw_studies_blueprint.py",
+    "file_name": "raw_studies_blueprint.py",
+    "functions": [
+      {
+        "name": "create_raw_study_routes",
+        "complexity": 37
+      }
+    ]
+  },
+  {
+    "path": "antarest/study/web/studies_blueprint.py",
+    "file_name": "studies_blueprint.py",
+    "functions": [
+      {
+        "name": "create_study_routes",
+        "complexity": 26
+      }
+    ]
+  }
+]

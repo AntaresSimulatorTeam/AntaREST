@@ -35,4 +35,12 @@ printf "\n======\n %s" "$end"
 uv run ruff format --diff antarest
 uv run ruff check antarest
 
+printf "\n"
+
+printf "%s============\n" "$grn"
+printf " complexipy"
+printf "\n============\n %s \n" "$end"
+
+uv run complexipy
+
 printf "\n\n\n"

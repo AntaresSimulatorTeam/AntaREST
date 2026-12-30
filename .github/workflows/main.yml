@@ -27,6 +27,13 @@ jobs:
           uv run --frozen ruff format --check antarest/ tests/
       - name: Check Typing (mypy)
         run: uv run --frozen mypy --install-types --non-interactive antarest/ tests/
+      - name: Check complexity (complexipy)
+        run: |
+          uv run --frozen complexipy
+          if ! git diff --exit-code complexipy-snapshot.json; then
+            echo "complexipy-snapshot.json was tightened. Run 'uv run complexipy' and commit the updated snapshot."
+            exit 1
+          fi
 
   python-test:
     runs-on: ${{ matrix.os }}
