@@ -35,3 +35,23 @@ def test_lifecycle() -> None:
     eventbus.push_event(event)
     redis_client.publish.assert_called_once_with("events", serialized)
     assert eventbus.get_events() == [event, event]
+
+    eventbus.close()
+    pubsub_mock.unsubscribe.assert_called_once()
+    pubsub_mock.close.assert_called_once()
+    redis_client.close.assert_called_once()
+
+
+def test_close_tolerates_errors() -> None:
+    redis_client = Mock()
+    pubsub_mock = Mock()
+    pubsub_mock.unsubscribe.side_effect = RuntimeError("already closed")
+    pubsub_mock.close.side_effect = RuntimeError("close failed")
+    redis_client.pubsub.return_value = pubsub_mock
+
+    eventbus = RedisEventBus(redis_client)
+    eventbus.close()
+
+    pubsub_mock.unsubscribe.assert_called_once()
+    pubsub_mock.close.assert_called_once()
+    redis_client.close.assert_called_once()

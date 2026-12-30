@@ -138,6 +138,10 @@ class IEventBus(ABC):
     def start(self, threaded: bool = True) -> None:
         pass
 
+    @abstractmethod
+    def stop(self) -> None:
+        pass
+
 
 class DummyEventBusService(IEventBus):
     def __init__(self) -> None:
@@ -177,5 +181,10 @@ class DummyEventBusService(IEventBus):
 
     @override
     def start(self, threaded: bool = True) -> None:
+        # Noop
+        pass
+
+    @override
+    def stop(self) -> None:
         # Noop
         pass

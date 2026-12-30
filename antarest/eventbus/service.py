@@ -11,6 +11,7 @@
 # This file is part of the Antares project.
 
 import asyncio
+import contextlib
 import logging
 import random
 import threading
@@ -37,6 +38,11 @@ class EventBusService(IEventBus):
         self.consumers: dict[str, dict[str, Callable[[Event], Awaitable[None]]]] = {}
 
         self.lock = threading.Lock()
+        self._lifecycle_lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._async_stop: asyncio.Event | None = None
         if autostart:
             self.start()
 
@@ -85,14 +91,27 @@ class EventBusService(IEventBus):
                     del self.listeners[listener_type][listener_id]
 
     async def _run_loop(self) -> None:
-        while True:
-            try:
-                processed_events_count = await self._on_events()
-                # Give the loop some rest if it has nothing to do
-                if processed_events_count == 0:
-                    await asyncio.sleep(EVENT_LOOP_REST_TIME)
-            except Exception as e:
-                logger.error("Unexpected error when processing events", exc_info=e)
+        loop = asyncio.get_running_loop()
+        async_stop = asyncio.Event()
+        with self._lifecycle_lock:
+            self._loop = loop
+            self._async_stop = async_stop
+            if self._stop_event.is_set():
+                async_stop.set()
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    processed_events_count = await self._on_events()
+                    # Give the loop some rest if it has nothing to do
+                    if processed_events_count == 0 and not self._stop_event.is_set():
+                        with contextlib.suppress(TimeoutError):
+                            await asyncio.wait_for(async_stop.wait(), timeout=EVENT_LOOP_REST_TIME)
+                except Exception as e:
+                    logger.error("Unexpected error when processing events", exc_info=e)
+        finally:
+            with self._lifecycle_lock:
+                self._loop = None
+                self._async_stop = None
 
     async def _on_events(self) -> int:
         processed_events_count = 0
@@ -138,13 +157,34 @@ class EventBusService(IEventBus):
 
     @override
     def start(self, threaded: bool = True) -> None:
+        self._stop_event.clear()
         if threaded:
             t = threading.Thread(
                 target=self._async_loop,
                 name=self.__class__.__name__,
                 daemon=True,
             )
+            with self._lifecycle_lock:
+                self._thread = t
             logger.info("Starting event bus")
             t.start()
         else:
             self._async_loop()
+
+    @override
+    def stop(self) -> None:
+        self._stop_event.set()
+        with self._lifecycle_lock:
+            loop = self._loop
+            async_stop = self._async_stop
+            thread = self._thread
+        if loop is not None and async_stop is not None and not loop.is_closed():
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(async_stop.set)
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=5)
+        with self._lifecycle_lock:
+            self._thread = None
+            self._loop = None
+            self._async_stop = None
+        self.backend.close()

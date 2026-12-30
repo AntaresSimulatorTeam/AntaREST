@@ -68,3 +68,18 @@ class RedisEventBus(IEventBusBackend):
     def clear_events(self) -> None:
         # Nothing to do
         pass
+
+    @override
+    def close(self) -> None:
+        try:
+            self.pubsub.unsubscribe()
+        except Exception:
+            logger.debug("Failed to unsubscribe Redis event bus pubsub", exc_info=True)
+        try:
+            self.pubsub.close()
+        except Exception:
+            logger.debug("Failed to close Redis event bus pubsub", exc_info=True)
+        try:
+            self.redis.close()
+        except Exception:
+            logger.debug("Failed to close Redis event bus client", exc_info=True)

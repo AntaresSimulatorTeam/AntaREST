@@ -36,3 +36,6 @@ class IEventBusBackend(abc.ABC):
     @abstractmethod
     def clear_events(self) -> None:
         raise NotImplementedError
+
+    def close(self) -> None:
+        pass
