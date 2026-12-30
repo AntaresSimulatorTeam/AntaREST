@@ -10,9 +10,15 @@
 #
 # This file is part of the Antares project.
 
+import sys
+
+import pytest
+from sqlalchemy import create_engine
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import sessionmaker
+from testcontainers.community.postgres import PostgresContainer
 
+from antarest.core.persistence import Base
 from antarest.login.model import (
     ADMIN_ID,
     ADMIN_NAME,
@@ -73,3 +79,29 @@ class TestInitAdminUser:
             session.add(user)
             session.commit()
         init_admin_user(db_engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="PostgreSQL testcontainer runs on Linux")
+    def test_init_admin_user_synchronizes_postgresql_sequence(self) -> None:
+        with PostgresContainer("postgres:14") as postgres:
+            engine = create_engine(postgres.get_connection_url())
+            try:
+                Base.metadata.create_all(engine)
+                init_admin_user(engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
+
+                make_session = sessionmaker(bind=engine)
+                with make_session() as session:
+                    second_user = User(name="alice", password=Password("secret"))
+                    session.add(second_user)
+                    session.commit()
+                    assert second_user.id == 2
+
+                # Re-running init_admin_user must not move identity_id_seq backwards.
+                init_admin_user(engine, SESSION_ARGS, admin_password=TEST_ADMIN_PASS_WORD)
+
+                with make_session() as session:
+                    third_user = User(name="bob", password=Password("secret"))
+                    session.add(third_user)
+                    session.commit()
+                    assert third_user.id == 3
+            finally:
+                engine.dispose()

@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 import bcrypt
-from sqlalchemy import Boolean, Enum, ForeignKey, Integer, Sequence, String
+from sqlalchemy import Boolean, Enum, ForeignKey, Integer, Sequence, String, text
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -358,3 +358,13 @@ def init_admin_user(engine: Engine, session_args: Mapping[str, Any], admin_passw
         with contextlib.suppress(IntegrityError):
             session.add(role)
             session.commit()
+
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "SELECT setval('identity_id_seq', "
+                    "GREATEST(COALESCE((SELECT MAX(id) FROM identities), 1), "
+                    "(SELECT last_value FROM identity_id_seq)), true)"
+                )
+            )
