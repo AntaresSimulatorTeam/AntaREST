@@ -18,7 +18,6 @@ from typing import Annotated, Any, TypeAlias
 
 from antares.study.version import StudyVersion
 from pydantic import BeforeValidator, Field
-from pydantic_core.core_schema import ValidationInfo
 
 from antarest.study.storage.rawstudy.model.filesystem.config.identifier import transform_name_to_id
 
@@ -82,14 +81,3 @@ def study_version_context(study_version: StudyVersion) -> dict[str, Any]:
     Creates a context for pydantic validation, containing this study version.
     """
     return {STUDY_VERSION_KEY: study_version}
-
-
-def extract_version(info: ValidationInfo) -> StudyVersion:
-    """
-    Extract study version from pydantic validation context.
-    """
-    if info.context:
-        if study_version := info.context.get(STUDY_VERSION_KEY, None):
-            if isinstance(study_version, StudyVersion):
-                return study_version
-    raise ValueError("You must provide a study version to validate this model.")

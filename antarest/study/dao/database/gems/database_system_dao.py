@@ -51,7 +51,6 @@ from antarest.study.dao.database.models.gems.system import (
 )
 from antarest.study.dao.database.models.thermal import THERMAL_CLUSTER_TABLE
 
-METADATA_TABLE = GEMS_SYSTEM_METADATA_TABLE
 DbRows: TypeAlias = list[dict[str, Any]]
 
 

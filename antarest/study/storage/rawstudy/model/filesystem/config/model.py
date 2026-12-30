@@ -196,21 +196,6 @@ class FileStudyTreeConfig(DTO):
             archive_path=archive_path,
         )
 
-    def at_file(self, filepath: Path) -> "FileStudyTreeConfig":
-        return FileStudyTreeConfig(
-            study_path=self.study_path,
-            output_path=self.output_path,
-            path=filepath,
-            study_id=self.study_id,
-            version=self.version,
-            areas=self.areas,
-            districts=self.districts,
-            outputs=self.outputs,
-            bindings=self.bindings,
-            store_new_set=self.store_new_set,
-            archive_input_series=self.archive_input_series,
-        )
-
     def area_names(self) -> list[str]:
         return list(self.areas)
 

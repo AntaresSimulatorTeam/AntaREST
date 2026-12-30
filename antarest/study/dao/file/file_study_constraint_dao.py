@@ -307,10 +307,6 @@ class FileStudyConstraintDao(ConstraintDao, ABC):
         study_data.config.bindings = [bc for bc in study_data.config.bindings if bc.id not in ids_to_delete]
 
 
-def _save_matrix(study_data: FileStudy, constraint_id: ConstraintId, term: str, series_id: str) -> None:
-    study_data.tree.save(series_id, ["input", "bindingconstraints", f"{constraint_id}{term}"])
-
-
 def _get_all_constraints_ini(study_data: FileStudy) -> dict[str, Any]:
     return study_data.tree.get(["input", "bindingconstraints", "bindingconstraints"])
 

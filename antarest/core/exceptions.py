@@ -233,11 +233,6 @@ class VariantGenerationError(HTTPException):
         super().__init__(HTTPStatus.EXPECTATION_FAILED, message)
 
 
-class VariantGenerationTimeoutError(HTTPException):
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.REQUEST_TIMEOUT, message)
-
-
 class NoParentStudyError(HTTPException):
     def __init__(self, message: str) -> None:
         super().__init__(HTTPStatus.NOT_FOUND, message)
@@ -380,11 +375,6 @@ class UnsupportedOperationOnArchivedStudy(HTTPException):
             HTTPStatus.BAD_REQUEST,
             f"Study {uuid} is archived",
         )
-
-
-class BadOutputError(HTTPException):
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.UNPROCESSABLE_ENTITY, message)
 
 
 class OutputNotFound(HTTPException):
@@ -952,16 +942,6 @@ class GemsLibraryAlreadyExists(HTTPException):
         super().__init__(HTTPStatus.CONFLICT, message)
 
 
-class GemsLibraryNotFound(HTTPException):
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.NOT_FOUND, message)
-
-
-class GemsModelNotFound(HTTPException):
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.NOT_FOUND, message)
-
-
 class GemsSystemAlreadyExists(HTTPException):
     def __init__(self, message: str) -> None:
         super().__init__(HTTPStatus.CONFLICT, message)
@@ -993,11 +973,6 @@ class GemsUnavailableForFileSystemStudies(HTTPException):
             HTTPStatus.METHOD_NOT_ALLOWED,
             f"Gems is unavailable for FileSystem studies, but study {study_id} tried to use it.",
         )
-
-
-class GemsModelIncorrectlyFormatted(HTTPException):
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.BAD_REQUEST, message)
 
 
 class GemsSystemIncorrectlyFormatted(HTTPException):

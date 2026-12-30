@@ -54,8 +54,6 @@ class MCAllLinksQueryFile(StrEnum):
 
 QueryFileType: TypeAlias = MCIndAreasQueryFile | MCAllAreasQueryFile | MCIndLinksQueryFile | MCAllLinksQueryFile
 
-AggregationType: TypeAlias = Literal["mc-all", "mc-ind"]
-
 
 @dataclass(frozen=True, slots=True)
 class VariableDescription:

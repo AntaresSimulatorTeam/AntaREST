@@ -17,7 +17,6 @@ from http import HTTPStatus
 from pathlib import PurePosixPath
 from typing import Annotated, Literal
 
-import typing_extensions as te
 from fastapi import APIRouter, Body, Depends, File, Query
 from pydantic import Field
 from starlette.responses import RedirectResponse, Response
@@ -143,13 +142,6 @@ from antarest.study.storage.rawstudy.model.filesystem.config.identifier import t
 from antarest.study.web.views.scenario_builder_views import RulesetView, ruleset_model_to_view, ruleset_view_to_model
 
 logger = logging.getLogger(__name__)
-
-
-class BCKeyValueType(te.TypedDict):
-    """Deprecated type for binding constraint key-value pair (used for update)"""
-
-    key: str
-    value: str | int | float | bool
 
 
 class ClusterType(enum.StrEnum):

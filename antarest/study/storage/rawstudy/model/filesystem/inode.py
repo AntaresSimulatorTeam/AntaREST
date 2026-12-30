@@ -12,7 +12,6 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Generic, TypeAlias, TypeVar
 
 from antarest.core.exceptions import WritingInsideZippedFileException
@@ -125,9 +124,6 @@ class INode(ABC, Generic[G, S, V]):
         suffix = self.config.path.suffix
         filename = self.config.path.name
         return OriginalFile(content=self.config.path.read_bytes(), suffix=suffix, filename=filename)
-
-    def get_relative_path_inside_archive(self, archive_path: Path) -> str:
-        return self.config.path.relative_to(archive_path.parent / self.config.study_id).as_posix()
 
     def _assert_url_end(self, url: list[str] | None = None) -> None:
         """

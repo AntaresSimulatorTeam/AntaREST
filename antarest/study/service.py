@@ -447,7 +447,6 @@ class RawStudyInterface(StudyInterface):
         self._user_service = user_service
         self._repository = repository
         self._study = study
-        self._cached_file_study: FileStudy | None = None
         self._version = StudyVersion.parse(self._study.version)
         self._matrix_service = self._raw_study_service._matrix_service
 

@@ -128,10 +128,6 @@ class AbstractBindingConstraintCommand(ICommand, metaclass=ABCMeta):
 
     _SERIALIZATION_VERSION: Final[int] = 2
 
-    def get_corresponding_matrix(self, value: MatrixType, time_step: BindingConstraintFrequency) -> str:
-        check_matrix_values(time_step, value, self.study_version)
-        return validate_matrix(value, {"command_context": self.command_context})
-
     def validate_matrix(self, v: MatrixType | str | None, time_step: BindingConstraintFrequency) -> str | None:
         if v is None:
             return None

@@ -88,19 +88,6 @@ class HydroCorrelationMatrix(AntaresBaseModel, extra="forbid", populate_by_name=
 
         return self
 
-    @staticmethod
-    def from_hydro_correlations(correlations: dict[str, HydroCorrelation]) -> "HydroCorrelationMatrix":
-        area_ids = sorted(correlations)
-        array = np.identity(len(correlations))
-
-        for area_id, corr in correlations.items():
-            for correlation in corr.correlation:
-                i = area_ids.index(area_id)
-                j = area_ids.index(correlation.area_id)
-                array[i][j] = array[j][i] = correlation.coefficient / 100
-
-        return HydroCorrelationMatrix.model_validate({"index": area_ids, "columns": area_ids, "data": array})
-
     def set_correlation(self, area_id: str, data: HydroCorrelation) -> None:
         index = self.index.index(area_id)
         modified_indexes = {index}

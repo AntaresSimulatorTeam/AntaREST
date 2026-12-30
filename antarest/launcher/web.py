@@ -38,8 +38,6 @@ from antarest.launcher.ssh_client import SlurmError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MAX_LATEST_JOBS = 200
-
 
 def create_launcher_api() -> APIRouter:
     bp = APIRouter(prefix="/v1/launcher", tags=[APITag.launcher], dependencies=[Depends(auth_required)])

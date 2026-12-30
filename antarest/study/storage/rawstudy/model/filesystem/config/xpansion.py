@@ -15,63 +15,15 @@ from typing import Any
 from pydantic import ConfigDict, Field, field_validator
 
 from antarest.core.serde import AntaresBaseModel
-from antarest.core.utils.string import to_kebab_case
 from antarest.study.business.model.xpansion_model import (
-    CandidateName,
     Master,
     Solver,
     UcType,
     XpansionAdequacyCriterion,
     XpansionAdequacyPattern,
-    XpansionCandidate,
-    XpansionLinkStr,
     XpansionSensitivitySettings,
     XpansionSettings,
-    validate_xpansion_candidate,
 )
-
-
-class XpansionCandidateFileData(AntaresBaseModel):
-    """
-    Xpansion candidate data parsed from INI file.
-    """
-
-    model_config = ConfigDict(extra="forbid", populate_by_name=True, alias_generator=to_kebab_case)
-
-    name: CandidateName
-    link: XpansionLinkStr
-    annual_cost_per_mw: float = Field(ge=0)
-    unit_size: float | None = Field(default=None, ge=0)
-    max_units: int | None = Field(default=None, ge=0)
-    max_investment: float | None = Field(default=None, ge=0)
-    already_installed_capacity: int | None = Field(default=None, ge=0)
-    # this is obsolete (replaced by direct/indirect)
-    link_profile: str | None = None
-    # this is obsolete (replaced by direct/indirect)
-    already_installed_link_profile: str | None = None
-    direct_link_profile: str | None = None
-    indirect_link_profile: str | None = None
-    already_installed_direct_link_profile: str | None = None
-    already_installed_indirect_link_profile: str | None = None
-
-    def to_model(self) -> XpansionCandidate:
-        return XpansionCandidate.model_validate(self.model_dump(exclude_none=True))
-
-    @classmethod
-    def from_model(cls, candidate: XpansionCandidate) -> "XpansionCandidateFileData":
-        return cls.model_validate(candidate.model_dump())
-
-
-def parse_xpansion_candidate(data: Any) -> XpansionCandidate:
-    candidate = XpansionCandidateFileData.model_validate(data).to_model()
-    validate_xpansion_candidate(candidate)
-    return candidate
-
-
-def serialize_xpansion_candidate(candidate: XpansionCandidate) -> dict[str, Any]:
-    validate_xpansion_candidate(candidate)
-    return XpansionCandidateFileData.from_model(candidate).model_dump(mode="json", by_alias=True, exclude_none=True)
-
 
 ##########################
 # Settings part

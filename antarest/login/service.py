@@ -549,15 +549,6 @@ class LoginService:
 
         return [GroupDetailDTO(id=key[0], name=key[1], users=users) for key, users in users_by_group.items()]
 
-    def _get_user_by_group(self, group: str) -> list[Identity]:
-        roles = self.roles.get_all_by_group(group)
-        user_list = []
-        for role in roles:
-            user = self.get_identity(role.identity_id)
-            if user:
-                user_list.append(user)
-        return user_list
-
     def get_all_users(self, details: bool = False) -> list[UserInfo | IdentityDTO]:
         """
         Get all users.

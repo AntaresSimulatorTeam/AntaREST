@@ -177,9 +177,6 @@ class DirectoryService:
 
         return self.repository.get_directory_paths_bulk(directory_ids)
 
-    def _has_studies(self, directory_id: str) -> bool:
-        return self.repository.count_studies(directory_id) > 0
-
     def _check_permissions_for_tree(self, directory_id: str) -> None:
         """
         Check that user has permissions on all studies in the tree.

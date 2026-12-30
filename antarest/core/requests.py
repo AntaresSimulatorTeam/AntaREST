@@ -39,7 +39,7 @@ class CaseInsensitiveDict(MutableMapping[str, Any]):  # copy of the requests cla
 
     @override
     def __iter__(self) -> Any:
-        return (casedkey for casedkey, mappedvalue in self._store.values())
+        return (casedkey for casedkey, _ in self._store.values())
 
     @override
     def __len__(self) -> int:

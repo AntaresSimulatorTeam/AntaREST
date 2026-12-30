@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from antarest.study.dao.file.file_study_dao import FileStudyTreeDao
 
 SCENARIO_BUILDER_PATH = ["settings", "scenariobuilder"]
-NB_YEARS_URL = ["settings", "generaldata", "general", "nbyears"]
 
 
 class FileStudyScenarioBuilderDao(ScenarioBuilderDao):

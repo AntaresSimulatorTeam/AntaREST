@@ -177,7 +177,6 @@ class SlurmLauncher(AbstractLauncher, SlurmLoad):
         self.event_bus = event_bus
         self.event_bus.add_listener(self._create_event_listener(), [EventType.STUDY_JOB_CANCEL_REQUEST])
         self.thread: threading.Thread | None = None
-        self.job_list: list[str] = []
         self._running_notified: set[str] = set()
         self._check_config()
         self.antares_launcher_lock = threading.Lock()

@@ -11,9 +11,8 @@
 # This file is part of the Antares project.
 
 import logging
-from collections.abc import Callable
 from datetime import timedelta
-from typing import Any, TypeAlias
+from typing import Any
 
 from antarest.core.jwt import JWTUser
 from antarest.core.serde import AntaresBaseModel
@@ -25,7 +24,6 @@ logger = logging.getLogger(__name__)
 
 ACCESS_TOKEN_DURATION = timedelta(minutes=15)
 REFRESH_TOKEN_DURATION = timedelta(hours=30)
-IdentityValidator: TypeAlias = Callable[[AuthJWT], JWTUser]
 
 
 def get_user_from_token(token: str, jwt_manager: AuthJWT) -> JWTUser | None:

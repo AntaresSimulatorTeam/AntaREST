@@ -55,14 +55,6 @@ class DistrictFileData(AntaresBaseModel):
             "filter_year_by_year",
         }
 
-    def get_areas(self, all_areas: list[str]) -> list[str]:
-        add_areas_set = set(self.add_areas or [])
-        subtract_areas_set = set(self.subtract_areas or [])
-        apply_filter = self.apply_filter or "remove-all"
-        base_areas = set(all_areas) if apply_filter == "add-all" else set()
-        areas = list(base_areas.union(add_areas_set).difference(subtract_areas_set))
-        return sorted(areas)
-
     @classmethod
     def from_model(cls, district: District) -> "DistrictFileData":
         includes = cls._fields_to_include()

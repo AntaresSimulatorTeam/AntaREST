@@ -103,10 +103,6 @@ class IEventBus(ABC):
         pass
 
     @abstractmethod
-    def remove_queue_consumer(self, listener_id: str) -> None:
-        pass
-
-    @abstractmethod
     def add_listener(
         self,
         listener: EventListener,
@@ -151,11 +147,6 @@ class DummyEventBusService(IEventBus):
     @override
     def add_queue_consumer(self, listener: Callable[[Event], Awaitable[None]], queue: str) -> str:
         return ""
-
-    @override
-    def remove_queue_consumer(self, listener_id: str) -> None:
-        # Noop
-        pass
 
     @override
     def push(self, event: Event) -> None:

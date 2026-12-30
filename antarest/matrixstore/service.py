@@ -317,14 +317,6 @@ class MatrixService(ISimpleMatrixService):
         matrix = matrix.reshape((1, 0)) if matrix.size == 0 else matrix
         return self.create(create_polars_dataframe(matrix))
 
-    def get_dataset(self, id: str) -> MatrixDataSet | None:
-        dataset = self.repo_dataset.get(id)
-        if dataset is None:
-            raise MatrixDataSetNotFound()
-
-        MatrixService.check_access_permission(dataset)
-        return dataset
-
     def create_dataset(self, dataset_info: MatrixDataSetUpdateDTO, matrices: list[MatrixInfoDTO]) -> MatrixDataSet:
         user = require_current_user()
 

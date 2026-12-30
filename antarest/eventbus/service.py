@@ -58,13 +58,6 @@ class EventBusService(IEventBus):
             return listener_id
 
     @override
-    def remove_queue_consumer(self, listener_id: str) -> None:
-        with self.lock:
-            for queue in self.consumers:
-                if listener_id in self.consumers[queue]:
-                    del self.consumers[queue][listener_id]
-
-    @override
     def add_listener(
         self,
         listener: Callable[[Event], Awaitable[None]],

@@ -17,8 +17,6 @@ from antarest.study.storage.rawstudy.model.filesystem.config.model import FileSt
 from antarest.study.storage.rawstudy.model.filesystem.inode import INode
 from antarest.study.storage.rawstudy.model.filesystem.matrix.matrix_storage_context import MatrixStorageContext
 
-AREAS_LIST_RELATIVE_PATH = "input/areas/list.txt"
-
 
 class InputAreasList(INode[list[str], list[str], list[str]]):
     def __init__(self, matrix_storage_context: MatrixStorageContext, config: FileStudyTreeConfig):

@@ -418,21 +418,6 @@ class DatabaseAreaDao(AreaDao, DatabaseDaoBase):
                 session.execute(insert(AREA_UI_TABLE), insert_values)
         session.commit()
 
-    def _create_new_ui(self, area_id: str, layer: str, area_ui: AreaUI) -> None:
-        r, g, b = area_ui.color_rgb
-        stmt_insert = insert(AREA_UI_TABLE).values(
-            study_data_id=self._study_data_id,
-            area_id=area_id,
-            layer_id=layer,
-            x=area_ui.x,
-            y=area_ui.y,
-            color_r=r,
-            color_g=g,
-            color_b=b,
-        )
-        self._db_session.execute(stmt_insert)
-        self._db_session.commit()
-
     def _get_matrix(self, area_id: str, table: Table) -> SeriesId:
         row = self._get_matrix_row(area_id, table)
         if not row:
