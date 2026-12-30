@@ -69,5 +69,7 @@ class RedisCache(ICache):
 
     @override
     def invalidate_all(self, ids: list[str]) -> None:
+        if not ids:
+            return
         logger.info(f"Removing cache keys {ids}")
         self.redis.delete(*[f"cache:{id}" for id in ids])

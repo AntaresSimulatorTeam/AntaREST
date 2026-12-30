@@ -60,3 +60,14 @@ def test_lifecycle() -> None:
     cache.put(id=id, data=config.model_dump(mode="json"), duration=duration)
     redis_client.set.assert_called_once_with(redis_key, cache_element)
     redis_client.expire.assert_called_with(redis_key, duration)
+
+
+def test_invalidate_all_empty_is_noop() -> None:
+    redis_client = Mock()
+    cache = RedisCache(redis_client)
+
+    cache.invalidate_all([])
+    redis_client.delete.assert_not_called()
+
+    cache.invalidate_all(["a", "b"])
+    redis_client.delete.assert_called_once_with("cache:a", "cache:b")
