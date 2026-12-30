@@ -25,6 +25,7 @@ import uvicorn.config
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.engine.base import Engine
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -325,14 +326,15 @@ def base_fastapi_app(api_prefix: str, root_path: str) -> FastAPI:
     return application
 
 
-def init_db(config: Config, config_file: Path, auto_upgrade: bool, init_admin: bool) -> None:
+def init_db(config: Config, config_file: Path, auto_upgrade: bool, init_admin: bool) -> Engine:
     """
-    Creates the DB engine, sets it for use by the application, and initializes the scehma and admin user if needed.
+    Creates the DB engine, sets it for use by the application, and initializes the schema and admin user if needed.
     """
     engine = init_db_engine(config, auto_upgrade, config_file=config_file)
     init_db_singleton(custom_engine=engine, session_args=SESSION_ARGS)
     if init_admin:
         init_admin_user(engine, SESSION_ARGS, config.security.admin_pwd)
+    return engine
 
 
 def inject_services(app: FastAPI, config: Config) -> Services:
