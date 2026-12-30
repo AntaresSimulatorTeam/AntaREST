@@ -18,6 +18,7 @@ import uuid
 from abc import abstractmethod
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -35,10 +36,11 @@ _TABLE = USER_RESOURCES_TABLE
 
 
 @dataclass(frozen=True)
-class UserResourcesDatabaseData:
-    ids: list[str]
-    blob_id: str | None
+class _ResourceNode:
+    id: str
     resource_type: ResourceType
+    blob_id: str | None
+    is_leaf: bool
 
 
 class DatabaseUserResourcesDao(UserResourcesDao, DatabaseDaoBase):
@@ -51,83 +53,17 @@ class DatabaseUserResourcesDao(UserResourcesDao, DatabaseDaoBase):
 
     @override
     def save_user_resources(self, resource_data: list[UserResourceDataCreation]) -> None:
-        tree = self._build_resources_tree()
+        nodes = self._load_resources()
+        rows: dict[str, dict[str, Any]] = {}
 
-        values = []
         for resource in resource_data:
-            resource_path = resource.path
+            self._stage_resource(resource, nodes, rows)
 
-            # Raise an error if we try to create 2 resources with different type at the same path.
-            # This mimics the behavior of the filesystem.
-            if resource_path in tree:
-                if resource.resource_type != tree[resource_path].resource_type:
-                    raise ValueError(f"Cannot create 2 resources of different type at the same path '{resource_path}'")
-
-            # Skip folders that already exist.
-            if resource.resource_type == ResourceType.FOLDER and any(res.is_relative_to(resource_path) for res in tree):
-                continue
-
-            # Find potential existing parent IDs for the new resource.
-            parent_ids: list[str] = []
-            for res, data in tree.items():
-                if res == resource_path:
-                    continue
-
-                common_parts_count = 0
-                for p1, p2 in zip(res.parts, resource_path.parts):
-                    if p1 == p2:
-                        common_parts_count += 1
-                    else:
-                        break
-
-                if common_parts_count > len(parent_ids):
-                    # We want to find the longest common path between all existing resources and the new one.
-                    parent_ids = data.ids[:common_parts_count]
-
-            # Build the resource tree.
-            parent_id = parent_ids[-1] if parent_ids else None
-            ids = parent_ids
-
-            # Skip parts covered by parent IDs.
-            parts = resource_path.parts[len(parent_ids) :]
-
-            if not parts:
-                raise ValueError(f"Cannot create 2 resources of different type at the same path '{resource_path}'")
-
-            for k, part in enumerate(parts):
-                resource_id = str(uuid.uuid4())
-                ids.append(resource_id)
-
-                is_last_part = k == len(parts) - 1
-
-                value = {
-                    "study_data_id": self._study_data_id,
-                    "id": resource_id,
-                    "name": part,
-                    "parent_id": parent_id,
-                    "resource_type": ResourceType.FOLDER if not is_last_part else resource.resource_type,
-                    "blob_id": None if not is_last_part else resource.blob_id,
-                }
-
-                # Handle resource replacement for files.
-                if is_last_part and resource.resource_type == ResourceType.FILE:
-                    existing = tree.get(resource_path)
-                    if existing is not None:
-                        value["id"] = existing.ids[-1]
-
-                values.append(value)
-                parent_id = resource_id
-
-            # Update the tree with the new resource to perform checks on the next iteration
-            tree[resource_path] = UserResourcesDatabaseData(
-                ids=ids, blob_id=resource.blob_id, resource_type=resource.resource_type
-            )
-
-        if not values:
+        if not rows:
             return
 
         try:
-            upsert_multiple(self._db_session, _TABLE, values)
+            upsert_multiple(self._db_session, _TABLE, list(rows.values()))
         except IntegrityError as e:
             raise ValueError(f"Could not save user resources {resource_data}") from e
 
@@ -135,76 +71,137 @@ class DatabaseUserResourcesDao(UserResourcesDao, DatabaseDaoBase):
 
     @override
     def delete_user_resource(self, resource_path: PurePosixPath) -> None:
-        tree = self._build_resources_tree()
-        for resource, data in tree.items():
-            if resource.is_relative_to(resource_path):
-                relative_path_parts_length = len(resource.relative_to(resource_path).parts)
-                id_to_remove = data.ids[-1 - relative_path_parts_length]
+        nodes = self._load_resources()
+        node = nodes.get(resource_path)
+        if node is None:
+            raise UserResourceNotFound(str(resource_path))
 
-                stmt = delete(_TABLE).where(
-                    (_TABLE.c.study_data_id == self._study_data_id) & (_TABLE.c.id == id_to_remove)
-                )
-                self._db_session.execute(stmt)
-                self._db_session.commit()
-                return
-
-        raise UserResourceNotFound(str(resource_path))
+        stmt = delete(_TABLE).where((_TABLE.c.study_data_id == self._study_data_id) & (_TABLE.c.id == node.id))
+        self._db_session.execute(stmt)
+        self._db_session.commit()
 
     @override
     def get_all_user_resources(self) -> list[UserResourceDataCreation]:
-        tree = self._build_resources_tree()
+        nodes = self._load_resources()
         return [
-            UserResourceDataCreation(path=path, resource_type=data.resource_type, blob_id=data.blob_id)
-            for path, data in tree.items()
+            UserResourceDataCreation(path=path, resource_type=node.resource_type, blob_id=node.blob_id)
+            for path, node in nodes.items()
+            if node.is_leaf
         ]
 
     @override
     def get_user_resource(self, resource_path: PurePosixPath) -> bytes:
-        tree = self._build_resources_tree()
-
-        if resource_path not in tree:
+        nodes = self._load_resources()
+        node = nodes.get(resource_path)
+        if node is None:
             raise UserResourceNotFound(resource_path.as_posix())
-
-        data = tree[resource_path]
-        if data.resource_type == ResourceType.FOLDER:
+        if node.resource_type == ResourceType.FOLDER:
             raise UserResourceIsAFolder(resource_path.as_posix())
 
-        assert data.blob_id is not None
-        return self.blob_service.get(data.blob_id)
+        assert node.blob_id is not None
+        return self.blob_service.get(node.blob_id)
 
-    def _build_resources_tree(self) -> dict[PurePosixPath, UserResourcesDatabaseData]:
+    def _make_row(
+        self,
+        resource_id: str,
+        name: str,
+        parent_id: str | None,
+        resource_type: ResourceType,
+        blob_id: str | None,
+    ) -> dict[str, Any]:
+        return {
+            "study_data_id": self._study_data_id,
+            "id": resource_id,
+            "name": name,
+            "parent_id": parent_id,
+            "resource_type": resource_type,
+            "blob_id": blob_id,
+        }
+
+    def _ensure_parent_folders(
+        self,
+        resource_path: PurePosixPath,
+        nodes: dict[PurePosixPath, _ResourceNode],
+        rows: dict[str, dict[str, Any]],
+    ) -> str | None:
+        parent_id: str | None = None
+        current_path = PurePosixPath()
+
+        for part in resource_path.parts[:-1]:
+            current_path = current_path / part
+            existing = nodes.get(current_path)
+            if existing is not None:
+                if existing.resource_type != ResourceType.FOLDER:
+                    raise ValueError(f"Cannot create 2 resources of different type at the same path '{current_path}'")
+                parent_id = existing.id
+                continue
+
+            folder_id = str(uuid.uuid4())
+            rows[folder_id] = self._make_row(folder_id, part, parent_id, ResourceType.FOLDER, None)
+            nodes[current_path] = _ResourceNode(
+                id=folder_id,
+                resource_type=ResourceType.FOLDER,
+                blob_id=None,
+                is_leaf=False,
+            )
+            parent_id = folder_id
+
+        return parent_id
+
+    def _stage_resource(
+        self,
+        resource: UserResourceDataCreation,
+        nodes: dict[PurePosixPath, _ResourceNode],
+        rows: dict[str, dict[str, Any]],
+    ) -> None:
+        resource_path = resource.path
+        existing = nodes.get(resource_path)
+        if existing is not None:
+            if resource.resource_type != existing.resource_type:
+                raise ValueError(f"Cannot create 2 resources of different type at the same path '{resource_path}'")
+            if resource.resource_type == ResourceType.FOLDER:
+                return
+            parent_id = nodes[resource_path.parent].id if len(resource_path.parts) > 1 else None
+            rows[existing.id] = self._make_row(
+                existing.id, resource_path.name, parent_id, ResourceType.FILE, resource.blob_id
+            )
+            nodes[resource_path] = _ResourceNode(
+                id=existing.id, resource_type=ResourceType.FILE, blob_id=resource.blob_id, is_leaf=True
+            )
+            return
+
+        parent_id = self._ensure_parent_folders(resource_path, nodes, rows)
+        resource_id = str(uuid.uuid4())
+        rows[resource_id] = self._make_row(
+            resource_id, resource_path.name, parent_id, resource.resource_type, resource.blob_id
+        )
+        nodes[resource_path] = _ResourceNode(
+            id=resource_id, resource_type=resource.resource_type, blob_id=resource.blob_id, is_leaf=True
+        )
+
+    def _load_resources(self) -> dict[PurePosixPath, _ResourceNode]:
         stmt = select(_TABLE).where(_TABLE.c.study_data_id == self._study_data_id)
-
         rows = self._db_session.execute(stmt).fetchall()
 
-        # Index by id
-        nodes = {row.id: row for row in rows}
+        rows_by_id = {row.id: row for row in rows}
+        parent_ids = {row.parent_id for row in rows if row.parent_id is not None}
+        path_cache: dict[str, PurePosixPath] = {}
 
-        # Determine which nodes are leaves
-        parent_ids = {row.parent_id for row in rows if row.parent_id}
+        def resolve_path(node_id: str) -> PurePosixPath:
+            if node_id in path_cache:
+                return path_cache[node_id]
 
-        cache: dict[PurePosixPath, tuple[PurePosixPath, UserResourcesDatabaseData]] = {}
-
-        def get_path_and_data(node_id: str) -> tuple[PurePosixPath, UserResourcesDatabaseData]:
-            node_id_as_path = PurePosixPath(node_id)
-            if node_id_as_path in cache:
-                return cache[node_id_as_path]
-
-            node = nodes[node_id]
-
-            if node.parent_id is None:
-                data = UserResourcesDatabaseData(ids=[node_id], blob_id=node.blob_id, resource_type=node.resource_type)
-                result = (PurePosixPath(node.name), data)
-            else:
-                parent_path, parent_data = get_path_and_data(node.parent_id)
-                data = UserResourcesDatabaseData(
-                    ids=[*parent_data.ids, node_id], blob_id=node.blob_id, resource_type=node.resource_type
-                )
-                result = (parent_path.joinpath(node.name), data)
-
-            cache[node_id_as_path] = result
-            return result
+            row = rows_by_id[node_id]
+            path = PurePosixPath(row.name) if row.parent_id is None else resolve_path(row.parent_id) / row.name
+            path_cache[node_id] = path
+            return path
 
         return {
-            path: data for node_id in nodes if node_id not in parent_ids for path, data in [get_path_and_data(node_id)]
+            resolve_path(row.id): _ResourceNode(
+                id=row.id,
+                resource_type=row.resource_type,
+                blob_id=row.blob_id,
+                is_leaf=row.id not in parent_ids,
+            )
+            for row in rows
         }

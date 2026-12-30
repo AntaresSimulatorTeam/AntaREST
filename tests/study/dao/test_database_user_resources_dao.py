@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy import select
 
 from antarest.blobstore.in_memory import InMemoryBlobService
-from antarest.core.exceptions import UserResourceNotFound
+from antarest.core.exceptions import UserResourceIsAFolder, UserResourceNotFound
 from antarest.study.business.model.user_model import ResourceType, UserResourceDataCreation
 from antarest.study.dao.api.study_dao import StudyDao
 from antarest.study.dao.database.database_study_dao import DatabaseStudyDao
@@ -237,3 +237,91 @@ def test_save_relative_folder_use_the_longest_parent(db_dao: DatabaseStudyDao) -
 
     rows = db_dao._db_session.execute(select(USER_RESOURCES_TABLE)).fetchall()
     assert len(rows) == 4  # Should only be 'a', 'b', 'c' and 'd'
+
+
+def test_get_user_resource_on_non_empty_folder(dao: StudyDao, blob_service: InMemoryBlobService) -> None:
+    blob_id = blob_service.save(b"nested content")
+    dao.save_user_resources(
+        [
+            UserResourceDataCreation(
+                path=PurePosixPath("folder/subfolder/file.txt"),
+                resource_type=ResourceType.FILE,
+                blob_id=blob_id,
+            )
+        ]
+    )
+
+    with pytest.raises(UserResourceIsAFolder):
+        dao.get_user_resource(PurePosixPath("folder"))
+
+    with pytest.raises(UserResourceIsAFolder):
+        dao.get_user_resource(PurePosixPath("folder/subfolder"))
+
+
+def test_save_resource_under_existing_file(db_dao: DatabaseStudyDao) -> None:
+    blob_id_a = db_dao.blob_service.save(b"file a")
+    blob_id_b = db_dao.blob_service.save(b"file b")
+
+    with pytest.raises(ValueError, match="Cannot create 2 resources of different type at the same path 'a'"):
+        db_dao.save_user_resources(
+            [
+                UserResourceDataCreation(path=PurePosixPath("a"), resource_type=ResourceType.FILE, blob_id=blob_id_a),
+                UserResourceDataCreation(path=PurePosixPath("a/b"), resource_type=ResourceType.FILE, blob_id=blob_id_b),
+            ]
+        )
+
+    assert db_dao._db_session.execute(select(USER_RESOURCES_TABLE)).fetchall() == []
+
+    db_dao.save_user_resources(
+        [UserResourceDataCreation(path=PurePosixPath("a"), resource_type=ResourceType.FILE, blob_id=blob_id_a)]
+    )
+
+    with pytest.raises(ValueError, match="Cannot create 2 resources of different type at the same path 'a'"):
+        db_dao.save_user_resources(
+            [UserResourceDataCreation(path=PurePosixPath("a/b"), resource_type=ResourceType.FILE, blob_id=blob_id_b)]
+        )
+
+    with pytest.raises(ValueError, match="Cannot create 2 resources of different type at the same path 'a'"):
+        db_dao.save_user_resources(
+            [UserResourceDataCreation(path=PurePosixPath("a/b"), resource_type=ResourceType.FOLDER)]
+        )
+
+
+def test_update_same_file_twice_in_single_batch(db_dao: DatabaseStudyDao) -> None:
+    first_blob_id = db_dao.blob_service.save(b"first content")
+    second_blob_id = db_dao.blob_service.save(b"second content")
+
+    db_dao.save_user_resources(
+        [
+            UserResourceDataCreation(
+                path=PurePosixPath("file_path"), resource_type=ResourceType.FILE, blob_id=first_blob_id
+            ),
+            UserResourceDataCreation(
+                path=PurePosixPath("file_path"), resource_type=ResourceType.FILE, blob_id=second_blob_id
+            ),
+        ]
+    )
+
+    rows = db_dao._db_session.execute(select(USER_RESOURCES_TABLE)).fetchall()
+    assert len(rows) == 1
+    assert rows[0].blob_id == second_blob_id
+    assert db_dao.get_user_resource(PurePosixPath("file_path")) == b"second content"
+
+    third_blob_id = db_dao.blob_service.save(b"third content")
+    fourth_blob_id = db_dao.blob_service.save(b"fourth content")
+
+    db_dao.save_user_resources(
+        [
+            UserResourceDataCreation(
+                path=PurePosixPath("file_path"), resource_type=ResourceType.FILE, blob_id=third_blob_id
+            ),
+            UserResourceDataCreation(
+                path=PurePosixPath("file_path"), resource_type=ResourceType.FILE, blob_id=fourth_blob_id
+            ),
+        ]
+    )
+
+    rows = db_dao._db_session.execute(select(USER_RESOURCES_TABLE)).fetchall()
+    assert len(rows) == 1
+    assert rows[0].blob_id == fourth_blob_id
+    assert db_dao.get_user_resource(PurePosixPath("file_path")) == b"fourth content"

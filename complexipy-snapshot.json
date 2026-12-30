@@ -88,16 +88,6 @@
     ]
   },
   {
-    "path": "antarest/study/dao/database/database_user_resources.py",
-    "file_name": "database_user_resources.py",
-    "functions": [
-      {
-        "name": "DatabaseUserResourcesDao::save_user_resources",
-        "complexity": 47
-      }
-    ]
-  },
-  {
     "path": "antarest/study/repository.py",
     "file_name": "repository.py",
     "functions": [
