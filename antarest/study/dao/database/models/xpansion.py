@@ -9,7 +9,7 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # This file is part of the Antares project.
-from sqlalchemy import Boolean, Column, Float, ForeignKeyConstraint, Integer, LargeBinary, String, Table
+from sqlalchemy import BigInteger, Boolean, Column, Float, ForeignKeyConstraint, Integer, LargeBinary, String, Table
 
 from antarest.core.utils.sql_utils import enum_col
 from antarest.dbmodel import Base
@@ -35,7 +35,7 @@ XPANSION_SETTINGS_TABLE = Table(
     Column("batch_size", Integer(), nullable=False),
     Column("yearly_weights", String(), nullable=False),
     Column("additional_constraints", String(), nullable=False),
-    Column("timelimit", Integer(), nullable=False),
+    Column("timelimit", BigInteger(), nullable=False),
     Column("master_solution_tolerance", Float(), nullable=False),
     Column("cut_coefficient_tolerance", Float(), nullable=False),
     # --- XpansionSensitivitySettings (inlined) ---
