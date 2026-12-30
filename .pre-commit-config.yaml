@@ -34,3 +34,12 @@ repos:
         language: system
         files: ^(antarest|tests|webapp)/
         pass_filenames: false
+
+-   repo: local
+    hooks:
+    -   id: vulture
+        name: Check dead code (vulture)
+        entry: python scripts/check_dead_code.py
+        language: system
+        files: ^(antarest|tests|alembic)/|^scripts/(check_dead_code|vulture_whitelist)\.py$|^pyproject\.toml$
+        pass_filenames: false

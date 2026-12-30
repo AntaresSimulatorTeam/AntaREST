@@ -59,6 +59,7 @@ dev = [
     "celery-types~=0.26.0",
     "ruff~=0.17.3",
     "mypy~=2.4.1",
+    "vulture~=2.16",
     "pre-commit~=4.7.0",
     "pyinstaller==6.22.3",
     "pyinstaller-hooks-contrib==2026.11",
@@ -172,3 +173,39 @@ skip-magic-trailing-comma = false
 
 # Like Black, automatically detect the appropriate line ending.
 line-ending = "auto"
+
+[tool.vulture]
+paths = ["antarest", "tests", "alembic", "scripts/vulture_whitelist.py"]
+exclude = [
+    "*antarest/fastapi_jwt_auth/*",
+    "*antarest/desktop/win10toast/*",
+]
+ignore_decorators = [
+    "@*.get",
+    "@*.post",
+    "@*.put",
+    "@*.delete",
+    "@*.patch",
+    "@*.api_route",
+    "@*.websocket",
+    "@*.exception_handler",
+    "@*.middleware",
+    "@*.on_event",
+    "@*.command",
+    "@*.group",
+    "@*.task",
+    "@*.connect",
+    "@AuthJWT.token_in_denylist_loader",
+    "@computed_field",
+    "@event.listens_for",
+    "@field_serializer",
+    "@field_validator",
+    "@listens_for",
+    "@model_serializer",
+    "@model_validator",
+    "@override",
+    "@validates",
+    "@validator",
+]
+min_confidence = 60
+sort_by_size = true

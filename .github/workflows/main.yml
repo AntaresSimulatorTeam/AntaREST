@@ -27,6 +27,8 @@ jobs:
           uv run --frozen ruff format --check antarest/ tests/
       - name: Check Typing (mypy)
         run: uv run --frozen mypy --install-types --non-interactive antarest/ tests/
+      - name: Check dead code (vulture)
+        run: uv run --frozen python scripts/check_dead_code.py
 
   python-test:
     runs-on: ${{ matrix.os }}

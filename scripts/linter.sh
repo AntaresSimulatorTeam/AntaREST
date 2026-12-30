@@ -35,4 +35,12 @@ printf "\n======\n %s" "$end"
 uv run ruff format --diff antarest
 uv run ruff check antarest
 
+printf "\n"
+
+printf "%s=========\n" "$grn"
+printf " vulture"
+printf "\n=========\n %s \n" "$end"
+
+uv run python scripts/check_dead_code.py
+
 printf "\n\n\n"
