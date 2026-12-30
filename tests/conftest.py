@@ -69,6 +69,15 @@ HERE = Path(__file__).parent.resolve()
 PROJECT_DIR = next(iter(p for p in HERE.parents if p.joinpath("antarest").exists()))
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--sqlite",
+        action="store_true",
+        default=False,
+        help="Use SQLite and in-memory backends for integration tests instead of PostgreSQL and Redis testcontainers.",
+    )
+
+
 @pytest.fixture(autouse=True, scope="session")
 def fast_password_hashing() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as mp:

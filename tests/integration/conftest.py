@@ -9,11 +9,9 @@
 # SPDX-License-Identifier: MPL-2.0
 #
 # This file is part of the Antares project.
-import shutil
 import sys
 import tempfile
 import typing as t
-import uuid
 import zipfile
 from collections.abc import Iterable
 from pathlib import Path
@@ -22,15 +20,13 @@ import jinja2
 import pytest
 from _pytest.tmpdir import TempPathFactory
 from fastapi import FastAPI
-from sqlalchemy import create_engine
 from starlette.testclient import TestClient
 
 from antarest.core.config import Config
 from antarest.core.jwt import DEFAULT_ADMIN_USER
+from antarest.core.tasks.service import TaskJobService
 from antarest.core.utils.archives import archive_dir
 from antarest.core.utils.fastapi_sqlalchemy import db
-from antarest.dbmodel import Base
-from antarest.login.model import init_admin_user
 from antarest.login.utils import current_user_context
 from antarest.main import (
     base_fastapi_app,
@@ -43,6 +39,14 @@ from antarest.service_creator import Services
 from antarest.study.repository import AccessPermissions, StudyDiskSpaceRepository, StudyFilter
 from antarest.study.service import StudyService
 from tests.integration.assets import ASSETS_DIR
+from tests.integration.backends import (
+    IntegrationBackend,
+    PostgresRedisBackend,
+    RedisEndpoint,
+    SqliteMemoryBackend,
+    TestResources,
+    use_testcontainers,
+)
 from tests.integration.utils import wait_for
 
 HERE = Path(__file__).parent.resolve()
@@ -52,7 +56,12 @@ RESOURCES_DIR = PROJECT_DIR.joinpath("resources")
 RUN_ON_WINDOWS = sys.platform == "win32"
 
 
-def _render_config(config_path: Path, db_url: str, tmp_path: Path) -> None:
+def _render_config(
+    config_path: Path,
+    db_url: str,
+    tmp_path: Path,
+    redis: RedisEndpoint | None = None,
+) -> None:
     matrix_dir = tmp_path / "matrix_store"
     blob_dir = tmp_path / "blob_store"
     archive_dir = tmp_path / "archive_dir"
@@ -73,6 +82,8 @@ def _render_config(config_path: Path, db_url: str, tmp_path: Path) -> None:
         fh.write(
             template.render(
                 db_url=db_url,
+                redis_host=redis.host if redis is not None else None,
+                redis_port=redis.port if redis is not None else None,
                 default_workspace_path=str(default_workspace),
                 ext_workspace_path=str(ext_workspace_path),
                 matrix_dir=str(matrix_dir),
@@ -86,20 +97,15 @@ def _render_config(config_path: Path, db_url: str, tmp_path: Path) -> None:
 
 
 @pytest.fixture(scope="session")
-def initial_db_file(tmp_path_factory: TempPathFactory) -> Path:
-    """
-    Initializing the database schema is a costly operation: we perform it only once
-    here for the test session, and then copy the database file to each integration test.
-    """
-    tmp_dir = tmp_path_factory.mktemp(basename=f"initial_db_file-{uuid.uuid4()}")
-    db_path = tmp_dir / "db.sqlite"
-    db_url = f"sqlite:///{db_path}"
-    engine = create_engine(db_url, echo=False)
-    Base.metadata.create_all(engine)
-
-    init_admin_user(engine, {}, "admin")
-
-    return db_path
+def integration_backend(request: pytest.FixtureRequest) -> Iterable[IntegrationBackend]:
+    backend: IntegrationBackend = (
+        PostgresRedisBackend() if use_testcontainers(request.config) else SqliteMemoryBackend()
+    )
+    backend.start()
+    try:
+        yield backend
+    finally:
+        backend.stop()
 
 
 @pytest.fixture(scope="session")
@@ -108,20 +114,16 @@ def base_app(tmp_path_factory: TempPathFactory) -> FastAPI:
 
 
 @pytest.fixture
-def db_path(tmp_path: Path, initial_db_file: Path) -> Path:
-    """
-    We copy the base database file to the database file dedicated to each integration test.
-    """
-    db_path = tmp_path / "db.sqlite"
-    shutil.copyfile(initial_db_file, db_path)
-    return db_path
+def test_resources(integration_backend: IntegrationBackend, tmp_path: Path) -> Iterable[TestResources]:
+    with integration_backend.test_resources(tmp_path) as resources:
+        yield resources
 
 
 @pytest.fixture
-def app_and_services(base_app: FastAPI, tmp_path: Path, db_path: Path) -> Iterable[tuple[FastAPI, Services]]:
+def app_and_services(
+    base_app: FastAPI, tmp_path: Path, test_resources: TestResources
+) -> Iterable[tuple[FastAPI, Services]]:
     app = base_app
-
-    db_url = f"sqlite:///{db_path}"
 
     # Extract the sample study into the per-test ext_workspace
     ext_workspace_path = tmp_path / "ext_workspace"
@@ -132,25 +134,30 @@ def app_and_services(base_app: FastAPI, tmp_path: Path, db_path: Path) -> Iterab
 
     # Generate a per-test config with proper workspace paths
     config_path = tmp_path / "config.yml"
-    _render_config(config_path, db_url, tmp_path)
+    _render_config(config_path, test_resources.db_url, tmp_path, redis=test_resources.redis)
     config = Config.from_yaml_file(res=RESOURCES_DIR, file=config_path)
-    init_db(config, config_path, auto_upgrade=False, init_admin=False)
-    services = inject_services(app, config)
+    engine = init_db(config, config_path, auto_upgrade=False, init_admin=False)
+    services: Services | None = None
+    try:
+        services = inject_services(app, config)
 
-    # Start the watcher so it scans the ext_workspace
-    services.watcher.start()
+        def is_study_scanned() -> bool:
+            with db():
+                studies = services.study.get_studies_information(
+                    StudyFilter(access_permissions=AccessPermissions.for_user(DEFAULT_ADMIN_USER))
+                )
+                return len(studies) == 1
 
-    def is_study_scanned() -> bool:
-        with db():
-            studies = services.study.get_studies_information(
-                StudyFilter(access_permissions=AccessPermissions.for_user(DEFAULT_ADMIN_USER))
-            )
-            return len(studies) == 1
+        wait_for(is_study_scanned, timeout=10, sleep_time=0.01)
 
-    wait_for(is_study_scanned, timeout=10, sleep_time=0.01)
-
-    yield app, services
-    services.watcher.stop()
+        yield app, services
+    finally:
+        if services is not None:
+            services.watcher.stop()
+            services.event_bus.stop()
+            if isinstance(services.task_service, TaskJobService):
+                services.task_service.threadpool.shutdown(wait=True)
+        engine.dispose()
 
 
 @pytest.fixture(name="app")

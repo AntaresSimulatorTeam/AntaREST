@@ -10,6 +10,11 @@ security:
 
 db:
   url: '{{db_url}}'
+{% if redis_host %}
+redis:
+  host: '{{redis_host}}'
+  port: {{redis_port}}
+{% endif %}
 
 storage:
   matrixstore: {{matrix_dir}}
